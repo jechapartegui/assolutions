@@ -220,6 +220,16 @@ export class CoursStore extends CachedScreenStore<CoursPageVm> {
     this.syncCurrentSnapshot();
   }
 
+  async saveInlineCours(id: number, changes: Pick<Cours_VM, 'nom' | 'heure' | 'duree' | 'lieu_id'>): Promise<Cours_VM> {
+    const saisonId = this.state().activeSaison?.id ?? 0;
+    if (!saisonId) throw new Error('Saison active introuvable');
+    const current = await this.coursDataStore.getOrLoad(id, saisonId, { force: true });
+    const saved = await this.coursDataStore.update({ ...current, ...changes } as Cours_VM, saisonId);
+    this.patch({ list: this.upsertCoursInList(this.state().list ?? [], saved) });
+    this.syncCurrentSnapshot();
+    return saved;
+  }
+
   async saveEditedCours(): Promise<Cours_VM> {
     const current = this.state().editCours;
     const saisonId = this.state().activeSaison?.id ?? current?.saison_id ?? 0;
