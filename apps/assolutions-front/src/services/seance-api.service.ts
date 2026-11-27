@@ -40,6 +40,15 @@ export class SeanceApiService {
     return this.api.POST<Seance>(`${this.base}/${id}/update`, this.toPayload(dto));
   }
 
+  updateInline(id: number, dto: Pick<UpdateSeanceDto, 'label' | 'type_seance' | 'date_seance' | 'heure_debut' | 'duree_seance' | 'lieu_id'>): Promise<Seance> {
+    // Ne pas passer par toPayload : une mise à jour partielle ne doit pas
+    // effacer calendrier_id ni renvoyer les paramètres métier de la fiche.
+    return this.api.POST<Seance>(`${this.base}/${id}/update`, {
+      label: dto.label, type_seance: dto.type_seance, date_seance: dto.date_seance,
+      heure_debut: dto.heure_debut, duree_seance: dto.duree_seance, lieu_id: dto.lieu_id,
+    });
+  }
+
   remove(id: number): Promise<void> {
     return this.api.POST<void>(`${this.base}/${id}/delete`, {});
   }
