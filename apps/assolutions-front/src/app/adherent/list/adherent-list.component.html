@@ -75,16 +75,26 @@
         <table class="table is-fullwidth is-hoverable adherent-table">
           <thead><tr><th *ngIf="isAdmin && vm.multiSelectMode"></th><th (click)="sort('nom')" class="is-clickable" i18n>Nom</th><th (click)="sort('date_naissance')" class="is-clickable" i18n>Date de naissance</th><th (click)="sort('sexe')" class="is-clickable" i18n>Sexe</th><th i18n>Groupes</th><th i18n>Contact</th><th i18n>Inscrit</th><th i18n>Action</th></tr></thead>
           <tbody>
-            <tr *ngFor="let adherent of getFilteredAdherent()">
+            <tr *ngFor="let adherent of getFilteredAdherent()" [class.inline-editable]="isAdmin && !vm.multiSelectMode && !inline" (click)="beginInline(adherent)">
               <td *ngIf="isAdmin && vm.multiSelectMode"><input type="checkbox" [checked]="isSelected(adherent.id)" (change)="toggleSelection(adherent.id)" /></td>
-              <td><div class="adherent-identite"><button class="adherent-avatar avatar-button" type="button" [disabled]="!adherent.photo" (click)="openPhoto($event, adherent)"><img *ngIf="adherent.photo" [src]="adherent.photo" [alt]="adherent.libelle || 'Photo adhérent'" /><div *ngIf="!adherent.photo" class="adherent-avatar-fallback">{{ getInitiales(adherent) }}</div></button><div class="adherent-identite-text"><button type="button" class="adherent-name-button adherent-identite-nom" (click)="open(adherent)">{{ adherent.libelle || (adherent.prenom + ' ' + adherent.nom) }}</button></div></div></td>
+<ng-container *ngIf="isAdmin && inline?.id === adherent.id; else displayRow"><ng-container *ngIf="inline as d">
+<td><div class="inline-stack"><input class="input is-small inline-field" type="text" [(ngModel)]="d.nom" [disabled]="inlineSaving" aria-label="Nom" i18n-aria-label placeholder="Nom" i18n-placeholder /><input class="input is-small inline-field" type="text" [(ngModel)]="d.prenom" [disabled]="inlineSaving" aria-label="Prénom" i18n-aria-label placeholder="Prénom" i18n-placeholder /><input class="input is-small inline-field" type="text" [(ngModel)]="d.surnom" [disabled]="inlineSaving" aria-label="Surnom" i18n-aria-label placeholder="Surnom" i18n-placeholder /></div><p *ngIf="inlineError" class="help is-danger" role="alert">{{ inlineError }}</p></td>
+<td><input class="input is-small inline-field" type="date" [(ngModel)]="d.date" [disabled]="inlineSaving" aria-label="Date de naissance" i18n-aria-label min="1900-01-01" [max]="todayDate" /></td>
+<td><span *ngIf="adherent.sexe !== null && adherent.sexe !== undefined" class="icon" [ngClass]="{'has-text-info': adherent.sexe === true,'has-text-danger': adherent.sexe === false}" [title]="getSexeLabel(adherent.sexe)"><i class="fas" [ngClass]="adherent.sexe ? 'fa-mars' : 'fa-venus'"></i></span></td>
+<td><div class="tags is-small"><span class="tag is-info is-light" *ngFor="let gr of adherent.groupesActifs">{{ gr.nom }}</span></div></td><td>{{ get_contact(adherent) }}</td><td><span class="icon" [class.has-text-success]="adherent.inscrit" [class.has-text-grey-light]="!adherent.inscrit"><i class="fas" [ngClass]="adherent.inscrit ? 'fa-circle-check' : 'fa-circle-xmark'"></i></span></td><td><div class="inline-row-actions">
+<button class="button is-small is-success" type="button" [disabled]="!inlineValid || inlineSaving" (click)="saveInline()" title="Enregistrer" i18n-title aria-label="Enregistrer" i18n-aria-label><i class="fas fa-check"></i></button>
+<button class="button is-small is-light" type="button" [disabled]="inlineSaving" (click)="cancelInline()" title="Annuler" i18n-title aria-label="Annuler" i18n-aria-label><i class="fas fa-xmark"></i></button>
+</div></td>
+</ng-container></ng-container><ng-template #displayRow>
+              <td><div class="adherent-identite"><button class="adherent-avatar avatar-button" type="button" [disabled]="!adherent.photo" (click)="openPhoto($event, adherent)"><img *ngIf="adherent.photo" [src]="adherent.photo" [alt]="adherent.libelle || 'Photo adhérent'" /><div *ngIf="!adherent.photo" class="adherent-avatar-fallback">{{ getInitiales(adherent) }}</div></button><div class="adherent-identite-text"><button type="button" class="adherent-name-button adherent-identite-nom" (click)="$event.stopPropagation(); isAdmin && !vm.multiSelectMode ? beginInline(adherent) : open(adherent)">{{ adherent.libelle || (adherent.prenom + ' ' + adherent.nom) }}</button></div></div></td>
               <td>{{ date_age(adherent.date_naissance) }}</td>
               <td><span *ngIf="adherent.sexe !== null && adherent.sexe !== undefined" class="icon" [ngClass]="{'has-text-info': adherent.sexe === true,'has-text-danger': adherent.sexe === false}" [title]="getSexeLabel(adherent.sexe)"><i class="fas" [ngClass]="adherent.sexe ? 'fa-mars' : 'fa-venus'"></i></span></td>
               <td><div class="tags is-small"><span class="tag is-info is-light" *ngFor="let gr of adherent.groupesActifs">{{ gr.nom }}</span></div></td>
               <td>{{ get_contact(adherent) }}</td>
               <td><span class="icon" [class.has-text-success]="adherent.inscrit" [class.has-text-grey-light]="!adherent.inscrit"><i class="fas" [ngClass]="adherent.inscrit ? 'fa-circle-check' : 'fa-circle-xmark'"></i></span></td>
-              <td><button class="button is-small is-light" type="button" (click)="open(adherent)"><span class="icon"><i class="fas fa-pen"></i></span></button></td>
-            </tr>
+              <td><button class="button is-small is-light" type="button" (click)="$event.stopPropagation(); open(adherent)"><span class="icon"><i class="fas fa-pen"></i></span></button></td>
+            </ng-template>
+</tr>
           </tbody>
         </table>
       </div>
