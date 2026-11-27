@@ -73,7 +73,7 @@ export class Seance_VM extends corelistobject {
   date_seance: Date = new Date();
   heure_debut: string = "11:00";
   duree_seance: number = 0;
-  heure_fin: string = "11:00";
+  heure_fin: string = calculerHeureFin(this.heure_debut, this.duree_seance);
   lieu_id: number = 0;
   statut: 'prévue' | 'réalisée' | 'annulée' = 'prévue';
   age_minimum: number | null = null;
@@ -112,15 +112,14 @@ export class SeanceProfesseur_VM {
 }
 
 export function calculerHeureFin(heureDebut: string, dureeMinutes: number): string {
-  const [hours, minutes] = heureDebut.split(':').map(Number);
-  const debut = new Date();
-  debut.setHours(hours, minutes, 0, 0);
-  debut.setMinutes(debut.getMinutes() + dureeMinutes);
-
-  const heure = debut.getHours().toString().padStart(2, '0');
-  const minute = debut.getMinutes().toString().padStart(2, '0');
-
-  return `${heure}:${minute}`;
+  const match = /^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(String(heureDebut ?? ''));
+  if (!match || dureeMinutes == null || String(dureeMinutes).trim() === '') return '';
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  const duration = Number(dureeMinutes);
+  if (hours > 23 || minutes > 59 || !Number.isInteger(duration) || duration < 0) return '';
+  const total = (hours * 60 + minutes + duration) % 1440;
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
 }
 
 type SeanceProfLinkRow = { seance_id: number; contrat_id: number };
@@ -157,6 +156,7 @@ export function mapSeanceToVM(
   vm.date_seance = toDate(s.date_seance);
   vm.heure_debut = s.heure_debut ?? '11:00';
   vm.duree_seance = s.duree_seance ?? 0;
+  vm.heure_fin = calculerHeureFin(vm.heure_debut, vm.duree_seance);
 
   vm.lieu_id = s.lieu_id ?? 0;
   vm.statut = (s.statut as any) ?? 'prévue';
