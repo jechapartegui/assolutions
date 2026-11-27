@@ -1,3 +1,5 @@
+import { dateInputValue, parseDateInput } from '@shared/index';
+import { PersonneDataStore } from '../../../data-store/personne-data.store';
 /* eslint-disable @nx/enforce-module-boundaries */
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { ExcelColumn, ExcelExportService } from 'apps/assolutions-front/src/services/excel-export.service';
@@ -26,7 +28,46 @@ export class AdherentListComponent {
     public readonly store: AdherentStore,
     private readonly excel: ExcelExportService,
     private readonly personneApi: PersonneApiService,
+    private readonly personneDataStore: PersonneDataStore,
   ) {}
+
+  inline: { id: number; nom: string; prenom: string; surnom: string; date: string } | null = null;
+  inlineSaving = false;
+  inlineError = '';
+  get todayDate(): string { return dateInputValue(new Date()); }
+
+  beginInline(item: AdherentListItem_VM): void {
+    if (!this.isAdmin || this.vm.multiSelectMode || this.inline) return;
+    this.inlineError = '';
+    this.inline = { id: item.id, nom: item.nom ?? '', prenom: item.prenom ?? '',
+      surnom: item.surnom ?? '', date: dateInputValue(item.date_naissance) };
+  }
+
+  cancelInline(): void {
+    if (!this.inlineSaving) { this.inline = null; this.inlineError = ''; }
+  }
+
+  get inlineValid(): boolean {
+    const d = this.inline;
+    return !!d && d.nom.trim().length >= 2 && d.prenom.trim().length >= 2 &&
+      !!parseDateInput(d.date) && d.date >= '1900-01-01' && d.date <= this.todayDate;
+  }
+
+  async saveInline(): Promise<void> {
+    const d = this.inline;
+    const saisonId = this.vm.activeSaison?.id ?? 0;
+    if (!this.isAdmin || !d || !saisonId || !this.inlineValid || this.inlineSaving) return;
+    this.inlineSaving = true;
+    this.inlineError = '';
+    try {
+      await this.personneDataStore.update(d.id, { last_name: d.nom.trim(), first_name: d.prenom.trim(),
+        nickname: d.surnom.trim() || null, date_naissance: d.date });
+      this.inline = null;
+      await this.store.refreshNow(saisonId);
+    } catch (error) {
+      this.inlineError = error instanceof Error ? error.message : $localize`Enregistrement impossible.`;
+    } finally { this.inlineSaving = false; }
+  }
 
   isSelected(id: number): boolean {
     return (this.vm.selectedIds ?? []).includes(id);
@@ -252,11 +293,10 @@ export class AdherentListComponent {
       const archive = adherent.archive ?? false;
       const inscrit = adherent.inscrit ?? true;
       const groupes = adherent.groupesActifs ?? [];
-      const dateNaissance = adherent.date_naissance ? new Date(adherent.date_naissance) : null;
       const sexe = adherent.sexe;
-      const dateNaissanceTime = dateNaissance ? dateNaissance.getTime() : null;
-      const dateApresTime = this.vm.filter.filter_date_naissance_apres ? new Date(this.vm.filter.filter_date_naissance_apres).getTime() : null;
-      const dateAvantTime = this.vm.filter.filter_date_naissance_avant ? new Date(this.vm.filter.filter_date_naissance_avant).getTime() : null;
+      const dateNaissanceTime = dateInputValue(adherent.date_naissance);
+      const dateApresTime = this.vm.filter.filter_date_naissance_apres ? dateInputValue(this.vm.filter.filter_date_naissance_apres) : null;
+      const dateAvantTime = this.vm.filter.filter_date_naissance_avant ? dateInputValue(this.vm.filter.filter_date_naissance_avant) : null;
 
       return (
         (!this.vm.filter.filter_nom || libelle.includes(this.vm.filter.filter_nom.toLowerCase())) &&
@@ -264,7 +304,7 @@ export class AdherentListComponent {
         (this.vm.filter.filter_sexe === null || sexe === this.vm.filter.filter_sexe) &&
         (this.vm.filter.filter_inscrit === null || inscrit === this.vm.filter.filter_inscrit) &&
         (!this.vm.filter.filter_groupe || groupes.some((g: any) => (g.nom ?? '').toLowerCase().includes(this.vm.filter.filter_groupe!.toLowerCase()))) &&
-        (!dateApresTime || (dateNaissanceTime !== null && dateNaissanceTime >= dateApresTime)) &&
+        (!dateApresTime || (!!dateNaissanceTime && dateNaissanceTime >= dateApresTime)) &&
         (!dateAvantTime || (dateNaissanceTime !== null && dateNaissanceTime <= dateAvantTime))
       );
     });
