@@ -39,3 +39,5 @@ export * from './lib/finance.interface';
 export * from './lib/tarif-inscription.interface';
 export * from './lib/souscription.interface';
 export * from './lib/exigence-dossier.interface';
+
+export * from './lib/date-input';
