@@ -1,3 +1,6 @@
+import { dateInputValue, parseDateInput } from '@shared/index';
+import { CalendrierApiService } from '../../services/calendrier-api.service';
+import { ErrorService } from '../../services/error.service';
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { Router } from '@angular/router';
 import { Seance_VM } from '@shared/index';
@@ -32,7 +35,57 @@ export class SeanceListComponent {
     private readonly mapper: SeanceMapper,
     private readonly excel: ExcelExportService,
     private readonly router: Router,
+    private readonly calendrierApi: CalendrierApiService,
   ) {}
+
+  inline: { id: number; nom: string; date: string; heure: string; duree: number; lieu: number; type: Seance_VM['type_seance']; typeLocked: boolean } | null = null;
+  inlineSaving = false;
+  inlineError = '';
+
+  beginInline(item: Seance_VM): void {
+    if (!this.isAdmin || this.vm.multiSelectMode || this.inline) return;
+    this.inlineError = '';
+    this.inline = { id: item.id, nom: item.nom ?? '', date: dateInputValue(item.date_seance),
+      heure: (item.heure_debut ?? '').slice(0, 5), duree: Number(item.duree_seance),
+      lieu: item.lieu_id, type: item.type_seance, typeLocked: !!item.cours || item.type_seance === 'ENTRAINEMENT' };
+  }
+
+  cancelInline(): void {
+    if (!this.inlineSaving) { this.inline = null; this.inlineError = ''; }
+  }
+
+  get inlineValid(): boolean {
+    const d = this.inline;
+    return !!d && d.nom.trim().length >= 4 && !!parseDateInput(d.date) &&
+      !!this.calculerHeureFin(d.heure, d.duree) && d.duree >= 0 &&
+      (this.vm.refs.listeLieu ?? []).some(l => Number(l.key) === Number(d.lieu));
+  }
+
+  async saveInline(): Promise<void> {
+    const d = this.inline;
+    if (!this.isAdmin || !d || !this.inlineValid || this.inlineSaving) return;
+    const date = parseDateInput(d.date);
+    if (!date) return;
+    this.inlineSaving = true;
+    this.inlineError = '';
+    try {
+      const saved = await this.store.saveInlineSeance(d.id, {
+        nom: d.nom.trim(), date_seance: date, heure_debut: d.heure, duree_seance: d.duree,
+        lieu_id: Number(d.lieu), type_seance: d.type,
+      });
+      this.inline = null;
+      if (saved.calendrier_id && window.confirm($localize`Synchroniser le calendrier Google lié, sans notification aux invités ?`)) {
+        try {
+          const result = await this.calendrierApi.sync(saved.calendrier_id, false);
+          if (result.erreurs || result.restants) throw new Error('Synchronisation incomplète');
+        } catch (error) {
+          ErrorService.instance.emitChange(ErrorService.instance.CreateError('Google Agenda', error));
+        }
+      }
+    } catch (error) {
+      this.inlineError = error instanceof Error ? error.message : $localize`Enregistrement impossible.`;
+    } finally { this.inlineSaving = false; }
+  }
 
   isSelected(id: number): boolean {
     return (this.vm.selectedIds ?? []).includes(id);
@@ -117,8 +170,8 @@ export class SeanceListComponent {
     return (this.vm.list ?? []).filter((seance) =>
       (!this.vm.filter.filter_nom || (seance.nom ?? '').toLowerCase().includes(this.vm.filter.filter_nom.toLowerCase())) &&
       (!this.vm.filter.filter_lieu || (seance.lieu_nom ?? '').toLowerCase().includes(this.vm.filter.filter_lieu.toLowerCase())) &&
-      (!this.vm.filter.filter_date_avant || new Date(seance.date_seance) <= new Date(this.vm.filter.filter_date_avant)) &&
-      (!this.vm.filter.filter_date_apres || new Date(seance.date_seance) >= new Date(this.vm.filter.filter_date_apres)) &&
+      (!this.vm.filter.filter_date_avant || dateInputValue(seance.date_seance) <= dateInputValue(this.vm.filter.filter_date_avant)) &&
+      (!this.vm.filter.filter_date_apres || dateInputValue(seance.date_seance) >= dateInputValue(this.vm.filter.filter_date_apres)) &&
       (!this.vm.filter.filter_statut || seance.statut === this.vm.filter.filter_statut) &&
       (!this.vm.filter.filter_type || seance.type_seance === this.vm.filter.filter_type) &&
       (!this.vm.filter.filter_groupe || (seance.groupes ?? []).some((x: any) =>
