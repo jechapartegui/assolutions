@@ -63,7 +63,7 @@ export class SeanceListComponent {
 
   async saveInline(): Promise<void> {
     const d = this.inline;
-    if (!this.isAdmin || !d || !this.inlineValid || this.inlineSaving) return;
+    if (!this.isAdmin || this.vm.multiSelectMode || !d || !this.inlineValid || this.inlineSaving) return;
     const date = parseDateInput(d.date);
     if (!date) return;
     this.inlineSaving = true;
@@ -135,6 +135,8 @@ export class SeanceListComponent {
   }
 
   toggleMultiSelectMode(): void {
+    if (this.inlineSaving) return;
+    this.cancelInline();
     this.store.toggleMultiSelectMode();
   }
 
