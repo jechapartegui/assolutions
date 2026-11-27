@@ -56,7 +56,7 @@ export class AdherentListComponent {
   async saveInline(): Promise<void> {
     const d = this.inline;
     const saisonId = this.vm.activeSaison?.id ?? 0;
-    if (!this.isAdmin || !d || !saisonId || !this.inlineValid || this.inlineSaving) return;
+    if (!this.isAdmin || this.vm.multiSelectMode || !d || !saisonId || !this.inlineValid || this.inlineSaving) return;
     this.inlineSaving = true;
     this.inlineError = '';
     try {
@@ -219,6 +219,8 @@ export class AdherentListComponent {
   }
 
   toggleMultiSelectMode(): void {
+    if (this.inlineSaving) return;
+    this.cancelInline();
     this.store.toggleMultiSelectMode();
   }
 
