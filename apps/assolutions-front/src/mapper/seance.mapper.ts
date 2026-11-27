@@ -1,3 +1,4 @@
+import { dateInputValue, parseDateInput } from '@shared/index';
 import { Injectable } from '@angular/core';
 import {
   Cours_VM,
@@ -122,7 +123,7 @@ export class SeanceMapper {
     vm.calendrier_id = raw.calendrier_id ?? null;
     vm.cours = raw.cours ?? 0;
     vm.type_seance = raw.type_seance as any;
-    vm.date_seance = raw.date_seance ? new Date(raw.date_seance) : new Date();
+    vm.date_seance = raw.date_seance ? (parseDateInput(raw.date_seance.slice(0, 10)) ?? new Date(raw.date_seance)) : new Date();
     vm.heure_debut = raw.heure_debut ?? '11:00';
     vm.duree_seance = raw.duree_seance ?? 0;
     // L'heure de fin est une information calculée. Ne jamais réutiliser une
@@ -148,12 +149,7 @@ export class SeanceMapper {
   }
 
   private toIsoDate(value: Date | string): string {
-    if (typeof value === 'string') {
-      return value.slice(0, 10);
-    }
-    return new Date(
-      Date.UTC(value.getFullYear(), value.getMonth(), value.getDate())
-    ).toISOString().slice(0, 10);
+    return dateInputValue(value);
   }
 
   sortByDate(list: Seance_VM[], sens: 'ASC' | 'DESC'): Seance_VM[] {
