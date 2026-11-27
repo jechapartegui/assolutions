@@ -47,7 +47,7 @@ export class CoursListComponent {
 
   async saveInline(): Promise<void> {
     const d = this.inline;
-    if (!this.isAdmin || !d || !this.inlineValid || this.inlineSaving) return;
+    if (!this.isAdmin || this.vm.multiSelectMode || !d || !this.inlineValid || this.inlineSaving) return;
     this.inlineSaving = true;
     this.inlineError = '';
     try {
@@ -67,6 +67,8 @@ export class CoursListComponent {
   }
 
   toggleMultiSelectMode(): void {
+    if (this.inlineSaving) return;
+    this.cancelInline();
     this.store.toggleMultiSelectMode();
   }
 
