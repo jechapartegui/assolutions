@@ -43,7 +43,7 @@ export class SeanceListComponent {
   inlineError = '';
 
   beginInline(item: Seance_VM): void {
-    if (!this.isAdmin || this.vm.multiSelectMode || this.inline) return;
+    if (!this.isAdmin || this.vm.multiSelectMode || this.inline || this.inlineSaving) return;
     this.inlineError = '';
     this.inline = { id: item.id, nom: item.nom ?? '', date: dateInputValue(item.date_seance),
       heure: (item.heure_debut ?? '').slice(0, 5), duree: Number(item.duree_seance),
@@ -105,7 +105,7 @@ export class SeanceListComponent {
       { header: $localize`:@@session.type:Type`, value: s => this.seanceTypes.find(t => t.value === s.type_seance)?.label ?? s.type_seance ?? '' },
       { header: $localize`:@@session.date:Date`, value: s => this.dateOnly(s.date_seance) },
       { header: $localize`:@@session.start:Heure début`, value: s => s.heure_debut },
-      { header: $localize`:@@session.end:Heure fin`, value: s => s.heure_fin || this.calculerHeureFin(s.heure_debut, s.duree_seance) },
+      { header: $localize`:@@session.end:Heure fin`, value: s => this.calculerHeureFin(s.heure_debut, s.duree_seance) },
       { header: $localize`:@@course.duration:Durée`, value: s => s.duree_seance },
       { header: $localize`:@@place.name:Lieu`, value: s => s.lieu_nom ?? '' },
       { header: $localize`:@@group.list:Groupes`, value: s => (s.groupes ?? []).map(g => g.nom).join(', ') },
@@ -192,7 +192,7 @@ export class SeanceListComponent {
   }
 
   getTypeLabel(seance: Seance_VM): string {
-    if (seance.cours_nom) return seance.cours_nom;
+    if (seance.cours && seance.cours_nom) return seance.cours_nom;
     switch (seance.type_seance) {
       case 'ENTRAINEMENT': return $localize`:@@session.type.training:Cours`;
       case 'SORTIE': return $localize`:@@session.type.outing:Sortie`;
