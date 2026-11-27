@@ -1,3 +1,4 @@
+import { parseDateInput } from './date-input';
 import { corelistobject } from "./corelistobject.interface";
 import { Cours_VM } from "./cours.interface";
 import { Groupe } from "./groupes.interface";
@@ -130,7 +131,7 @@ function toBool(v: any): boolean {
 
 function toDate(dateStr: string | null | undefined): Date {
   if (!dateStr) return new Date();
-  const d = new Date(dateStr);
+  const d = parseDateInput(dateStr.slice(0, 10)) ?? new Date(dateStr);
   return isNaN(d.getTime()) ? new Date() : d;
 }
 
