@@ -355,6 +355,23 @@ export class SeanceStore extends CachedScreenStore<SeancePageVm> {
     }
   }
 
+  async saveInlineSeance(id: number, changes: Pick<Seance_VM, 'nom' | 'date_seance' | 'heure_debut' | 'duree_seance' | 'lieu_id' | 'type_seance'>): Promise<Seance_VM> {
+    const saisonId = this.state().activeSaison?.id ?? 0;
+    if (!saisonId) throw new Error('Saison active introuvable');
+    const current = await this.seanceDataStore.getOrLoad(id, saisonId, { force: true });
+    if (current.type_seance !== changes.type_seance &&
+        (current.cours || current.type_seance === 'ENTRAINEMENT' || changes.type_seance === 'ENTRAINEMENT')) {
+      throw new Error('Modifier le type dans la fiche détaillée.');
+    }
+    const updated = { ...current, ...changes } as Seance_VM;
+    updated.heure_fin = this.mapper.calculerHeureFin(updated.heure_debut, updated.duree_seance);
+    const saved = await this.seanceDataStore.update(updated, saisonId);
+    this.menuStore.patchLocalSeance(saved);
+    this.rebuildListFromDataStore(saved);
+    this.syncCurrentSnapshot();
+    return saved;
+  }
+
   async saveEditedSeance(): Promise<Seance_VM> {
     const current = this.state().editSeance;
     const saisonId = this.state().activeSaison?.id ?? current?.saison_id ?? 0;
