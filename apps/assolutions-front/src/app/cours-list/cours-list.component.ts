@@ -29,7 +29,7 @@ export class CoursListComponent {
   inlineError = '';
 
   beginInline(item: Cours_VM): void {
-    if (!this.isAdmin || this.vm.multiSelectMode || this.inline) return;
+    if (!this.isAdmin || this.vm.multiSelectMode || this.inline || this.inlineSaving) return;
     this.inlineError = '';
     this.inline = { id: item.id, nom: item.nom ?? '', heure: (item.heure ?? '').slice(0, 5),
       duree: Number(item.duree), lieu: item.lieu_id };
