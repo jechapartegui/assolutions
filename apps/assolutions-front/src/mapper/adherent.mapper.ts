@@ -1,3 +1,4 @@
+import { parseDateInput } from '@shared/index';
 import { Injectable } from '@angular/core';
 import { Adresse } from '@shared/lib/adresse.interface';
 import { ItemContact, Personne, Personne_VM } from '@shared/lib/personne.interface';
@@ -53,7 +54,7 @@ export class AdherentMapper {
     vm.nom = raw.last_name ?? '';
     vm.prenom = raw.first_name ?? '';
     vm.surnom = raw.nickname ?? '';
-    vm.date_naissance = raw.date_naissance ? new Date(raw.date_naissance) : new Date();
+    vm.date_naissance = raw.date_naissance ? (parseDateInput(raw.date_naissance.slice(0, 10)) ?? new Date(raw.date_naissance)) : new Date();
     vm.sexe = !!raw.gender;
     vm.archive = !!raw.archive;
     vm.login = raw.login ?? '';
