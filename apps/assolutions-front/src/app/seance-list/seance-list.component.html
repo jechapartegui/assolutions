@@ -66,8 +66,8 @@
 <td><div class="select is-small inline-field"><select [(ngModel)]="d.lieu" [disabled]="inlineSaving" aria-label="Lieu" i18n-aria-label><option *ngFor="let l of vm.refs.listeLieu" [ngValue]="l.key">{{ l.value }}</option></select></div></td>
 <td><div class="tags is-small"><span class="tag is-info is-light" *ngFor="let gr of seance.groupes">{{ gr.nom }}</span></div></td>
 <td><span class="tag" [ngClass]="getStatutClass(seance)">{{ seance.statut }}</span></td><td><div class="inline-row-actions">
-<button class="button is-small is-success" type="button" [disabled]="!inlineValid || inlineSaving" (click)="saveInline()" title="Enregistrer" i18n-title aria-label="Enregistrer" i18n-aria-label><i class="fas fa-check"></i></button>
-<button class="button is-small is-light" type="button" [disabled]="inlineSaving" (click)="cancelInline()" title="Annuler" i18n-title aria-label="Annuler" i18n-aria-label><i class="fas fa-xmark"></i></button>
+<button class="button is-small is-success" type="button" [disabled]="!inlineValid || inlineSaving" (click)="$event.stopPropagation(); saveInline()" title="Enregistrer" i18n-title aria-label="Enregistrer" i18n-aria-label><i class="fas fa-check"></i></button>
+<button class="button is-small is-light" type="button" [disabled]="inlineSaving" (click)="$event.stopPropagation(); cancelInline()" title="Annuler" i18n-title aria-label="Annuler" i18n-aria-label><i class="fas fa-xmark"></i></button>
 </div></td>
 </ng-container></ng-container><ng-template #displayRow>
             <td><button class="seance-name-button" type="button" (click)="$event.stopPropagation(); isAdmin && !vm.multiSelectMode ? beginInline(seance) : open(seance)">{{ seance.nom }}</button></td>
