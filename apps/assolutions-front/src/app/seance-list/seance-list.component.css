@@ -33,3 +33,13 @@
  }
  .exg-mobile-quick-check { flex:0 0 auto; }
 }
+
+/* Edition rapide : garder les champs dans les colonnes du tableau. */
+.inline-editable { cursor: pointer; }
+.inline-field { width: 100%; min-width: 0; max-width: 12rem; }
+.inline-field[type="date"] { min-width: 8.4rem; }
+.inline-field[type="time"] { min-width: 6.5rem; }
+.inline-field[type="number"] { max-width: 5rem; }
+.inline-field select { width: 100%; max-width: 10rem; }
+.inline-stack { display: flex; flex-direction: column; gap: .25rem; }
+.inline-row-actions { display: flex; gap: .25rem; flex-wrap: wrap; }
