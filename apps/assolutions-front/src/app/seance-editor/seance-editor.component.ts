@@ -310,6 +310,7 @@ export class SeanceEditorComponent implements OnInit, OnChanges {
 
   onDureeChange(): void {
     this.seance.heure_fin = this.mapper.calculerHeureFin(this.seance.heure_debut, this.seance.duree_seance);
+    this.checkall();
   }
 
   toggleGroupe(groupeId: number): void {
