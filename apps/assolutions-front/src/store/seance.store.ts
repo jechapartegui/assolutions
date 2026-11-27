@@ -1,3 +1,5 @@
+import { SeanceApiService } from '../services/seance-api.service';
+import { dateInputValue } from '@shared/index';
 import { Injectable, computed, signal } from '@angular/core';
 import { KeyValuePair, ProfLight_VM, Seance_VM } from '@shared/index';
 
@@ -69,6 +71,7 @@ export class SeanceStore extends CachedScreenStore<SeancePageVm> {
     private readonly groupeDataStore: GroupeDataStore,
     private readonly coursDataStore: CoursDataStore,
     private readonly contratProfDataStore: ContratProfDataStore,
+    private readonly seanceApi: SeanceApiService,
   ) {
     super(SeanceStore.TTL_MS);
   }
@@ -363,9 +366,11 @@ export class SeanceStore extends CachedScreenStore<SeancePageVm> {
         (current.cours || current.type_seance === 'ENTRAINEMENT' || changes.type_seance === 'ENTRAINEMENT')) {
       throw new Error('Modifier le type dans la fiche détaillée.');
     }
-    const updated = { ...current, ...changes } as Seance_VM;
-    updated.heure_fin = this.mapper.calculerHeureFin(updated.heure_debut, updated.duree_seance);
-    const saved = await this.seanceDataStore.update(updated, saisonId);
+    await this.seanceApi.updateInline(id, {
+      label: changes.nom, type_seance: changes.type_seance, date_seance: dateInputValue(changes.date_seance),
+      heure_debut: changes.heure_debut, duree_seance: changes.duree_seance, lieu_id: changes.lieu_id,
+    });
+    const saved = await this.seanceDataStore.getOrLoad(id, saisonId, { force: true });
     this.menuStore.patchLocalSeance(saved);
     this.rebuildListFromDataStore(saved);
     this.syncCurrentSnapshot();
