@@ -108,6 +108,7 @@ export class SeanceEditorComponent implements OnInit, OnChanges {
       if (this.serieDateDebut) this.seance.date_seance = new Date(`${this.serieDateDebut}T00:00:00`);
     }
 
+    this.onDureeChange();
     this.majListeProf();
     this.checkall();
   }
@@ -117,7 +118,10 @@ export class SeanceEditorComponent implements OnInit, OnChanges {
   }
 
   set dateValue(value: string) {
-    if (value && this.seance) this.seance.date_seance = new Date(`${value}T00:00:00`);
+    if (this.seance) {
+      this.seance.date_seance = value ? new Date(`${value}T12:00:00`) : new Date(NaN);
+      this.checkall();
+    }
   }
 
   get coursDisponibles() { return this.vm?.refs?.listeCours ?? []; }
@@ -252,7 +256,7 @@ export class SeanceEditorComponent implements OnInit, OnChanges {
     if (!this.seance?.seanceProfesseurs?.length) {
       this.rProf = { key: false, value: $localize`Un encadrant est nécessaire pour le cours` };
     }
-    const datesOk = !this.vm.editModeSerie || (!!this.serieDateDebut && !!this.serieDateFin && this.serieDateDebut <= this.serieDateFin);
+    const datesOk = !this.vm.editModeSerie ? !!this.dateValue : (!!this.serieDateDebut && !!this.serieDateFin && this.serieDateDebut <= this.serieDateFin);
     this.vm.isValid = this.rNom.key && this.rProf.key && datesOk;
   }
 
@@ -397,7 +401,7 @@ export class SeanceEditorComponent implements OnInit, OnChanges {
   private toDateInput(value: Date | string | null | undefined): string {
     if (!value) return '';
     if (typeof value === 'string') return value.slice(0, 10);
-    return Number.isNaN(value.getTime()) ? '' : value.toISOString().slice(0, 10);
+    return Number.isNaN(value.getTime()) ? '' : `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`;
   }
 
   private dayName(value: string): string {
