@@ -37,7 +37,7 @@ export class AdherentListComponent {
   get todayDate(): string { return dateInputValue(new Date()); }
 
   beginInline(item: AdherentListItem_VM): void {
-    if (!this.isAdmin || this.vm.multiSelectMode || this.inline) return;
+    if (!this.isAdmin || this.vm.multiSelectMode || this.inline || this.inlineSaving) return;
     this.inlineError = '';
     this.inline = { id: item.id, nom: item.nom ?? '', prenom: item.prenom ?? '',
       surnom: item.surnom ?? '', date: dateInputValue(item.date_naissance) };
@@ -305,7 +305,7 @@ export class AdherentListComponent {
         (this.vm.filter.filter_inscrit === null || inscrit === this.vm.filter.filter_inscrit) &&
         (!this.vm.filter.filter_groupe || groupes.some((g: any) => (g.nom ?? '').toLowerCase().includes(this.vm.filter.filter_groupe!.toLowerCase()))) &&
         (!dateApresTime || (!!dateNaissanceTime && dateNaissanceTime >= dateApresTime)) &&
-        (!dateAvantTime || (dateNaissanceTime !== null && dateNaissanceTime <= dateAvantTime))
+        (!dateAvantTime || (!!dateNaissanceTime && dateNaissanceTime <= dateAvantTime))
       );
     });
   }
