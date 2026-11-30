@@ -246,5 +246,14 @@
   "cra.review.rate": "Rate (€)",
   "cra.review.commentHelp": "The instructor can read this comment in their report.",
   "cra.review.send": "Save and return to instructor",
-  "cra.review.mailWarning": "The report was returned, but the notification email could not be sent. Please inform the instructor."
+  "cra.review.mailWarning": "The report was returned, but the notification email could not be sent. Please inform the instructor.",
+  "setup.startIntro": "Start on a computer. After activating your account, the control centre guides you through club setup.",
+  "setup.createProject": "Create the project",
+  "setup.clubEmail": "Association contact email",
+  "setup.clubEmailHelp": "Club correspondence address, used for notifications in particular. No mailbox password is requested.",
+  "setup.phone": "Contact phone (optional)",
+  "setup.owner": "Administrator account",
+  "setup.password": "Required password",
+  "setup.passwordHelp": "At least 8 characters and one digit.",
+  "setup.afterActivation": "Once your email is activated, you can access the control centre."
 }

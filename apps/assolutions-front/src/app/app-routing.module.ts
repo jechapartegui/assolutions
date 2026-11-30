@@ -38,7 +38,6 @@ import { ExigenceDossierComponent } from './exigence-dossier/exigence-dossier.co
 import { HelpComponent } from './help/help.component';
 import { CraComponent } from './cra/cra.component';
 import { CraAdminComponent } from './cra-admin/cra-admin.component';
-import { OnboardingComponent } from './onboarding/onboarding.component';
 import { PublicLandingComponent } from './public-landing/public-landing.component';
 
 const APPLI_ONLY = { auth: { modes: ['APPLI'] as AppMode[] } };
@@ -51,7 +50,7 @@ const routes: Routes = [
   { path: 'demarrer', component: PublicLandingComponent },
   { path: 'login', component: LoginComponent },
   { path: 'creer-compte', component: CreerCompteComponent },
-  { path: 'onboarding', component: OnboardingComponent, canActivate: [AuthGuard], data: ADMIN_ONLY },
+  { path: 'onboarding', redirectTo: 'menu-admin', pathMatch: 'full' },
   { path: 'menu', component: MenuComponent, canActivate: [AuthGuard], data: APPLI_ONLY },
   { path: 'mon-compte', component: MonCompteComponent, canActivate: [AuthGuard], data: APPLI_ONLY },
   { path: 'souscription/retour', component: SouscriptionTunnelComponent, canActivate: [AuthGuard], data: LOGGED_ANY },
