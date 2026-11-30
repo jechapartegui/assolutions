@@ -23,6 +23,12 @@ export class OnboardingController {
   }
 
   @UseGuards(ProjectAdminGuard)
+  @Post('mail-defaults')
+  fillMailDefaults(@ProjectId() projectId: number) {
+    return this.service.fillMissingMailTemplates(projectId);
+  }
+
+  @UseGuards(ProjectAdminGuard)
   @Post('default-bank')
   createDefaultBank(@ProjectId() projectId: number) {
     return this.service.createDefaultBank(projectId);

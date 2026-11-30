@@ -15,10 +15,14 @@ export class BootstrapClubDto {
   @MaxLength(50)
   email: string;
 
-  @IsOptional()
-  @IsString()
-  @MaxLength(128)
-  @MinLength(8)
-  password?: string | null;
+  @IsEmail()
+  @MaxLength(50)
+  club_email: string;
+
+  @IsOptional() @IsString() @MaxLength(30)
+  phone?: string;
+
+  @IsString() @MaxLength(128) @MinLength(8) @Matches(/\d/)
+  password: string;
 }
 
