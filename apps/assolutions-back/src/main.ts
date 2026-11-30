@@ -220,13 +220,6 @@ async function bootstrap() {
   });
 
   installRateLimit(app, {
-    name: 'onboarding-invitations',
-    max: 10,
-    windowMs: 60 * 60 * 1000,
-    match: (req) => String(req.path ?? '').replace(/\/$/, '') === '/api/onboarding/invite-professor',
-  });
-
-  installRateLimit(app, {
     name: 'auth',
     max: 20,
     windowMs: 15 * 60 * 1000,

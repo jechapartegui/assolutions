@@ -9,7 +9,7 @@ L'API de création publique est désactivée par défaut. Pour la recette, défi
 - Création désactivée : soumission refusée proprement. Avec la variable activée, utiliser une adresse de test et vérifier la réception de l'email, l'activation et le rôle ADMIN.
 - Vérifier qu'un compte non activé et un utilisateur non administrateur ne peuvent accéder à l'assistant ni aux API d'administration.
 - Créer lieu, saison active (inscriptions fermées), groupe ; recharger entre chaque étape et contrôler la progression et le projet courant.
-- Inviter un ou deux professeurs depuis l'assistant (nom, prénom, adresse email nouvelle), vérifier la création atomique compte/personne/professeur, l'activation et les droits. Vérifier le refus d'une adresse déjà connue, et le retour aux écrans existants. Le modèle ne prévoit qu'un compte propriétaire administrateur par projet ; aucune délégation de ce rôle n'est ajoutée ici. Les contrats, mails, banque et tarifs sont facultatifs au démarrage.
+- Créer ou rattacher une personne et son compte dans l’écran Adhérents, ajouter la personne dans Professeurs puis configurer son contrat de saison. Vérifier l’activation du compte par le circuit habituel et les droits après contrat. Le modèle ne prévoit qu’un compte propriétaire administrateur par projet ; aucune délégation de ce rôle n’est ajoutée. Les contrats, mails, banque et tarifs restent facultatifs au démarrage.
 - Revenir au centre de pilotage, ajouter un cours puis une séance et vérifier le contexte de la saison active.
 - Vérifier qu'un club existant peut toujours accéder à son centre de pilotage sans obligation de repasser dans l'assistant.
 - Tester adresse déjà utilisée, mot de passe faible, erreur réseau, limite de tentatives et absence de fuite de données entre clubs.

@@ -22,18 +22,3 @@ export class BootstrapClubDto {
   password?: string | null;
 }
 
-export class InviteOnboardingProfessorDto {
-  @IsEmail()
-  @MaxLength(50)
-  email: string;
-
-  @IsString()
-  @MaxLength(100)
-  @Matches(/\S/)
-  first_name: string;
-
-  @IsString()
-  @MaxLength(100)
-  @Matches(/\S/)
-  last_name: string;
-}
