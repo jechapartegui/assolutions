@@ -14,3 +14,9 @@ L'API de création publique est désactivée par défaut. Pour la recette, défi
 - Vérifier qu'un club existant peut toujours accéder à son centre de pilotage sans obligation de repasser dans l'assistant.
 - Tester adresse déjà utilisée, mot de passe faible, erreur réseau, limite de tentatives et absence de fuite de données entre clubs.
 - Avant ouverture publique : formaliser la licence open source, le dispositif de signalement et le cadre d'hébergement/contribution. Les textes légaux existants restent inchangés, à relire pour l'ouverture multi-clubs.
+
+## Consolidation : réutilisation des écrans natifs
+- Les cartes de progression ouvrent Projet, Lieux, Saisons, Groupes, Adhérents, Professeurs et Contrats ; aucun formulaire métier n’est dupliqué dans l’assistant.
+- Le premier lieu, la première saison ou le premier groupe ouvrent automatiquement la création native si le référentiel est vide. La saison créée depuis l’assistant propose les inscriptions fermées ; utiliser le bouton natif « Définir comme active » après sauvegarde.
+- Revenir par le bouton « Retour à l’assistant de configuration » ; contrôler le recalcul des étapes et le rafraîchissement de la saison active avant les groupes. Les professeurs sont créés via personne/compte, professeur puis contrat de saison.
+- Tester /public et /public/, /fr/demarrer, /confidentialite et /conditions ; vérifier le chargement de /as-ui.css ainsi que le rendu PC/mobile. Le centre de pilotage utilise les mêmes primitives CSS.

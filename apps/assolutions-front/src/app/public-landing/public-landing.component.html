@@ -1,16 +1,16 @@
 <main class="landing-page">
   <header class="landing-nav"><a class="brand" href="/public/"><img src="assets/assolutions.png" width="44" height="44" alt="" />AsSolutions</a><a class="button is-light" href="/public/" i18n>Présentation du projet</a></header>
   <section class="signup-section" id="creer-club">
-    <div class="signup-copy">
-      <p class="eyebrow" i18n>Créer un espace associatif</p>
-      <h1 class="title is-2" i18n>Les bases de votre club, en quelques étapes.</h1>
+    <div class="signup-copy as-hero">
+      <p class="eyebrow as-kicker" i18n>Créer un espace associatif</p>
+      <h1 class="title is-4" i18n>Les bases de votre club, en quelques étapes.</h1>
       <p i18n>Commencez sur ordinateur. Après la création du projet, activez votre adresse email pour configurer votre espace en toute sécurité.</p>
       <ol class="setup-list"><li i18n>Projet : nom, activité et compte administrateur</li><li i18n>Lieu : votre premier lieu de pratique</li><li i18n>Saison : dates de début et de fin</li><li i18n>Groupe : première équipe ou activité</li><li i18n>Équipe : votre compte gestionnaire, puis les encadrants utiles</li></ol>
       <p i18n>Les contrats, tarifs, inscriptions, comptes bancaires et communications peuvent être complétés ensuite. Aucun paiement n’est demandé à cette étape.</p>
       <a href="mailto:assolutions.club@gmail.com" i18n>Une question ou un besoin particulier ? Contactez-nous.</a>
     </div>
-    <form class="signup-card" (ngSubmit)="submit()" #clubForm="ngForm" *ngIf="!success; else created">
-      <p class="eyebrow" i18n>Étape 1 sur 5</p><h2 class="title is-4" i18n>Votre projet</h2>
+    <form class="signup-card as-panel" (ngSubmit)="submit()" #clubForm="ngForm" *ngIf="!success; else created">
+      <p class="eyebrow as-kicker" i18n>Étape 1 sur 5</p><h2 class="title is-5" i18n>Votre projet</h2>
       <div class="field"><label for="clubName" class="label" i18n>Nom du club</label><input id="clubName" class="input" name="clubName" [(ngModel)]="clubName" maxlength="100" autocomplete="organization" required /></div>
       <div class="field"><label for="activity" class="label" i18n>Activité principale</label><input id="activity" class="input" name="activity" [(ngModel)]="activity" maxlength="100" placeholder="Roller, football, danse…" required i18n-placeholder /></div>
       <div class="field"><label for="email" class="label" i18n>Email administrateur</label><input id="email" class="input" type="email" email name="email" [(ngModel)]="email" maxlength="50" autocomplete="email" required /></div>
@@ -21,7 +21,7 @@
       <button class="button is-primary is-fullwidth" type="submit" [class.is-loading]="loading" [disabled]="loading || clubForm.invalid" i18n>Créer le projet et activer mon compte</button>
       <button class="button is-light is-fullwidth mt-2" type="button" (click)="login()" i18n>J’ai déjà un compte</button>
     </form>
-    <ng-template #created><div class="signup-card"><h2 class="title is-4" i18n>Votre projet est créé</h2><p class="notification is-success is-light" role="status">{{ success }}</p><p i18n>Une fois votre email activé, vous accéderez à l’assistant de configuration.</p><button class="button is-primary" type="button" (click)="login()" i18n>Se connecter</button></div></ng-template>
+    <ng-template #created><div class="signup-card as-panel"><h2 class="title is-5" i18n>Votre projet est créé</h2><p class="notification is-success is-light" role="status">{{ success }}</p><p i18n>Une fois votre email activé, vous accéderez à l’assistant de configuration.</p><button class="button is-primary" type="button" (click)="login()" i18n>Se connecter</button></div></ng-template>
   </section>
   <footer class="landing-footer"><a href="/public/">AsSolutions</a> · <a href="/confidentialite/" i18n="@@legal.privacy">Politique de confidentialité</a> · <a href="/conditions/" i18n="@@legal.terms">Conditions d'utilisation</a> · <a href="https://github.com/jechapartegui/assolutions">GitHub</a></footer>
 </main>
