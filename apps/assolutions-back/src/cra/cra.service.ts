@@ -1,6 +1,6 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, In, Repository } from 'typeorm';
+import { DataSource, EntityManager, In, Repository } from 'typeorm';
 import { ContratProfEntity } from '../contrat_prof/contrat_prof.entity';
 import { DocumentEntity } from '../document/document.entity';
 import { FluxFinancierEntity } from '../flux_financier/flux_financier.entity';
@@ -13,7 +13,7 @@ import { MessageService } from '../message/message.service';
 import { SaisonEntity } from '../saison/saison.entity';
 import { SeanceProfesseurEntity } from '../seance_professeur/seance_professeur.entity';
 import { SeanceEntity } from '../seance/seance.entity';
-import { AddCraLigneDto, AddCraSeanceDto, FinalizeFactureDto, OpenCraDto, UpdateCraLigneDto } from './cra.dto';
+import { AddCraLigneDto, AddCraSeanceDto, FinalizeFactureDto, OpenCraDto, ReturnCraDto, UpdateCraLigneDto } from './cra.dto';
 import { CraEntity, CraLigneEntity, FactureProfEntity } from './cra.entity';
 
 @Injectable()
@@ -191,19 +191,7 @@ export class CraService {
     if (!cra || cra.project_id !== projectId) throw new NotFoundException('CRA_NOT_FOUND');
     await this.assertCraOwner(cra, projectId, userId);
     if (cra.statut !== 'BROUILLON') throw new BadRequestException('CRA_LOCKED');
-    const periodStart = `${cra.annee}-${String(cra.mois).padStart(2, '0')}-01`;
-    const periodEnd = this.localIsoDate(new Date(cra.annee, cra.mois, 0));
-    const today = this.localIsoDate(new Date());
-    const maxDate = periodEnd < today ? periodEnd : today;
-    if (dto.date < periodStart || dto.date > maxDate) throw new BadRequestException('CRA_LINE_DATE_OUTSIDE_PERIOD');
-    if (!['PRESTATION', 'FRAIS', 'REDUCTION'].includes(dto.type)) throw new BadRequestException('INVALID_CRA_LINE_TYPE');
-    if (dto.quantite <= 0 || dto.taux < 0) throw new BadRequestException('INVALID_CRA_LINE_AMOUNT');
-    const sign = dto.type === 'REDUCTION' ? -1 : 1;
-    const montant = sign * dto.quantite * dto.taux;
-    await this.ligneRepo.save(this.ligneRepo.create({
-      cra_id: id, seance_professeur_id: null, date: dto.date, type: dto.type,
-      libelle: dto.libelle, quantite: dto.quantite.toFixed(2), taux: dto.taux.toFixed(2), montant: montant.toFixed(2),
-    }));
+    await this.insertManualLine(cra, dto, this.ligneRepo);
     await this.recalculate(id);
     return this.get(id, projectId, userId);
   }
@@ -213,13 +201,9 @@ export class CraService {
     if (!cra || cra.project_id !== projectId) throw new NotFoundException('CRA_NOT_FOUND');
     await this.assertCraOwner(cra, projectId, userId);
     if (cra.statut !== 'BROUILLON') throw new BadRequestException('CRA_LOCKED');
-    if (dto.quantite <= 0 || dto.taux < 0) throw new BadRequestException('INVALID_CRA_LINE_AMOUNT');
     const line = await this.ligneRepo.findOne({ where: { id: lineId, cra_id: id } });
     if (!line) throw new NotFoundException('CRA_LINE_NOT_FOUND');
-    line.quantite = dto.quantite.toFixed(2);
-    line.taux = dto.taux.toFixed(2);
-    const sign = line.type === 'REDUCTION' ? -1 : 1;
-    line.montant = (sign * dto.quantite * dto.taux).toFixed(2);
+    this.applyLineAmount(line, dto);
     await this.ligneRepo.save(line);
     await this.recalculate(id);
     return this.get(id, projectId, userId);
@@ -229,10 +213,23 @@ export class CraService {
     const cra = await this.craRepo.findOne({ where: { id } });
     if (!cra || cra.project_id !== projectId) throw new NotFoundException('CRA_NOT_FOUND');
     await this.assertCraOwner(cra, projectId, userId);
+    return this.sessionsForCra(cra);
+  }
+
+  async adminAvailableSessions(id: number, projectId: number) {
+    const cra = await this.craRepo.findOne({ where: { id, project_id: projectId } });
+    if (!cra) throw new NotFoundException('CRA_NOT_FOUND');
+    if (cra.statut !== 'SOUMIS') throw new BadRequestException('CRA_MUST_BE_SUBMITTED');
+    return this.sessionsForCra(cra);
+  }
+
+  private async sessionsForCra(cra: CraEntity) {
     const start = `${cra.annee}-${String(cra.mois).padStart(2,'0')}-01`;
     const end = this.localIsoDate(new Date(cra.annee, cra.mois, 0));
-    const used = (await this.ligneRepo.find({ where: { cra_id: id } }))
+    const used = (await this.ligneRepo.find({ where: { cra_id: cra.id } }))
       .map(x => x.seance_professeur_id).filter((x): x is number => x != null);
+    const linked = used.length ? await this.spRepo.find({ where: { id: In(used) } }) : [];
+    const usedSessions = new Set(linked.map(x => x.seance_id));
     const sessions = await this.seanceRepo.createQueryBuilder('s')
       .where('s.saison_id = :saisonId', { saisonId: cra.saison_id })
       .andWhere('s.date_seance BETWEEN :start AND :end', { start, end })
@@ -240,7 +237,7 @@ export class CraService {
     return sessions.map(s => ({
       seance_id: s.seance_id, date: s.date_seance, heure_debut: s.heure_debut,
       duree_seance: s.duree_seance, label: s.label || 'Séance',
-      alreadyLinked: used.length ? false : false,
+      alreadyLinked: usedSessions.has(s.seance_id),
     }));
   }
 
@@ -249,26 +246,7 @@ export class CraService {
     if (!cra || cra.project_id !== projectId) throw new NotFoundException('CRA_NOT_FOUND');
     await this.assertCraOwner(cra, projectId, userId);
     if (cra.statut !== 'BROUILLON') throw new BadRequestException('CRA_LOCKED');
-    if (dto.quantite <= 0 || dto.taux < 0) throw new BadRequestException('INVALID_CRA_LINE_AMOUNT');
-    const seance = await this.seanceRepo.findOne({ where: { seance_id: dto.seance_id, saison_id: cra.saison_id } });
-    if (!seance) throw new NotFoundException('SEANCE_NOT_FOUND');
-    if (Number(seance.date_seance.slice(0,4)) !== cra.annee || Number(seance.date_seance.slice(5,7)) !== cra.mois)
-      throw new BadRequestException('SEANCE_OUTSIDE_CRA_PERIOD');
-    const existingSp = await this.spRepo.findOne({ where: { seance_id: seance.seance_id, professeurcontract_id: cra.contrat_prof_id } });
-    let sp = existingSp;
-    if (!sp) {
-      sp = await this.spRepo.save(this.spRepo.create({
-        seance_id: seance.seance_id, professeurcontract_id: cra.contrat_prof_id,
-        minutes: Math.round(dto.quantite * 60), cout: (dto.quantite * dto.taux).toFixed(2), info: 'Ajouté depuis le CRA', statut: 'prévue',
-      }));
-    }
-    if (await this.ligneRepo.findOne({ where: { cra_id: id, seance_professeur_id: sp.id } }))
-      throw new BadRequestException('SEANCE_ALREADY_IN_CRA');
-    await this.ligneRepo.save(this.ligneRepo.create({
-      cra_id:id,seance_professeur_id:sp.id,date:seance.date_seance,type:'SEANCE',
-      libelle:seance.label||'Séance',quantite:dto.quantite.toFixed(2),taux:dto.taux.toFixed(2),
-      montant:(dto.quantite*dto.taux).toFixed(2),
-    }));
+    await this.insertSessionLine(cra, dto, this.dataSource.manager);
     await this.recalculate(id);
     return this.get(id,projectId,userId);
   }
@@ -329,21 +307,120 @@ export class CraService {
     return {...cra,lignes};
   }
 
+  private async submittedCra(manager: EntityManager, id: number, projectId: number): Promise<CraEntity> {
+    const cra = await manager.findOne(CraEntity, { where: { id, project_id: projectId }, lock: { mode: 'pessimistic_write' } });
+    if (!cra) throw new NotFoundException('CRA_NOT_FOUND');
+    if (cra.statut !== 'SOUMIS') throw new BadRequestException('CRA_MUST_BE_SUBMITTED');
+    return cra;
+  }
+
+  private assertLineAmount(quantite: number, taux: number): void {
+    if (!Number.isFinite(quantite) || !Number.isFinite(taux) || quantite < 0.01 || taux < 0 ||
+        quantite > 99999999.99 || taux > 99999999.99 || quantite * taux > 9999999999.99)
+      throw new BadRequestException('INVALID_CRA_LINE_AMOUNT');
+  }
+
+  private applyLineAmount(line: CraLigneEntity, dto: UpdateCraLigneDto): void {
+    this.assertLineAmount(dto.quantite, dto.taux);
+    line.quantite = dto.quantite.toFixed(2);
+    line.taux = dto.taux.toFixed(2);
+    const sign = line.type === 'REDUCTION' ? -1 : 1;
+    line.montant = (sign * Number(line.quantite) * Number(line.taux)).toFixed(2);
+  }
+
+  private async insertManualLine(cra: CraEntity, dto: AddCraLigneDto, repo: Repository<CraLigneEntity>): Promise<void> {
+    const periodStart = `${cra.annee}-${String(cra.mois).padStart(2, '0')}-01`;
+    const periodEnd = this.localIsoDate(new Date(cra.annee, cra.mois, 0));
+    const today = this.localIsoDate(new Date());
+    const maxDate = periodEnd < today ? periodEnd : today;
+    if (dto.date < periodStart || dto.date > maxDate) throw new BadRequestException('CRA_LINE_DATE_OUTSIDE_PERIOD');
+    if (!['PRESTATION', 'FRAIS', 'REDUCTION'].includes(dto.type)) throw new BadRequestException('INVALID_CRA_LINE_TYPE');
+    this.assertLineAmount(dto.quantite, dto.taux);
+    if (!dto.libelle.trim() || dto.libelle.length > 255 || !/^\d{4}-\d{2}-\d{2}$/.test(dto.date)) throw new BadRequestException('INVALID_CRA_LINE');
+    const sign = dto.type === 'REDUCTION' ? -1 : 1;
+    const montant = sign * Number(dto.quantite.toFixed(2)) * Number(dto.taux.toFixed(2));
+    await repo.save(repo.create({
+      cra_id: cra.id, seance_professeur_id: null, date: dto.date, type: dto.type,
+      libelle: dto.libelle.trim(), quantite: dto.quantite.toFixed(2), taux: dto.taux.toFixed(2), montant: montant.toFixed(2),
+    }));
+  }
+
+  private async insertSessionLine(cra: CraEntity, dto: AddCraSeanceDto, manager: EntityManager): Promise<void> {
+    const repo = manager.getRepository(CraLigneEntity);
+    this.assertLineAmount(dto.quantite, dto.taux);
+    const seance = await manager.getRepository(SeanceEntity).findOne({ where: { seance_id: dto.seance_id, saison_id: cra.saison_id } });
+    if (!seance) throw new NotFoundException('SEANCE_NOT_FOUND');
+    if (Number(seance.date_seance.slice(0,4)) !== cra.annee || Number(seance.date_seance.slice(5,7)) !== cra.mois)
+      throw new BadRequestException('SEANCE_OUTSIDE_CRA_PERIOD');
+    const existingSp = await manager.getRepository(SeanceProfesseurEntity).findOne({ where: { seance_id: seance.seance_id, professeurcontract_id: cra.contrat_prof_id } });
+    let sp = existingSp;
+    if (!sp) {
+      sp = await manager.getRepository(SeanceProfesseurEntity).save(manager.getRepository(SeanceProfesseurEntity).create({
+        seance_id: seance.seance_id, professeurcontract_id: cra.contrat_prof_id,
+        minutes: Math.round(dto.quantite * 60), cout: (dto.quantite * dto.taux).toFixed(2), info: 'Ajouté depuis le CRA', statut: 'prévue',
+      }));
+    }
+    if (await repo.findOne({ where: { cra_id: cra.id, seance_professeur_id: sp.id } }))
+      throw new BadRequestException('SEANCE_ALREADY_IN_CRA');
+    await repo.save(repo.create({
+      cra_id: cra.id,seance_professeur_id:sp.id,date:seance.date_seance,type:'SEANCE',
+      libelle:seance.label||'Séance',quantite:dto.quantite.toFixed(2),taux:dto.taux.toFixed(2),
+      montant:(Number(dto.quantite.toFixed(2))*Number(dto.taux.toFixed(2))).toFixed(2),
+    }));
+  }
+
   async clubValidate(id:number, projectId:number, commentaire?:string) {
-    const cra=await this.craRepo.findOne({where:{id,project_id:projectId}});
-    if(!cra) throw new NotFoundException('CRA_NOT_FOUND');
-    if(cra.statut!=='SOUMIS') throw new BadRequestException('CRA_MUST_BE_SUBMITTED');
-    cra.statut='VALIDE_CLUB'; cra.commentaire_club=commentaire?.trim()||null; cra.updated_at=new Date(); await this.craRepo.save(cra);
+    const cra = await this.dataSource.transaction(async manager => {
+      const current = await this.submittedCra(manager, id, projectId);
+      current.statut = 'VALIDE_CLUB';
+      current.commentaire_club = commentaire?.trim() || null;
+      current.updated_at = new Date();
+      return manager.save(CraEntity, current);
+    });
     await this.mailProfessor(cra,'CRA validé par le club',`<p>Votre CRA de <strong>${String(cra.mois).padStart(2,'0')}/${cra.annee}</strong> a été validé par le club.</p><p>Vous pouvez maintenant déposer votre facture depuis Assolutions.</p>`);
     return this.getAdmin(id,projectId);
   }
 
-  async clubReturn(id:number, projectId:number, commentaire?:string) {
-    const cra=await this.craRepo.findOne({where:{id,project_id:projectId}});
-    if(!cra) throw new NotFoundException('CRA_NOT_FOUND');
-    if(cra.statut!=='SOUMIS') throw new BadRequestException('CRA_MUST_BE_SUBMITTED');
-    cra.statut='BROUILLON'; cra.commentaire_club=commentaire?.trim()||null; cra.date_validation=null; cra.updated_at=new Date(); await this.craRepo.save(cra);
-    await this.mailProfessor(cra,'CRA à corriger',`<p>Votre CRA de <strong>${String(cra.mois).padStart(2,'0')}/${cra.annee}</strong> a été renvoyé en correction par le club.</p><p>Vous pouvez le modifier puis le soumettre à nouveau.</p>`);
+  async clubReturn(id: number, projectId: number, dto: ReturnCraDto) {
+    const modifications = dto.modifications ?? [];
+    const suppressions = dto.suppressions ?? [];
+    const ajouts = dto.ajouts ?? [];
+    const seances = dto.seances ?? [];
+    const changed = modifications.length + suppressions.length + ajouts.length + seances.length > 0;
+    const cra = await this.dataSource.transaction(async manager => {
+      const current = await this.submittedCra(manager, id, projectId);
+      if ((changed && !dto.version) || (dto.version && new Date(dto.version).getTime() !== new Date(current.updated_at).getTime())) {
+        throw new BadRequestException('CRA_CHANGED_RELOAD');
+      }
+      const repo = manager.getRepository(CraLigneEntity);
+      const lines = await repo.find({ where: { cra_id: id } });
+      const byId = new Map(lines.map(line => [line.id, line]));
+      const touched = new Set<number>();
+      for (const change of modifications) {
+        const line = byId.get(change.id);
+        if (!line || touched.has(change.id)) throw new BadRequestException('INVALID_CRA_LINE_SELECTION');
+        touched.add(change.id);
+        this.applyLineAmount(line, change);
+        await repo.save(line);
+      }
+      for (const lineId of suppressions) {
+        const line = byId.get(lineId);
+        if (!line || touched.has(lineId)) throw new BadRequestException('INVALID_CRA_LINE_SELECTION');
+        touched.add(lineId);
+        await repo.remove(line);
+      }
+      for (const line of ajouts) await this.insertManualLine(current, line, repo);
+      for (const session of seances) await this.insertSessionLine(current, session, manager);
+      const saved = await repo.find({ where: { cra_id: id } });
+      current.montant_total = saved.reduce((sum, line) => sum + Number(line.montant), 0).toFixed(2);
+      current.statut = 'BROUILLON';
+      current.commentaire_club = dto.commentaire?.trim() || (changed ? 'Le club a corrigé les lignes du CRA. Vérifiez-les avant de le soumettre à nouveau.' : null);
+      current.date_validation = null;
+      current.updated_at = new Date();
+      return manager.save(CraEntity, current);
+    });
+    const message = changed ? 'Le club a corrigé les lignes de votre CRA.' : 'Le club vous demande de corriger votre CRA.';
+    await this.mailProfessor(cra,'CRA à vérifier et soumettre à nouveau',`<p>Votre CRA de <strong>${String(cra.mois).padStart(2,'0')}/${cra.annee}</strong> a été renvoyé par le club.</p><p>${message} Nouveau total : <strong>${Number(cra.montant_total).toLocaleString('fr-FR',{style:'currency',currency:'EUR'})}</strong>.</p><p>Consultez le détail et le commentaire du club dans Assolutions puis soumettez-le à nouveau.</p>`);
     return this.getAdmin(id,projectId);
   }
 
