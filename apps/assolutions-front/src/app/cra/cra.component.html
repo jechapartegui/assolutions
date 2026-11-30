@@ -33,6 +33,8 @@
         <div class="cra-total-block"><span i18n>Total du mois</span><strong>{{money(cra.montant_total)}}</strong></div>
       </section>
 
+      <div class="notification is-warning is-light" *ngIf="cra.commentaire_club"><strong i18n>Commentaire du club</strong><p style="white-space:pre-wrap;overflow-wrap:anywhere">{{cra.commentaire_club}}</p></div>
+
       <section class="box cra-lines">
         <div class="cra-section-title">
           <div><h2 class="title is-5 mb-1" i18n>Détail du mois</h2><p class="is-size-7 has-text-grey mb-0" i18n>Les séances enregistrées sont chargées automatiquement.</p></div>
@@ -58,7 +60,7 @@
       <section class="box cra-add" *ngIf="isEditable()">
         <div class="cra-section-title"><div><h2 class="title is-5 mb-1" i18n>Ajouter une séance</h2><p class="is-size-7 has-text-grey mb-0" i18n>Sélectionnez une séance existante de ce mois qui manque à votre CRA.</p></div></div>
         <div class="cra-session-grid">
-          <div class="field"><label class="label" i18n>Séance</label><div class="select is-fullwidth"><select [(ngModel)]="selectedSessionId"><option [ngValue]="null" i18n>Choisir une séance…</option><option *ngFor="let s of sessions" [ngValue]="s.seance_id">{{s.date|date:'dd/MM'}} · {{s.heure_debut}} · {{s.label}}</option></select></div></div>
+          <div class="field"><label class="label" i18n>Séance</label><div class="select is-fullwidth"><select [(ngModel)]="selectedSessionId"><option [ngValue]="null" i18n>Choisir une séance…</option><option *ngFor="let s of availableSessions" [ngValue]="s.seance_id">{{s.date|date:'dd/MM'}} · {{s.heure_debut}} · {{s.label}}</option></select></div></div>
           <div class="field"><label class="label" i18n>Heures</label><input class="input" type="number" min=".25" step=".25" [(ngModel)]="sessionQty"></div>
           <div class="field"><label class="label" i18n>Taux (€)</label><input class="input" type="number" min="0" step=".01" [(ngModel)]="sessionRate"></div>
           <div class="field cra-add-button"><label class="label">&nbsp;</label><button class="button is-link is-fullwidth" [disabled]="!selectedSessionId" (click)="addSession()"><span class="icon"><i class="fas fa-calendar-plus"></i></span><span i18n>Ajouter</span></button></div>

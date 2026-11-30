@@ -236,5 +236,14 @@
   "mail.calendar.retry": "Refresh calendars",
   "mail.calendar.none": "No active calendar for this season.",
   "mail.calendar.empty": "This calendar contains no sessions.",
-  "mail.calendar.count": "{$INTERPOLATION} session(s) included"
+  "mail.calendar.count": "{$INTERPOLATION} session(s) included",
+  "cra.review.original": "Submitted total: {$INTERPOLATION}",
+  "cra.review.help": "Changes are provisional until returned. The instructor must review the corrected report and submit it again.",
+  "cra.review.edit": "Edit report",
+  "cra.review.cancel": "Discard corrections",
+  "cra.review.new": "Added",
+  "cra.review.qty": "Quantity",
+  "cra.review.rate": "Rate (€)",
+  "cra.review.commentHelp": "The instructor can read this comment in their report.",
+  "cra.review.send": "Save and return to instructor"
 }

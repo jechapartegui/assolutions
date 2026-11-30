@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { ApiClientService } from './api-client.service';
 
 export interface CraLine { id:number; date:string; type:string; libelle:string; quantite:number|string; taux:number|string; montant:number|string; seance_professeur_id?:number|null; }
-export interface CraView { id:number; annee:number; mois:number; statut:string; montant_total:number|string; lignes:CraLine[]; facture?:any; }
+export interface CraView { id:number; annee:number; mois:number; statut:string; montant_total:number|string; lignes:CraLine[]; facture?:any; commentaire_club?:string|null; updated_at?:string; }
 export interface CraMonth { annee:number; mois:number; statut:string; cra_id:number|null; }
 export interface CraContext {
   saison:{id:number;nom:string;date_debut:string;date_fin:string};
@@ -10,9 +10,19 @@ export interface CraContext {
   months:CraMonth[];
 }
 
+export interface CraAdminRow extends Omit<CraView, 'lignes'> { professeur: string; }
+export interface CraSession { seance_id:number; date:string; heure_debut:string; duree_seance:number; label:string; alreadyLinked:boolean; }
+export interface CraManualLine { date:string; type:string; libelle:string; quantite:number; taux:number; }
+export interface CraReturn { commentaire:string; version?:string; modifications:{id:number;quantite:number;taux:number}[]; suppressions:number[]; ajouts:CraManualLine[]; seances:{seance_id:number;quantite:number;taux:number}[]; }
+
 @Injectable({providedIn:'root'})
 export class CraApiService {
   constructor(private readonly api:ApiClientService){}
+  adminList(){return this.api.GET<CraAdminRow[]>('/cra/admin/list');}
+  adminGet(id:number){return this.api.GET<CraView>(`/cra/admin/${id}`);}
+  adminSessions(id:number){return this.api.GET<CraSession[]>(`/cra/admin/${id}/sessions`);}
+  adminValidate(id:number,commentaire:string){return this.api.POST<CraView>(`/cra/admin/${id}/validate`,{commentaire});}
+  adminReturn(id:number,dto:CraReturn){return this.api.POST<CraView>(`/cra/admin/${id}/return`,dto);}
   context(){return this.api.GET<CraContext>('/cra/me/context');}
   openMine(annee:number,mois:number){return this.api.POST<CraView>('/cra/me/open',{annee,mois});}
   get(id:number){return this.api.GET<CraView>(`/cra/${id}`);}

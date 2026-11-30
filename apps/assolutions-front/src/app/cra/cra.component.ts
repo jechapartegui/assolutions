@@ -56,6 +56,8 @@ export class CraComponent {
     finally{this.saving=false;}
   }
 
+  get availableSessions(){return this.sessions.filter(s=>!s.alreadyLinked);}
+
   async addSession(){
     if(!this.cra||!this.selectedSessionId||this.saving)return;this.saving=true;
     try{
@@ -67,7 +69,7 @@ export class CraComponent {
   async remove(id:number){
     if(!this.cra||this.saving)return;
     this.saving=true;
-    try{this.cra=await this.api.removeLine(this.cra.id,id);this.syncStatus();}
+    try{this.cra=await this.api.removeLine(this.cra.id,id);this.sessions=await this.api.sessions(this.cra.id);this.syncStatus();}
     finally{this.saving=false;}
   }
 
