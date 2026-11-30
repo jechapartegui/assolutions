@@ -71,6 +71,10 @@ export class SouscriptionApiService {
     );
   }
 
+  cancelManualAdmin(id: number): Promise<{ok: true}> {
+    return this.api.POST<{ok: true}>(`${this.base}/admin/${Number(id)}/annuler-manuel`, {});
+  }
+
   get(id: number): Promise<SouscriptionView> {
     return this.api.GET<SouscriptionView>(`${this.base}/${Number(id)}`);
   }

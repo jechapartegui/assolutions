@@ -6,6 +6,7 @@ import {
   SouscriptionMonitorTimelineItem,
 } from '../../services/souscription-monitor-api.service';
 import { AppStore } from '../app.store';
+import { SouscriptionApiService } from '../../services/souscription-api.service';
 
 @Component({
   selector: 'app-souscription-monitor',
@@ -20,6 +21,7 @@ export class SouscriptionMonitorComponent implements OnInit {
   detailLoading = false;
   error = '';
   detailError = '';
+  processingManual = false;
 
   search = '';
   statusFilter = 'ALL';
@@ -30,6 +32,7 @@ export class SouscriptionMonitorComponent implements OnInit {
   constructor(
     private readonly api: SouscriptionMonitorApiService,
     private readonly store: AppStore,
+    private readonly subscriptions: SouscriptionApiService,
   ) {}
 
   ngOnInit(): void {
@@ -111,6 +114,7 @@ export class SouscriptionMonitorComponent implements OnInit {
   }
 
   async openDetail(item: SouscriptionMonitorListItem): Promise<void> {
+    if (this.processingManual) return;
     this.detailLoading = true;
     this.detailError = '';
     this.selected = null;
@@ -125,8 +129,27 @@ export class SouscriptionMonitorComponent implements OnInit {
   }
 
   closeDetail(): void {
+    if (this.processingManual) return;
     this.selected = null;
     this.detailError = '';
+  }
+
+  async processManual(accept: boolean): Promise<void> {
+    const detail = this.selected;
+    if (this.processingManual || !detail?.compte?.id || detail.souscription.statut !== 'EN_ATTENTE_PAIEMENT' || detail.souscription.helloasso_payment_state !== 'MANUAL_PENDING') return;
+    if (!window.confirm(accept
+      ? 'Confirmer que le montant a réellement été encaissé ? Cette action active les inscriptions.'
+      : 'Annuler ce dossier et libérer les places réservées ?')) return;
+    this.processingManual = true;
+    this.detailError = '';
+    try {
+      if (accept) await this.subscriptions.validateManualPayment(detail.souscription.id, detail.compte.id);
+      else await this.subscriptions.cancelManualAdmin(detail.souscription.id);
+      this.selected = await this.api.detail(detail.souscription.id);
+      await this.reload();
+    } catch (error: any) {
+      this.detailError = error?.message || 'Impossible de traiter le paiement manuel.';
+    } finally { this.processingManual = false; }
   }
 
   clearFilters(): void {

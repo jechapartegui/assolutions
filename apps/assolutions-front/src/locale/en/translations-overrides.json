@@ -303,5 +303,12 @@
   "setup.onlineHelp": "Contact AsSolutions to connect HelloAsso to this project. Payment credentials are never shared between clubs.",
   "setup.paymentTracking": "Payment tracking",
   "setup.bankSettings": "Bank accounts",
-  "setup.paymentContact": "Configure HelloAsso"
+  "setup.paymentContact": "Configure HelloAsso",
+  "payment.offline": "Pay your association directly",
+  "payment.offlineInstructions": "Submit your application, then arrange payment (bank transfer, cheque or another method) with the club. AsSolutions will not debit any money. The club will confirm your registration after receiving payment.",
+  "payment.submitOffline": "Submit application",
+  "payment.pendingAdmin": "Offline payment to verify",
+  "payment.confirmActual": "Confirm only after verifying that the application amount has actually been received.",
+  "payment.received": "Confirm payment received",
+  "payment.cancelApplication": "Cancel application"
 }
