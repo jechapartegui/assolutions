@@ -1,27 +1,27 @@
 <main class="landing-page">
-  <header class="landing-nav"><a class="brand" href="/public/"><img src="assets/assolutions.png" width="44" height="44" alt="" />AsSolutions</a><a class="button is-light" href="/public/" i18n>Présentation du projet</a></header>
+  <header class="landing-nav"><a class="brand" href="/public/"><img src="assets/assolutions.png" width="44" height="44" alt="" /><span i18n="@@onboarding.v2.47">AsSolutions</span></a><a class="button is-light" href="/public/" i18n="@@onboarding.v2.48">Présentation du projet</a></header>
   <section class="signup-section" id="creer-club">
     <div class="signup-copy as-hero">
-      <p class="eyebrow as-kicker" i18n>Créer un espace associatif</p>
-      <h1 class="title is-4" i18n>Les bases de votre club, en quelques étapes.</h1>
-      <p i18n>Commencez sur ordinateur. Après la création du projet, activez votre adresse email pour configurer votre espace en toute sécurité.</p>
-      <ol class="setup-list"><li i18n>Projet : nom, activité et compte administrateur</li><li i18n>Lieu : votre premier lieu de pratique</li><li i18n>Saison : dates de début et de fin</li><li i18n>Groupe : première équipe ou activité</li><li i18n>Équipe : votre compte gestionnaire, puis les encadrants utiles</li></ol>
-      <p i18n>Les contrats, tarifs, inscriptions, comptes bancaires et communications peuvent être complétés ensuite. Aucun paiement n’est demandé à cette étape.</p>
-      <a href="mailto:assolutions.club@gmail.com" i18n>Une question ou un besoin particulier ? Contactez-nous.</a>
+      <p class="eyebrow as-kicker" i18n="@@onboarding.v2.49">Créer un espace associatif</p>
+      <h1 class="title is-4" i18n="@@onboarding.v2.50">Les bases de votre club, en quelques étapes.</h1>
+      <p i18n="@@onboarding.v2.51">Commencez sur ordinateur. Après la création du projet, activez votre adresse email pour configurer votre espace en toute sécurité.</p>
+      <ol class="setup-list"><li i18n="@@onboarding.v2.52">Projet : nom, activité et compte administrateur</li><li i18n="@@onboarding.v2.53">Lieu : votre premier lieu de pratique</li><li i18n="@@onboarding.v2.54">Saison : dates de début et de fin</li><li i18n="@@onboarding.v2.55">Groupe : première équipe ou activité</li><li i18n="@@onboarding.v2.56">Équipe : votre compte gestionnaire, puis les encadrants utiles</li></ol>
+      <p i18n="@@onboarding.v2.57">Les contrats, tarifs, inscriptions, comptes bancaires et communications peuvent être complétés ensuite. Aucun paiement n’est demandé à cette étape.</p>
+      <a href="mailto:assolutions.club@gmail.com" i18n="@@onboarding.v2.58">Une question ou un besoin particulier ? Contactez-nous.</a>
     </div>
     <form class="signup-card as-panel" (ngSubmit)="submit()" #clubForm="ngForm" *ngIf="!success; else created">
-      <p class="eyebrow as-kicker" i18n>Étape 1 sur 5</p><h2 class="title is-5" i18n>Votre projet</h2>
-      <div class="field"><label for="clubName" class="label" i18n>Nom du club</label><input id="clubName" class="input" name="clubName" [(ngModel)]="clubName" maxlength="100" autocomplete="organization" required /></div>
-      <div class="field"><label for="activity" class="label" i18n>Activité principale</label><input id="activity" class="input" name="activity" [(ngModel)]="activity" maxlength="100" placeholder="Roller, football, danse…" required i18n-placeholder /></div>
-      <div class="field"><label for="email" class="label" i18n>Email administrateur</label><input id="email" class="input" type="email" email name="email" [(ngModel)]="email" maxlength="50" autocomplete="email" required /></div>
-      <div class="field"><label for="password" class="label" i18n>Mot de passe (facultatif)</label><input id="password" class="input" type="password" name="password" [(ngModel)]="password" maxlength="128" autocomplete="new-password" /><p class="help" i18n>Au moins 8 caractères et un chiffre si renseigné. Sans mot de passe, connexion par email.</p></div>
-      <div class="field" *ngIf="password"><label for="passwordConfirm" class="label" i18n>Confirmer le mot de passe</label><input id="passwordConfirm" class="input" type="password" name="passwordConfirm" [(ngModel)]="passwordConfirm" maxlength="128" autocomplete="new-password" /></div>
-      <p class="help mb-3" i18n>Les informations sont utilisées pour créer votre espace et activer votre compte. Les conditions et la politique de confidentialité sont accessibles en pied de page.</p>
+      <p class="eyebrow as-kicker" i18n="@@onboarding.v2.59">Étape 1 sur 5</p><h2 class="title is-5" i18n="@@onboarding.v2.60">Votre projet</h2>
+      <div class="field"><label for="clubName" class="label" i18n="@@onboarding.v2.61">Nom du club</label><input id="clubName" class="input" name="clubName" [(ngModel)]="clubName" maxlength="100" autocomplete="organization" required /></div>
+      <div class="field"><label for="activity" class="label" i18n="@@onboarding.v2.62">Activité principale</label><input id="activity" class="input" name="activity" [(ngModel)]="activity" maxlength="100" placeholder="Roller, football, danse…" required i18n-placeholder="@@onboarding.activityExample" /></div>
+      <div class="field"><label for="email" class="label" i18n="@@onboarding.v2.63">Email administrateur</label><input id="email" class="input" type="email" email name="email" [(ngModel)]="email" maxlength="50" autocomplete="email" required /></div>
+      <div class="field"><label for="password" class="label" i18n="@@onboarding.v2.64">Mot de passe (facultatif)</label><input id="password" class="input" type="password" name="password" [(ngModel)]="password" maxlength="128" autocomplete="new-password" /><p class="help" i18n="@@onboarding.v2.65">Au moins 8 caractères et un chiffre si renseigné. Sans mot de passe, connexion par email.</p></div>
+      <div class="field" *ngIf="password"><label for="passwordConfirm" class="label" i18n="@@onboarding.v2.66">Confirmer le mot de passe</label><input id="passwordConfirm" class="input" type="password" name="passwordConfirm" [(ngModel)]="passwordConfirm" maxlength="128" autocomplete="new-password" /></div>
+      <p class="help mb-3" i18n="@@onboarding.v2.67">Les informations sont utilisées pour créer votre espace et activer votre compte. Les conditions et la politique de confidentialité sont accessibles en pied de page.</p>
       <div class="notification is-danger is-light" role="alert" *ngIf="error">{{ error }}</div>
-      <button class="button is-primary is-fullwidth" type="submit" [class.is-loading]="loading" [disabled]="loading || clubForm.invalid" i18n>Créer le projet et activer mon compte</button>
-      <button class="button is-light is-fullwidth mt-2" type="button" (click)="login()" i18n>J’ai déjà un compte</button>
+      <button class="button is-primary is-fullwidth" type="submit" [class.is-loading]="loading" [disabled]="loading || clubForm.invalid" i18n="@@onboarding.v2.68">Créer le projet et activer mon compte</button>
+      <button class="button is-light is-fullwidth mt-2" type="button" (click)="login()" i18n="@@onboarding.v2.69">J’ai déjà un compte</button>
     </form>
-    <ng-template #created><div class="signup-card as-panel"><h2 class="title is-5" i18n>Votre projet est créé</h2><p class="notification is-success is-light" role="status">{{ success }}</p><p i18n>Une fois votre email activé, vous accéderez à l’assistant de configuration.</p><button class="button is-primary" type="button" (click)="login()" i18n>Se connecter</button></div></ng-template>
+    <ng-template #created><div class="signup-card as-panel"><h2 class="title is-5" i18n="@@onboarding.v2.70">Votre projet est créé</h2><p class="notification is-success is-light" role="status">{{ success }}</p><p i18n="@@onboarding.v2.71">Une fois votre email activé, vous accéderez à l’assistant de configuration.</p><button class="button is-primary" type="button" (click)="login()" i18n="@@onboarding.v2.72">Se connecter</button></div></ng-template>
   </section>
-  <footer class="landing-footer"><a href="/public/">AsSolutions</a> · <a href="/confidentialite/" i18n="@@legal.privacy">Politique de confidentialité</a> · <a href="/conditions/" i18n="@@legal.terms">Conditions d'utilisation</a> · <a href="https://github.com/jechapartegui/assolutions">GitHub</a></footer>
+  <footer class="landing-footer"><a href="/public/" i18n="@@onboarding.v2.47">AsSolutions</a> · <a href="/confidentialite/" i18n="@@legal.privacy">Politique de confidentialité</a> · <a href="/conditions/" i18n="@@legal.terms">Conditions d'utilisation</a> · <a href="https://github.com/jechapartegui/assolutions" i18n="@@onboarding.v2.73">GitHub</a></footer>
 </main>
