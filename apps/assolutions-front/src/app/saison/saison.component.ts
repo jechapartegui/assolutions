@@ -1,4 +1,5 @@
 import { Component, OnInit } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { SaisonStore } from '../../store/saison.store';
 import { Saison_VM } from '../../vm/saison-page.vm';
 import { ExcelColumn, ExcelExportService } from '../../services/excel-export.service';
@@ -13,10 +14,14 @@ export class SaisonComponent implements OnInit {
   constructor(
     public store: SaisonStore,
     private readonly excel: ExcelExportService,
+    private readonly route: ActivatedRoute,
   ) {}
 
-  ngOnInit(): void {
-    this.store.init();
+  private get guided(): boolean { return this.route.snapshot.queryParamMap.get('retour') === '/onboarding'; }
+
+  async ngOnInit(): Promise<void> {
+    await this.store.init(this.guided);
+    if (this.guided && this.route.snapshot.queryParamMap.get('creation') === '1' && !this.vm.list.length) this.create();
   }
 
   get vm() {
@@ -67,6 +72,7 @@ export class SaisonComponent implements OnInit {
 
   create(): void {
     this.store.createSaison();
+    if (this.guided) this.store.patchEditedSaison({ inscriptions_ouvertes: false });
   }
 
   editSaison(saison: Saison_VM): void {

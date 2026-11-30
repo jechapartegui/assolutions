@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { ErrorService } from '../../services/error.service';
 import { AppStore } from '../app.store';
 import { GroupeStore } from '../../store/groupe.store';
@@ -16,6 +16,7 @@ export class GroupeComponent implements OnInit {
   constructor(
     public readonly groupeStore: GroupeStore,
     private readonly router: Router,
+    private readonly route: ActivatedRoute,
     public readonly store: AppStore,
   ) {}
 
@@ -44,6 +45,7 @@ export class GroupeComponent implements OnInit {
 
     try {
       await this.groupeStore.init(this.saisonId);
+      if (this.store.isAdmin() && this.saisonId && this.route.snapshot.queryParamMap.get('retour') === '/onboarding' && this.route.snapshot.queryParamMap.get('creation') === '1' && !this.vm.groupes.length) this.groupeStore.startCreate();
     } catch (e) {
       errorService.emitChange(
         errorService.CreateError($localize`Chargement des groupes`, e),

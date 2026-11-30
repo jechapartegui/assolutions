@@ -1,47 +1,46 @@
 <main class="onboarding-page">
-  <section class="onboarding-hero"><div><p class="eyebrow" i18n>Assistant de configuration</p><h1 class="title is-3">{{ status?.project?.nom || 'Configurer mon club' }}</h1><p i18n>Renseignez les éléments essentiels. Votre progression est conservée dans le projet ; vous pouvez reprendre à tout moment.</p></div><a class="button is-light" routerLink="/menu-admin" i18n>Centre de pilotage</a></section>
+  <section class="onboarding-hero as-hero">
+    <div><p class="as-kicker" i18n>Administration · Assistant de configuration</p><h1 class="title is-4 mb-1">{{ status?.project?.nom || 'Configurer mon club' }}</h1><p class="as-muted" i18n>Les étapes ouvrent les écrans habituels d’AsSolutions. Enregistrez vos modifications puis revenez à l’assistant : la progression se met à jour automatiquement.</p></div>
+    <a class="button is-light is-small" routerLink="/menu-admin" i18n>Centre de pilotage</a>
+  </section>
   <div *ngIf="loading" class="loading-state" role="status" i18n>Chargement de la configuration…</div>
-  <div *ngIf="error" class="notification is-danger is-light" role="alert">{{ error }} <button type="button" class="button is-small" (click)="load()" [disabled]="saving || loading" i18n>Actualiser</button></div>
-  <ng-container *ngIf="status && !loading">
-    <section class="progress-card" aria-label="Progression">
+  <div *ngIf="error" class="notification is-danger is-light" role="alert">{{ error }} <button type="button" class="button is-small" (click)="load()" [disabled]="loading" i18n>Actualiser</button></div>
+  <ng-container *ngIf="status && !loading && !error">
+    <section class="as-panel progress-card" aria-label="Progression">
       <div class="progress-copy"><strong i18n>{{ status.required_done }} / {{ status.required_total }} éléments essentiels configurés</strong><span>{{ percent }}%</span></div>
       <progress class="progress is-primary" [value]="percent" max="100">{{ percent }}%</progress>
       <div class="setup-steps">
-        <span [class.is-done]="status.steps.project" [class.is-current]="step === 'project'">1 · Projet</span>
-        <span [class.is-done]="status.steps.lieu" [class.is-current]="step === 'lieu'">2 · Lieu</span>
-        <span [class.is-done]="status.steps.saison" [class.is-current]="step === 'saison'">3 · Saison</span>
-        <span [class.is-done]="status.steps.groupe" [class.is-current]="step === 'groupe'">4 · Groupe</span>
-        <span [class.is-current]="step === 'equipe'">5 · Équipe</span>
+        <span [class.is-done]="status.steps.project" [class.is-current]="step === 'project'" i18n>1 · Projet</span>
+        <span [class.is-done]="status.steps.lieu" [class.is-current]="step === 'lieu'" i18n>2 · Lieux</span>
+        <span [class.is-done]="status.steps.saison" [class.is-current]="step === 'saison'" i18n>3 · Saison</span>
+        <span [class.is-done]="status.steps.groupe" [class.is-current]="step === 'groupe'" i18n>4 · Groupes</span>
+        <span [class.is-current]="step === 'equipe'" i18n>5 · Équipe (facultatif)</span>
       </div>
     </section>
-    <section class="wizard-card" [ngSwitch]="step">
-      <div *ngSwitchCase="'project'"><h2 class="title is-4" i18n>1. Compléter le projet</h2><p i18n>Vérifiez son nom et son activité.</p><button class="button is-primary mt-4" type="button" (click)="open('/admin-projet')" i18n>Configurer le projet</button></div>
-      <form *ngSwitchCase="'lieu'" #lieuForm="ngForm" (ngSubmit)="saveStep()">
-        <h2 class="title is-4" i18n>2. Votre premier lieu</h2><p i18n>Ce lieu pourra être réutilisé dans vos cours et séances.</p>
-        <div class="field mt-4"><label class="label" for="lieuNom" i18n>Nom du lieu</label><input class="input" id="lieuNom" name="lieuNom" [(ngModel)]="lieuNom" maxlength="255" required /></div>
-        <div class="field"><label class="label" for="street" i18n>Rue</label><input class="input" id="street" name="street" [(ngModel)]="street" maxlength="255" /></div>
-        <div class="columns"><div class="column"><label class="label" for="postcode" i18n>Code postal</label><input class="input" id="postcode" name="postcode" [(ngModel)]="postcode" maxlength="20" /></div><div class="column"><label class="label" for="city" i18n>Ville</label><input class="input" id="city" name="city" [(ngModel)]="city" maxlength="100" required /></div></div>
-        <button class="button is-primary" type="submit" [disabled]="saving || lieuForm.invalid" [class.is-loading]="saving" i18n>Enregistrer et continuer</button>
-      </form>
-      <form *ngSwitchCase="'saison'" #saisonForm="ngForm" (ngSubmit)="saveStep()">
-        <h2 class="title is-4" i18n>3. Votre première saison</h2><p i18n>La saison est le cadre de vos groupes et inscriptions. Les inscriptions resteront fermées tant que vous ne les aurez pas paramétrées et ouvertes.</p>
-        <div class="field mt-4"><label class="label" for="saisonNom" i18n>Nom de la saison</label><input class="input" id="saisonNom" name="saisonNom" [(ngModel)]="saisonNom" maxlength="10" required /></div>
-        <div class="columns"><div class="column"><label class="label" for="start" i18n>Date de début</label><input class="input" id="start" type="date" name="start" [(ngModel)]="start" required /></div><div class="column"><label class="label" for="end" i18n>Date de fin</label><input class="input" id="end" type="date" name="end" [(ngModel)]="end" [min]="start" required /></div></div>
-        <button class="button is-primary" type="submit" [disabled]="saving || saisonForm.invalid" [class.is-loading]="saving" i18n>Enregistrer et continuer</button>
-        <button class="button is-light ml-2" type="button" (click)="open('/saison')" i18n>Gérer les saisons existantes</button>
-      </form>
-      <form *ngSwitchCase="'groupe'" #groupeForm="ngForm" (ngSubmit)="saveStep()">
-        <h2 class="title is-4" i18n>4. Votre premier groupe</h2><p i18n>Un groupe représente une équipe, un niveau ou une activité. Vous pourrez définir ses critères plus tard.</p>
-        <p class="mt-3" i18n>Saison : <strong>{{ activeSeason?.nom }}</strong></p>
-        <div class="field mt-4"><label class="label" for="groupeNom" i18n>Nom du groupe</label><input class="input" id="groupeNom" name="groupeNom" [(ngModel)]="groupeNom" maxlength="100" required /></div>
-        <button class="button is-primary" type="submit" [disabled]="saving || groupeForm.invalid || !activeSeason" [class.is-loading]="saving" i18n>Enregistrer et continuer</button>
-      </form>
-      <div *ngSwitchCase="'equipe'"><h2 class="title is-4" i18n>5. Constituer votre équipe</h2><p class="notification is-success is-light" i18n>Votre espace et son compte gestionnaire sont prêts.</p><p i18n>Ajoutez un ou deux encadrants si vous en avez besoin. Chaque invitation crée son compte personnel et sa fiche professeur. Le compte administrateur reste distinct des personnes et de leur rôle d’encadrement.</p>
-        <p class="mt-3"><strong>{{ status.counts.professeur }}</strong> <span i18n>professeur(s) référencé(s)</span></p>
-        <form class="mt-4" #profForm="ngForm" (ngSubmit)="inviteProfessor()"><div class="columns"><div class="column"><label class="label" for="profFirstName" i18n>Prénom</label><input class="input" id="profFirstName" name="profFirstName" [(ngModel)]="profFirstName" maxlength="100" required /></div><div class="column"><label class="label" for="profLastName" i18n>Nom</label><input class="input" id="profLastName" name="profLastName" [(ngModel)]="profLastName" maxlength="100" required /></div></div><div class="field"><label class="label" for="profEmail" i18n>Email de l’encadrant</label><input class="input" id="profEmail" name="profEmail" type="email" email [(ngModel)]="profEmail" maxlength="50" required /></div><p class="help mb-3" i18n>Pour une nouvelle adresse uniquement. Si la personne possède déjà un compte, utilisez les écrans existants. Les autres informations seront complétées ultérieurement. Pour activer les droits professeur, ajoutez également un contrat sur la saison active.</p><p *ngIf="profSuccess" class="notification is-success is-light" role="status">{{ profSuccess }}</p><button class="button is-primary is-light" type="submit" [class.is-loading]="saving" [disabled]="saving || profForm.invalid" i18n>Inviter un professeur</button></form><div class="buttons mt-4"><button class="button is-light" type="button" (click)="open('/contrat-prof')" i18n>Configurer les droits via les contrats</button><button class="button is-light" type="button" (click)="open('/adherent')" i18n>Créer les personnes</button><button class="button is-light" type="button" (click)="open('/professeur')" i18n>Ajouter les professeurs</button></div>
-        <button class="button is-primary" type="button" (click)="finish()" i18n>Accéder au centre de pilotage</button>
+    <div class="steps-grid">
+      <section class="as-panel step-card" [class.current]="step === 'project'">
+        <span class="as-tile-icon"><i class="fa-solid fa-diagram-project" aria-hidden="true"></i></span><div><h2 class="title is-6 mb-1" i18n>1. Projet</h2><span class="tag" [class.is-success]="status.steps.project" [class.is-warning]="!status.steps.project">{{ status.steps.project ? 'Configuré' : 'À compléter' }}</span><p class="as-muted mt-2" i18n>Vérifier les coordonnées, l’activité et les paramètres du club.</p><button class="button is-small is-light" [class.is-primary]="step === 'project'" (click)="open('/admin-projet')" i18n>Ouvrir le projet</button></div>
+      </section>
+      <section class="as-panel step-card" [class.current]="step === 'lieu'">
+        <span class="as-tile-icon"><i class="fa-solid fa-location-dot" aria-hidden="true"></i></span><div><h2 class="title is-6 mb-1" i18n>2. Lieux de pratique</h2><span class="tag is-light">{{ status.counts.lieu }} <span i18n>lieu(x)</span></span><p class="as-muted mt-2" i18n>Créer un gymnase, une salle ou un terrain dans le référentiel des lieux.</p><button class="button is-small is-light" [class.is-primary]="step === 'lieu'" (click)="open('/lieu', !status.steps.lieu)" i18n>Gérer les lieux</button></div>
+      </section>
+      <section class="as-panel step-card" [class.current]="step === 'saison'">
+        <span class="as-tile-icon"><i class="fa-solid fa-calendar" aria-hidden="true"></i></span><div><h2 class="title is-6 mb-1" i18n>3. Saison</h2><span class="tag" [class.is-success]="status.steps.saison">{{ activeSeasonName || 'Aucune saison active' }}</span><p class="as-muted mt-2" i18n>Créer la saison si nécessaire, enregistrer puis la définir comme active. Garder les inscriptions fermées pendant le paramétrage.</p><button class="button is-small is-light" [class.is-primary]="step === 'saison'" (click)="open('/saison', !hasSeasons)" i18n>Gérer les saisons</button></div>
+      </section>
+      <section class="as-panel step-card" [class.current]="step === 'groupe'">
+        <span class="as-tile-icon"><i class="fa-solid fa-layer-group" aria-hidden="true"></i></span><div><h2 class="title is-6 mb-1" i18n>4. Groupes</h2><span class="tag is-light">{{ status.counts.groupe }} <span i18n>groupe(s) dans la saison active</span></span><p class="as-muted mt-2" i18n>Créer une équipe ou une activité avec les critères et capacités habituels.</p><button class="button is-small is-light" [class.is-primary]="step === 'groupe'" [disabled]="!status.steps.saison" (click)="open('/groupe', !status.steps.groupe)" i18n>Gérer les groupes</button></div>
+      </section>
+    </div>
+    <section class="as-panel mt-3" *ngIf="status.complete">
+      <p class="as-kicker" i18n>5 · Équipe et encadrement</p><h2 class="title is-6 mb-1" i18n>Constituer votre équipe</h2><p class="as-muted" i18n>Le compte gestionnaire du projet est déjà créé. Pour chaque encadrant, créez ou réutilisez sa personne et son compte, ajoutez la personne comme professeur, puis configurez son contrat dans la saison active.</p>
+      <div class="team-grid">
+        <button type="button" class="as-tile" (click)="open('/adherent')"><span class="as-tile-icon"><i class="fa-solid fa-user-plus" aria-hidden="true"></i></span><span><strong i18n>1. Personnes et comptes</strong><br /><small class="as-muted" i18n>Créer ou retrouver une personne</small></span></button>
+        <button type="button" class="as-tile" (click)="open('/professeur')"><span class="as-tile-icon"><i class="fa-solid fa-chalkboard-user" aria-hidden="true"></i></span><span><strong i18n>2. Professeurs</strong><br /><small class="as-muted">{{ status.counts.professeur }} <span i18n>référencé(s)</span></small></span></button>
+        <button type="button" class="as-tile" (click)="open('/contrat-prof')"><span class="as-tile-icon"><i class="fa-solid fa-file-signature" aria-hidden="true"></i></span><span><strong i18n>3. Contrats</strong><br /><small class="as-muted" i18n>Définir les droits et conditions</small></span></button>
       </div>
+      <p class="as-muted mt-3" i18n>Vous pouvez répéter ces étapes pour plusieurs encadrants ou les compléter ultérieurement.</p>
+      <button class="button is-primary mt-3" (click)="finish()" i18n>Accéder au centre de pilotage</button>
     </section>
-    <section class="wizard-card mt-4" *ngIf="status.complete"><h2 class="title is-5" i18n>À configurer selon vos besoins</h2><div class="buttons"><button class="button is-light" type="button" (click)="open('/contrat-prof')" i18n>Contrats</button><button class="button is-light" type="button" (click)="open('/projet-mail')" i18n>Modèles de mails</button><button class="button is-light" type="button" (click)="open('/compte-bancaire')" i18n>Comptes bancaires</button><button class="button is-light" type="button" (click)="open('/inscription')" i18n>Tarifs et inscriptions</button></div></section>
+    <section class="as-panel mt-3" *ngIf="status.complete"><h2 class="title is-6 mb-2" i18n>Autres paramétrages</h2><div class="buttons"><button class="button is-small is-light" (click)="open('/projet-mail')" i18n>Modèles de mails</button><button class="button is-small is-light" (click)="open('/compte-bancaire')" i18n>Comptes bancaires</button><button class="button is-small is-light" (click)="open('/inscription')" i18n>Tarifs et inscriptions</button></div></section>
   </ng-container>
 </main>
