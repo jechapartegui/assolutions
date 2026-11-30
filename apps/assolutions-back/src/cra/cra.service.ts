@@ -348,6 +348,7 @@ export class CraService {
   private async insertSessionLine(cra: CraEntity, dto: AddCraSeanceDto, manager: EntityManager): Promise<void> {
     const repo = manager.getRepository(CraLigneEntity);
     this.assertLineAmount(dto.quantite, dto.taux);
+    if (dto.quantite * 60 > 2147483647) throw new BadRequestException('INVALID_CRA_LINE_AMOUNT');
     const seance = await manager.getRepository(SeanceEntity).findOne({ where: { seance_id: dto.seance_id, saison_id: cra.saison_id } });
     if (!seance) throw new NotFoundException('SEANCE_NOT_FOUND');
     if (Number(seance.date_seance.slice(0,4)) !== cra.annee || Number(seance.date_seance.slice(5,7)) !== cra.mois)
@@ -420,18 +421,25 @@ export class CraService {
       return manager.save(CraEntity, current);
     });
     const message = changed ? 'Le club a corrigé les lignes de votre CRA.' : 'Le club vous demande de corriger votre CRA.';
-    await this.mailProfessor(cra,'CRA à vérifier et soumettre à nouveau',`<p>Votre CRA de <strong>${String(cra.mois).padStart(2,'0')}/${cra.annee}</strong> a été renvoyé par le club.</p><p>${message} Nouveau total : <strong>${Number(cra.montant_total).toLocaleString('fr-FR',{style:'currency',currency:'EUR'})}</strong>.</p><p>Consultez le détail et le commentaire du club dans Assolutions puis soumettez-le à nouveau.</p>`);
-    return this.getAdmin(id,projectId);
+    let notification_envoyee = false;
+    try {
+      notification_envoyee = await this.mailProfessor(cra,'CRA à vérifier et soumettre à nouveau',`<p>Votre CRA de <strong>${String(cra.mois).padStart(2,'0')}/${cra.annee}</strong> a été renvoyé par le club.</p><p>${message} Nouveau total : <strong>${Number(cra.montant_total).toLocaleString('fr-FR',{style:'currency',currency:'EUR'})}</strong>.</p><p>Consultez le détail et le commentaire du club dans Assolutions puis soumettez-le à nouveau.</p>`);
+    } catch (error) {
+      // Le CRA est déjà enregistré. Ne pas faire croire que la transaction a échoué.
+      console.error('Notification de renvoi CRA échouée', cra.id, error instanceof Error ? error.message : String(error));
+    }
+    return { ...(await this.getAdmin(id,projectId)), notification_envoyee };
   }
 
   private async mailProfessor(cra:CraEntity,subject:string,html:string) {
     const contrat=await this.contratRepo.findOne({where:{id:cra.contrat_prof_id}});
-    if(!contrat)return;
+    if(!contrat)return false;
     const personne=await this.personneRepo.findOne({where:{id:contrat.professeur_id}});
-    if(!personne)return;
+    if(!personne)return false;
     const compte=await this.compteRepo.findOne({where:{id:personne.compte}});
-    if(!compte?.login)return;
+    if(!compte?.login)return false;
     await this.messageService.sendAutomaticMail({to:compte.login,name:`${personne.first_name} ${personne.last_name}`,projectId:cra.project_id,record:`CRA_CLUB_${cra.id}_${cra.statut}`,subject,html});
+    return true;
   }
 
   private async craExpenseClassId(

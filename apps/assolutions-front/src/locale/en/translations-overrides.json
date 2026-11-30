@@ -245,5 +245,6 @@
   "cra.review.qty": "Quantity",
   "cra.review.rate": "Rate (€)",
   "cra.review.commentHelp": "The instructor can read this comment in their report.",
-  "cra.review.send": "Save and return to instructor"
+  "cra.review.send": "Save and return to instructor",
+  "cra.review.mailWarning": "The report was returned, but the notification email could not be sent. Please inform the instructor."
 }

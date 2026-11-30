@@ -1,5 +1,6 @@
 <div class="cra-admin-shell">
   <header><p class="admin-kicker" i18n>Administration</p><h1 class="title is-4 mb-1" i18n>CRA professeurs</h1><p class="has-text-grey" i18n>Contrôlez les CRA soumis avant facturation.</p></header>
+  <p class="notification is-warning is-light" *ngIf="notificationWarning" i18n="@@cra.review.mailWarning">Le CRA a bien été renvoyé, mais le mail de notification n’a pas pu être envoyé. Prévenez le professeur.</p>
   <p class="notification is-danger is-light" *ngIf="error" role="alert">{{ error }}</p>
   <div *ngIf="loading || opening"><progress class="progress is-small is-info" max="100"></progress></div>
   <div class="cra-admin-grid" *ngIf="!loading">

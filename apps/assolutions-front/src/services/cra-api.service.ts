@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { ApiClientService } from './api-client.service';
 
 export interface CraLine { id:number; date:string; type:string; libelle:string; quantite:number|string; taux:number|string; montant:number|string; seance_professeur_id?:number|null; }
-export interface CraView { id:number; annee:number; mois:number; statut:string; montant_total:number|string; lignes:CraLine[]; facture?:any; commentaire_club?:string|null; updated_at?:string; }
+export interface CraView { id:number; annee:number; mois:number; statut:string; montant_total:number|string; lignes:CraLine[]; facture?:any; commentaire_club?:string|null; updated_at?:string; notification_envoyee?:boolean; }
 export interface CraMonth { annee:number; mois:number; statut:string; cra_id:number|null; }
 export interface CraContext {
   saison:{id:number;nom:string;date_debut:string;date_fin:string};

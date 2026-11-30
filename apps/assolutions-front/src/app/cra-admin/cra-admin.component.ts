@@ -13,6 +13,7 @@ export class CraAdminComponent implements OnInit {
   editing=false;
   reviewComment='';
   error='';
+  notificationWarning=false;
   sessionError='';
   draft:DraftLine[]=[];
   sessions:CraSession[]=[];
@@ -35,7 +36,7 @@ export class CraAdminComponent implements OnInit {
   async open(row:CraAdminRow){
     if(this.saving||this.opening||this.loadingSessions)return;
     if(this.editing&&!confirm('Abandonner les corrections non envoyées ?'))return;
-    this.opening=true;this.error='';
+    this.opening=true;this.error='';this.notificationWarning=false;
     try{this.setSelected(await this.api.adminGet(row.id));}
     catch(error:any){this.error=error?.message||'Impossible de charger le CRA.';}
     finally{this.opening=false;}
@@ -139,7 +140,9 @@ export class CraAdminComponent implements OnInit {
     const seances=this.editing?this.draft.filter(l=>l.id<0&&!!l.sessionId).map(l=>({seance_id:l.sessionId!,quantite:Number(l.quantite),taux:Number(l.taux)})):[];
     this.saving=true;this.error='';
     try{
-      this.setSelected(await this.api.adminReturn(cra.id,{commentaire:this.reviewComment,version:cra.updated_at,modifications,suppressions,ajouts,seances}));
+      const returned=await this.api.adminReturn(cra.id,{commentaire:this.reviewComment,version:cra.updated_at,modifications,suppressions,ajouts,seances});
+      this.setSelected(returned);
+      this.notificationWarning=returned.notification_envoyee===false;
       await this.reload();
     }catch(error:any){this.error=error?.message||'Impossible de renvoyer le CRA.';}
     finally{this.saving=false;}
