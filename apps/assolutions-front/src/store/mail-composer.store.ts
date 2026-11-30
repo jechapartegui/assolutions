@@ -6,7 +6,8 @@ import { AudienceType, MailComposerVm, MailStep, MailType } from '../vm/mail-com
 import { MailProjectApiService } from '../services/mail-project-api.service';
 import { MessageApiService } from '../services/message-api.service';
 import { AdherentListItem_VM } from '../vm/adherent-page.vm';
-import { Seance_VM } from '@shared/index';
+import { dateInputValue, Seance_VM } from '@shared/index';
+import { Calendrier, CalendrierApiService } from '../services/calendrier-api.service';
 
 @Injectable({ providedIn: 'root' })
 export class MailComposerStore {
@@ -58,6 +59,7 @@ export class MailComposerStore {
     private readonly mapper: MailComposerMapper,
     private readonly mailProjectApi: MailProjectApiService,
     private readonly messageApi: MessageApiService,
+    private readonly calendrierApi: CalendrierApiService,
   ) {}
 
   async init(saisonId: number): Promise<void> {
@@ -254,29 +256,50 @@ export class MailComposerStore {
     });
   }
 
-  addSeance(seance: Seance_VM): void {
-    const exists = this.vm().serieSeances.some(s => s.id === seance.id);
-    if (exists) return;
-
-    this.patch({
-      serieSeances: [...this.vm().serieSeances, seance],
-      paramsValidated: false,
-      sendInfo: '',
-    });
+  async listChampionshipCalendars(): Promise<Calendrier[]> {
+    return (await this.calendrierApi.list(this.vm().saisonId)).filter(c => c.actif);
   }
 
-  removeSeance(seanceId: number): void {
-    this.patch({
-      serieSeances: this.vm().serieSeances.filter(s => s.id !== seanceId),
-      paramsValidated: false,
-      sendInfo: '',
-    });
+  clearChampionshipCalendar(): void {
+    this.patch({ serieSeances: [], sujetSerie: '', selectedSeance: null, selectedAdherentIds: [], paramsValidated: false, generated: [], sendInfo: '' });
+  }
+
+  async selectChampionshipCalendar(calendar: Calendrier): Promise<void> {
+    const saisonId = this.vm().saisonId;
+    if (Number(calendar.saison_id) !== Number(saisonId)) throw new Error('Calendrier hors saison');
+    this.clearChampionshipCalendar();
+    this.patch({ loading: true, action: 'Chargement du calendrier' });
+    try {
+      const [members] = await Promise.all([
+        this.calendrierApi.seances(calendar.id),
+        this.seanceStore.refreshNow(saisonId),
+      ]);
+      const list = this.seanceStore.vm().list;
+      const byId = new Map(list.map(s => [Number(s.id), s]));
+      const ids = [...new Set(members.map(s => Number(s.seance_id)))];
+      const sessions = ids.map(id => byId.get(id));
+      if (sessions.some(s => !s || Number(s.saison_id) !== Number(saisonId))) {
+        throw new Error('Certaines séances du calendrier sont indisponibles. Actualisez le calendrier avant de poursuivre.');
+      }
+      const serieSeances = (sessions as Seance_VM[]).sort((a,b) =>
+        dateInputValue(a.date_seance).localeCompare(dateInputValue(b.date_seance)) ||
+        String(a.heure_debut).localeCompare(String(b.heure_debut)) || a.id-b.id);
+      if (this.vm().mailType !== 'serie_seance' || this.vm().saisonId !== saisonId) return;
+      this.patch({
+        allSeances: list, serieSeances, sujetSerie: calendar.nom,
+        dateDebut: dateInputValue(serieSeances[0]?.date_seance),
+        dateFin: dateInputValue(serieSeances[serieSeances.length - 1]?.date_seance),
+        paramsValidated: false, generated: [],
+      });
+    } finally {
+      this.patch({ loading: false, action: '' });
+    }
   }
 
   async goToDraft(): Promise<void> {
     const vm = this.vm();
 
-    if (!vm.selectedAdherentIds.length) return;
+    if (!vm.selectedAdherentIds.length || !this.areParamsValid(vm)) return;
 
     this.patch({
       loading: true,
@@ -454,7 +477,7 @@ export class MailComposerStore {
   }
 
   canGoDraft(): boolean {
-    return this.vm().selectedAdherentIds.length > 0;
+    return this.areParamsValid(this.vm()) && this.vm().selectedAdherentIds.length > 0;
   }
 
   private areParamsValid(vm: MailComposerVm): boolean {
@@ -464,6 +487,7 @@ export class MailComposerStore {
       return true;
     }
 
+    if (vm.loading && vm.mailType === 'serie_seance') return false;
     if (!vm.dateDebut || !vm.dateFin) return false;
 
     if (vm.mailType === 'annulation' || vm.mailType === 'convocation') {

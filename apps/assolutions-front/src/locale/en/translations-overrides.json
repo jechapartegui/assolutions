@@ -228,5 +228,13 @@
   "onboarding.v2.71": "Once your email is activated, you can access the setup assistant.",
   "onboarding.v2.72": "Sign in",
   "onboarding.v2.73": "GitHub",
-  "onboarding.v2.74": "Return to the setup assistant"
+  "onboarding.v2.74": "Return to the setup assistant",
+  "mail.calendar.singleSession": "Selected session",
+  "mail.calendar.title": "Championship calendar",
+  "mail.calendar.help": "All sessions in the calendar are included, without a date filter.",
+  "mail.calendar.choose": "Select a calendar",
+  "mail.calendar.retry": "Refresh calendars",
+  "mail.calendar.none": "No active calendar for this season.",
+  "mail.calendar.empty": "This calendar contains no sessions.",
+  "mail.calendar.count": "{$INTERPOLATION} session(s) included"
 }

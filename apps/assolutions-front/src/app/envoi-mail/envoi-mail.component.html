@@ -87,7 +87,7 @@
 
       <section class="mail-content" *ngIf="vm.step === 'PARAMS'">
         <div class="params-layout">
-          <div class="panel-card">
+          <div class="panel-card" *ngIf="vm.mailType !== 'serie_seance'">
             <h2 class="subtitle is-6 mb-3" i18n>Plage de recherche</h2>
 
             <div class="columns">
@@ -119,11 +119,9 @@
 
           <div
             class="panel-card"
-            *ngIf="vm.mailType === 'annulation' || vm.mailType === 'convocation' || vm.mailType === 'serie_seance'"
+            *ngIf="vm.mailType === 'annulation' || vm.mailType === 'convocation'"
           >
-            <h2 class="subtitle is-6 mb-3">
-              {{ vm.mailType === 'serie_seance' ? 'Séances de la série' : 'Séance concernée' }}
-            </h2>
+            <h2 class="subtitle is-6 mb-3" i18n="@@mail.calendar.singleSession">Séance concernée</h2>
 
             <div class="select is-fullwidth">
               <select
@@ -137,30 +135,27 @@
               </select>
             </div>
 
-            <div class="mt-3" *ngIf="vm.mailType === 'serie_seance'">
-              <button
-                class="button is-small is-primary is-light"
-                type="button"
-                [disabled]="!vm.selectedSeance"
-                (click)="addSerieSeance()"
-                i18n
-              >
-                Ajouter à la série
-              </button>
+          </div>
 
-              <div class="tags mt-3">
-                <span class="tag is-info" *ngFor="let seance of vm.serieSeances">
-                  {{ getSeanceFullLabel(seance) }}
-                  <button class="delete is-small" type="button" (click)="removeSerieSeance(seance)"></button>
-                </span>
-              </div>
-
-              <label class="label mt-3" i18n>Nom du championnat / événement</label>
-              <input
-                class="input"
-                [ngModel]="vm.sujetSerie"
-                (ngModelChange)="mailStore.patchParams({ sujetSerie: $event, paramsValidated: false })"
-              />
+          <div class="panel-card" *ngIf="vm.mailType === 'serie_seance'">
+            <h2 class="subtitle is-6 mb-3" i18n="@@mail.calendar.title">Calendrier du championnat</h2>
+            <p class="help mb-3" i18n="@@mail.calendar.help">Toutes les séances du calendrier sont reprises, sans filtre de dates.</p>
+            <div class="select is-fullwidth" [class.is-loading]="calendarsLoading || vm.loading">
+              <select [ngModel]="selectedCalendarId" (ngModelChange)="selectCalendar($event)" [disabled]="calendarsLoading || vm.loading">
+                <option [ngValue]="null" i18n="@@mail.calendar.choose">Sélectionner un calendrier</option>
+                <option *ngFor="let c of calendars" [ngValue]="c.id">{{ c.nom }} ({{ c.nb_seances ?? 0 }})</option>
+              </select>
+            </div>
+            <div *ngIf="calendarError" class="notification is-danger is-light mt-3" role="alert">{{ calendarError }} <button type="button" class="button is-small" (click)="loadCalendars()" i18n="@@mail.calendar.retry">Actualiser les calendriers</button></div>
+            <p class="help" *ngIf="!calendarsLoading && !calendarError && !calendars.length" i18n="@@mail.calendar.none">Aucun calendrier actif sur cette saison.</p>
+            <p class="help" *ngIf="selectedCalendarId !== null && !vm.loading && !vm.serieSeances.length" i18n="@@mail.calendar.empty">Ce calendrier ne contient aucune séance.</p>
+            <div *ngIf="vm.serieSeances.length" class="mt-3">
+              <label class="label" i18n>Nom du championnat / événement</label>
+              <input class="input" [ngModel]="vm.sujetSerie" (ngModelChange)="mailStore.patchParams({ sujetSerie: $event, paramsValidated: false, generated: [] })" />
+              <p class="has-text-weight-semibold mt-3" i18n="@@mail.calendar.count">{{ vm.serieSeances.length }} séance(s) incluses</p>
+              <div class="table-container"><table class="table is-fullwidth is-narrow is-size-7"><tbody>
+                <tr *ngFor="let seance of vm.serieSeances"><td>{{ getSeanceFullLabel(seance) }}</td><td>{{ seance.heure_debut }}</td><td>{{ seance.statut }}</td></tr>
+              </tbody></table></div>
             </div>
           </div>
 
