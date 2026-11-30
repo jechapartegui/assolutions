@@ -1,74 +1,27 @@
 <main class="landing-page">
-  <header class="landing-nav">
-    <div class="brand"><span i18n>AS</span><strong i18n>Assolutions</strong></div>
-    <button type="button" class="button is-light" (click)="login()" i18n>Se connecter</button>
-  </header>
-
-  <section class="hero-section">
-    <div class="hero-copy">
-      <p class="eyebrow" i18n>Gestion associative</p>
-      <h1 i18n>Le club au même endroit. Enfin.</h1>
-      <p class="hero-text" i18n>
-        Assolutions rassemble adhérents, séances, inscriptions, communications, finances et suivi opérationnel dans un seul outil pensé pour les associations sportives.
-      </p>
-      <div class="hero-actions">
-        <a class="button is-primary is-medium" href="#creer-club" i18n>Créer mon club</a>
-        <button type="button" class="button is-light is-medium" (click)="login()" i18n>J’ai déjà un compte</button>
-      </div>
-      <div class="trust-row">
-        <span i18n><i class="fa-solid fa-users"></i> Adhérents & groupes</span>
-        <span i18n><i class="fa-solid fa-calendar-days"></i> Cours & séances</span>
-        <span i18n><i class="fa-solid fa-receipt"></i> Inscriptions & finances</span>
-      </div>
-    </div>
-
-    <div class="hero-card">
-      <div class="mini-card"><i class="fa-solid fa-user-check"></i><div><strong i18n>Base adhérents</strong><span i18n>Profils, contacts, groupes, documents</span></div></div>
-      <div class="mini-card"><i class="fa-solid fa-route"></i><div><strong i18n>Parcours d’inscription</strong><span i18n>Tarifs, exigences, paiements et suivi</span></div></div>
-      <div class="mini-card"><i class="fa-solid fa-envelope"></i><div><strong i18n>Communication</strong><span i18n>Modèles, ciblage et historique des mails</span></div></div>
-      <div class="mini-card"><i class="fa-solid fa-chart-pie"></i><div><strong i18n>Pilotage</strong><span i18n>Finances, stocks et centre de pilotage</span></div></div>
-    </div>
-  </section>
-
-  <section class="features-section">
-    <p class="eyebrow" i18n>Un socle déjà opérationnel</p>
-    <h2 i18n>Moins de fichiers dispersés, plus de visibilité.</h2>
-    <div class="features-grid">
-      <article><i class="fa-solid fa-address-card"></i><h3 i18n>Suivre les personnes</h3><p i18n>Centralise les données utiles des adhérents, responsables, professeurs et groupes.</p></article>
-      <article><i class="fa-solid fa-stopwatch"></i><h3 i18n>Organiser la saison</h3><p i18n>Structure saisons, lieux, cours et séances avec les encadrants associés.</p></article>
-      <article><i class="fa-solid fa-file-circle-check"></i><h3 i18n>Fluidifier les inscriptions</h3><p i18n>Paramètre tarifs, pièces, codes promotionnels et parcours de souscription.</p></article>
-      <article><i class="fa-solid fa-coins"></i><h3 i18n>Piloter les finances</h3><p i18n>Relie budget, flux, opérations et matériel dans le même environnement.</p></article>
-    </div>
-  </section>
-
+  <header class="landing-nav"><a class="brand" href="/public/"><img src="assets/assolutions.png" width="44" height="44" alt="" />AsSolutions</a><a class="button is-light" href="/public/" i18n>Présentation du projet</a></header>
   <section class="signup-section" id="creer-club">
     <div class="signup-copy">
-      <p class="eyebrow" i18n>Ouverture progressive</p>
-      <h2 i18n>Crée ton espace club.</h2>
-      <p i18n>Tu peux demander l'ouverture d'un espace pour ton association. Après activation de ton adresse email, un parcours guidé permet de préparer les informations de ton club.</p>
-      <ol>
-        <li i18n>Crée le compte administrateur et le projet.</li>
-        <li i18n>Active ton adresse email.</li>
-        <li i18n>Complète la checklist : saison, lieu, groupe, professeur, contrat et mails.</li>
-      </ol>
+      <p class="eyebrow" i18n>Créer un espace associatif</p>
+      <h1 class="title is-2" i18n>Les bases de votre club, en quelques étapes.</h1>
+      <p i18n>Commencez sur ordinateur. Après la création du projet, activez votre adresse email pour configurer votre espace en toute sécurité.</p>
+      <ol class="setup-list"><li i18n>Projet : nom, activité et compte administrateur</li><li i18n>Lieu : votre premier lieu de pratique</li><li i18n>Saison : dates de début et de fin</li><li i18n>Groupe : première équipe ou activité</li><li i18n>Équipe : votre compte gestionnaire, puis les encadrants utiles</li></ol>
+      <p i18n>Les contrats, tarifs, inscriptions, comptes bancaires et communications peuvent être complétés ensuite. Aucun paiement n’est demandé à cette étape.</p>
+      <a href="mailto:assolutions.club@gmail.com" i18n>Une question ou un besoin particulier ? Contactez-nous.</a>
     </div>
-
-    <form class="signup-card" (ngSubmit)="submit()">
-      <h3 i18n>Créer mon club</h3>
-      <div class="field"><label class="label" i18n>Nom du club</label><div class="control"><input class="input" name="clubName" [(ngModel)]="clubName" maxlength="100" required /></div></div>
-      <div class="field"><label class="label" i18n>Activité principale</label><div class="control"><input class="input" name="activity" [(ngModel)]="activity" maxlength="100" placeholder="Roller, football, danse…" required  i18n-placeholder/></div></div>
-      <div class="field"><label class="label" i18n>Email administrateur</label><div class="control"><input class="input" type="email" name="email" [(ngModel)]="email" maxlength="50" required /></div></div>
-      <div class="field"><label class="label" i18n>Mot de passe <span class="optional">facultatif</span></label><div class="control"><input class="input" type="password" name="password" [(ngModel)]="password" autocomplete="new-password" /></div><p class="help" i18n>Sans mot de passe, la connexion par email reste possible.</p></div>
-      <div class="field" *ngIf="password"><label class="label" i18n>Confirmer le mot de passe</label><div class="control"><input class="input" type="password" name="passwordConfirm" [(ngModel)]="passwordConfirm" autocomplete="new-password" /></div></div>
-
-      <div class="notification is-danger is-light" *ngIf="error">{{ error }}</div>
-      <div class="notification is-success is-light" *ngIf="success">{{ success }}</div>
-
-      <button class="button is-primary is-fullwidth" type="submit" [class.is-loading]="loading" [disabled]="loading || !!success" i18n>Créer mon espace</button>
+    <form class="signup-card" (ngSubmit)="submit()" #clubForm="ngForm" *ngIf="!success; else created">
+      <p class="eyebrow" i18n>Étape 1 sur 5</p><h2 class="title is-4" i18n>Votre projet</h2>
+      <div class="field"><label for="clubName" class="label" i18n>Nom du club</label><input id="clubName" class="input" name="clubName" [(ngModel)]="clubName" maxlength="100" autocomplete="organization" required /></div>
+      <div class="field"><label for="activity" class="label" i18n>Activité principale</label><input id="activity" class="input" name="activity" [(ngModel)]="activity" maxlength="100" placeholder="Roller, football, danse…" required i18n-placeholder /></div>
+      <div class="field"><label for="email" class="label" i18n>Email administrateur</label><input id="email" class="input" type="email" email name="email" [(ngModel)]="email" maxlength="50" autocomplete="email" required /></div>
+      <div class="field"><label for="password" class="label" i18n>Mot de passe (facultatif)</label><input id="password" class="input" type="password" name="password" [(ngModel)]="password" maxlength="128" autocomplete="new-password" /><p class="help" i18n>Au moins 8 caractères et un chiffre si renseigné. Sans mot de passe, connexion par email.</p></div>
+      <div class="field" *ngIf="password"><label for="passwordConfirm" class="label" i18n>Confirmer le mot de passe</label><input id="passwordConfirm" class="input" type="password" name="passwordConfirm" [(ngModel)]="passwordConfirm" maxlength="128" autocomplete="new-password" /></div>
+      <p class="help mb-3" i18n>Les informations sont utilisées pour créer votre espace et activer votre compte. Les conditions et la politique de confidentialité sont accessibles en pied de page.</p>
+      <div class="notification is-danger is-light" role="alert" *ngIf="error">{{ error }}</div>
+      <button class="button is-primary is-fullwidth" type="submit" [class.is-loading]="loading" [disabled]="loading || clubForm.invalid" i18n>Créer le projet et activer mon compte</button>
+      <button class="button is-light is-fullwidth mt-2" type="button" (click)="login()" i18n>J’ai déjà un compte</button>
     </form>
+    <ng-template #created><div class="signup-card"><h2 class="title is-4" i18n>Votre projet est créé</h2><p class="notification is-success is-light" role="status">{{ success }}</p><p i18n>Une fois votre email activé, vous accéderez à l’assistant de configuration.</p><button class="button is-primary" type="button" (click)="login()" i18n>Se connecter</button></div></ng-template>
   </section>
-  <footer class="has-text-centered p-5" style="border-top:1px solid #e1e8f3">
-    <p i18n="@@legal.footerTitle"><strong>Assolutions</strong> — Plateforme de gestion associative</p>
-    <p><a href="/public/" i18n="@@legal.public">Présentation</a> · <a href="/confidentialite/" i18n="@@legal.privacy">Politique de confidentialité</a> · <a href="/conditions/" i18n="@@legal.terms">Conditions d'utilisation</a> · <a href="mailto:assolutions.club@gmail.com" i18n="@@legal.contact">Contact</a></p>
-  </footer>
+  <footer class="landing-footer"><a href="/public/">AsSolutions</a> · <a href="/confidentialite/" i18n="@@legal.privacy">Politique de confidentialité</a> · <a href="/conditions/" i18n="@@legal.terms">Conditions d'utilisation</a> · <a href="https://github.com/jechapartegui/assolutions">GitHub</a></footer>
 </main>

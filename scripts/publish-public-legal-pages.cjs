@@ -26,5 +26,8 @@ for (const target of targets) {
     fs.copyFileSync(src, dest);
   }
   fs.copyFileSync(path.join(source, 'site.css'), path.join(target, 'site.css'));
+  fs.copyFileSync(path.join(source, 'public', 'vitrine.css'), path.join(target, 'public', 'vitrine.css'));
+  fs.copyFileSync(path.resolve(source, '..', 'favicon.ico'), path.join(target, 'public', 'brand.ico'));
+  fs.copyFileSync(path.join(source, 'public', 'brand.png'), path.join(target, 'public', 'brand.png'));
 }
 console.log(`Pages Google OAuth publiées dans le build ${environment} : /public/, /confidentialite/, /conditions/`);

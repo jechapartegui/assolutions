@@ -38,6 +38,9 @@ export class AppComponent implements OnInit, OnDestroy {
   search_text = '';
   envt = environment;
   isPublic = false;
+  get returningToOnboarding(): boolean {
+    return this.store.isAdmin() && this.router.parseUrl(this.router.url).queryParams['retour'] === '/onboarding';
+  }
   defaultProjectLabel = $localize`Projet`;
 
   get registrationsOpen(): boolean {

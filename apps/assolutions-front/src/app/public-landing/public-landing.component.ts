@@ -24,6 +24,7 @@ export class PublicLandingComponent {
   ) {}
 
   async submit(): Promise<void> {
+    if (this.loading || this.success) return;
     this.error = '';
     this.success = '';
 
@@ -48,7 +49,9 @@ export class PublicLandingComponent {
         email: this.email.trim().toLowerCase(),
         password: this.password.trim() || null,
       });
-      this.success = `Le club « ${result.project_name} » est créé. Un email d’activation vient d’être envoyé à ${result.email}.`;
+      this.success = `Le club « ${result.project_name} » est créé. Consultez la boîte de réception de ${result.email} et les courriers indésirables pour activer le compte. En cas de difficulté, contactez-nous.`;
+      this.password = '';
+      this.passwordConfirm = '';
     } catch (error: any) {
       this.error = error?.error?.message ?? error?.message ?? 'Impossible de créer le club pour le moment.';
     } finally {
