@@ -1,5 +1,7 @@
-import { Controller, Get, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
 
+import { Public } from '../common/decorators/public.decorator';
+import { BootstrapClubDto } from './onboarding.dto';
 import { ProjectId } from '../common/decorators/project-id.decorator';
 import { ProjectAdminGuard } from '../common/guards/project-admin.guard';
 import { OnboardingService } from './onboarding.service';
@@ -7,6 +9,12 @@ import { OnboardingService } from './onboarding.service';
 @Controller('onboarding')
 export class OnboardingController {
   constructor(private readonly service: OnboardingService) {}
+
+  @Public()
+  @Post('bootstrap')
+  bootstrap(@Body() dto: BootstrapClubDto) {
+    return this.service.bootstrap(dto);
+  }
 
   @UseGuards(ProjectAdminGuard)
   @Get('status')

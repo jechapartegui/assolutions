@@ -213,6 +213,13 @@ async function bootstrap() {
   ]);
 
   installRateLimit(app, {
+    name: 'onboarding',
+    max: 5,
+    windowMs: 60 * 60 * 1000,
+    match: (req) => String(req.path ?? '').replace(/\/$/, '') === '/api/onboarding/bootstrap',
+  });
+
+  installRateLimit(app, {
     name: 'auth',
     max: 20,
     windowMs: 15 * 60 * 1000,

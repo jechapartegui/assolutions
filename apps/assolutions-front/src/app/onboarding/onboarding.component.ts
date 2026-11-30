@@ -1,6 +1,12 @@
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { OnboardingApiService, OnboardingStatus } from '../../services/onboarding-api.service';
+import { LieuApiService } from '../../services/lieu-api.service';
+import { SaisonApiService } from '../../services/saison-api.service';
+import { GroupesApiService } from '../../services/groupes-api.service';
+import { AuthApiService } from '../../services/auth-api.service';
+import { AppStore } from '../app.store';
+import { Saison } from '@shared/lib/saison.interface';
 
 @Component({
   selector: 'app-onboarding',
@@ -11,69 +17,94 @@ import { OnboardingApiService, OnboardingStatus } from '../../services/onboardin
 export class OnboardingComponent implements OnInit {
   status: OnboardingStatus | null = null;
   loading = true;
-  bankLoading = false;
+  saving = false;
   error = '';
-
-  readonly steps = [
-    { key: 'project', label: 'Projet', description: 'Complète les informations principales du club.', icon: 'fa-sliders', route: '/admin-projet', required: true },
-    { key: 'saison', label: 'Saison', description: 'Crée au moins une saison pour structurer l’activité.', icon: 'fa-calendar', route: '/saison', required: true },
-    { key: 'lieu', label: 'Lieu', description: 'Ajoute au moins un gymnase, terrain ou lieu d’activité.', icon: 'fa-location-dot', route: '/lieu', required: true },
-    { key: 'groupe', label: 'Groupe', description: 'Crée au moins un groupe rattaché à une saison.', icon: 'fa-layer-group', route: '/groupe', required: true },
-    { key: 'professeur', label: 'Professeur', description: 'Référence au moins un encadrant du club.', icon: 'fa-person-chalkboard', route: '/professeur', required: true },
-    { key: 'contrat', label: 'Contrat professeur', description: 'Ajoute au moins un contrat pour un encadrant.', icon: 'fa-file-signature', route: '/contrat-prof', required: true },
-    { key: 'mails', label: 'Emails du projet', description: 'Renseigne les modèles utilisés par les communications automatiques.', icon: 'fa-envelope-circle-check', route: '/projet-mail', required: true },
-    { key: 'banque', label: 'Compte bancaire', description: 'Facultatif : ajoute un compte réel ou crée un compte par défaut.', icon: 'fa-building-columns', route: '/compte-bancaire', required: false },
-  ] as const;
+  activeSeason: Saison | null = null;
+  lieuNom = '';
+  street = '';
+  postcode = '';
+  city = '';
+  saisonNom = '';
+  start = '';
+  end = '';
+  groupeNom = '';
 
   constructor(
     private readonly api: OnboardingApiService,
     private readonly router: Router,
-  ) {}
-
-  ngOnInit(): void {
-    void this.load();
+    private readonly lieux: LieuApiService,
+    private readonly saisons: SaisonApiService,
+    private readonly groupes: GroupesApiService,
+    private readonly auth: AuthApiService,
+    private readonly store: AppStore,
+  ) {
+    const now = new Date();
+    const year = now.getMonth() >= 8 ? now.getFullYear() : now.getFullYear() - 1;
+    this.saisonNom = year + '-' + (year + 1);
+    this.start = year + '-09-01';
+    this.end = (year + 1) + '-08-31';
   }
+
+  ngOnInit(): void { void this.load(); }
 
   get percent(): number {
-    if (!this.status?.required_total) return 0;
-    return Math.round((this.status.required_done / this.status.required_total) * 100);
+    return this.status?.required_total ? Math.round(this.status.required_done / this.status.required_total * 100) : 0;
   }
 
-  isDone(key: typeof this.steps[number]['key']): boolean {
-    return !!this.status?.steps?.[key];
+  get step(): 'project' | 'lieu' | 'saison' | 'groupe' | 'equipe' {
+    const s = this.status?.steps;
+    if (!s?.project) return 'project';
+    if (!s.lieu) return 'lieu';
+    if (!s.saison) return 'saison';
+    if (!s.groupe) return 'groupe';
+    return 'equipe';
   }
 
   async load(): Promise<void> {
     this.loading = true;
     this.error = '';
     try {
-      this.status = await this.api.status();
+      const [status, saisons] = await Promise.all([this.api.status(), this.saisons.list()]);
+      this.status = status;
+      this.activeSeason = saisons.find(s => s.active) ?? null;
     } catch (error: any) {
-      this.error = error?.message ?? 'Impossible de charger l’état d’initialisation.';
+      this.error = error?.message ?? 'Impossible de charger la configuration.';
     } finally {
       this.loading = false;
     }
   }
 
-  open(route: string): void {
-    void this.router.navigate([route], { queryParams: { retour: '/onboarding' } });
-  }
-
-  async createDefaultBank(): Promise<void> {
-    this.bankLoading = true;
+  async saveStep(): Promise<void> {
+    if (!this.status || this.loading || this.saving) return;
+    this.saving = true;
     this.error = '';
     try {
-      await this.api.createDefaultBank();
+      if (this.step === 'lieu') {
+        if (!this.lieuNom.trim() || !this.city.trim()) throw new Error('Renseignez le nom et la ville du lieu.');
+        await this.lieux.create({
+          nom: this.lieuNom.trim(), public: false,
+          adresse: JSON.stringify({ Street: this.street.trim(), PostCode: this.postcode.trim(), City: this.city.trim(), Country: '' }),
+        });
+      } else if (this.step === 'saison') {
+        if (!this.saisonNom.trim() || !this.start || !this.end || this.end < this.start) throw new Error('Vérifiez le nom et les dates de la saison.');
+        await this.saisons.create({ nom: this.saisonNom.trim(), date_debut: this.start, date_fin: this.end, active: true, inscriptions_ouvertes: false });
+      } else if (this.step === 'groupe') {
+        if (!this.activeSeason?.id || !this.groupeNom.trim()) throw new Error('Une saison active et un nom de groupe sont nécessaires.');
+        await this.groupes.create({ nom: this.groupeNom.trim(), saison_id: this.activeSeason.id, visible: true });
+      } else { return; }
       await this.load();
+      if (this.activeSeason) {
+        const me = await this.auth.me();
+        this.store.setProjects(me.projects);
+        this.store.setConsultationSaison(null);
+      }
     } catch (error: any) {
-      this.error = error?.message ?? 'Impossible de créer le compte bancaire par défaut.';
+      this.error = error?.message ?? 'Impossible d’enregistrer cette étape.';
     } finally {
-      this.bankLoading = false;
+      this.saving = false;
     }
   }
 
-  finish(): void {
-    if (!this.status?.complete) return;
-    void this.router.navigate(['/menu-admin']);
-  }
+  open(route: string): void { void this.router.navigate([route], { queryParams: { retour: '/onboarding' } }); }
+  finish(): void { if (this.status?.complete) void this.router.navigate(['/menu-admin']); }
 }

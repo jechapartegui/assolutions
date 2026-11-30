@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
+  ForbiddenException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { DataSource } from 'typeorm';
@@ -33,6 +34,9 @@ export class OnboardingService {
   }
 
   async bootstrap(dto: BootstrapClubDto) {
+    if (this.config.get<string>('ONBOARDING_PUBLIC_ENABLED')?.trim().toLowerCase() !== 'true') {
+      throw new ForbiddenException('L’ouverture autonome des espaces est temporairement fermée. Contactez assolutions.club@gmail.com.');
+    }
     const email = this.normalizeEmail(dto.email);
     const clubName = String(dto.club_name ?? '').trim();
     const activity = String(dto.activity ?? '').trim();
@@ -46,7 +50,7 @@ export class OnboardingService {
     if (existing) {
       throw new ConflictException({
         code: 'ACCOUNT_ALREADY_EXISTS',
-        message: `Un compte existe déjà avec l’adresse ${email}.`,
+        message: 'Cette adresse ne peut pas être utilisée pour créer un nouvel espace. Essayez de vous connecter ou contactez-nous.',
       });
     }
 
@@ -166,7 +170,7 @@ export class OnboardingService {
         this.dataSource.query(
           `SELECT COUNT(*)::int AS count
              FROM saison
-            WHERE project_id = $1`,
+            WHERE project_id = $1 AND active = true`,
           [projectId],
         ),
         this.dataSource.query(
@@ -179,7 +183,7 @@ export class OnboardingService {
           `SELECT COUNT(*)::int AS count
              FROM groupes g
              JOIN saison s ON s.id = g.saison_id
-            WHERE s.project_id = $1`,
+            WHERE s.project_id = $1 AND s.active = true`,
           [projectId],
         ),
         this.dataSource.query(
@@ -243,9 +247,6 @@ export class OnboardingService {
       'saison',
       'lieu',
       'groupe',
-      'professeur',
-      'contrat',
-      'mails',
     ];
     const requiredDone = requiredKeys.filter((key) => steps[key]).length;
 
