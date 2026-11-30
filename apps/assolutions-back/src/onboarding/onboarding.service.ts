@@ -17,7 +17,9 @@ import { LoginProjectEntity } from '../login_project/login_project.entity';
 import { MailProjectEntity } from '../mail_project/mail_project.entity';
 import { MessageService } from '../message/message.service';
 import { ProjectEntity } from '../project/project.entity';
-import { BootstrapClubDto } from './onboarding.dto';
+import { PersonneEntity } from '../personne/personne.entity';
+import { ProfesseurEntity } from '../professeur/professeur.entity';
+import { BootstrapClubDto, InviteOnboardingProfessorDto } from './onboarding.dto';
 
 const ACTIVATION_TOKEN_MAX_AGE_MS = 48 * 60 * 60 * 1000;
 
@@ -158,6 +160,34 @@ export class OnboardingService {
     };
   }
 
+  async inviteProfessor(projectId: number, dto: InviteOnboardingProfessorDto) {
+    const email = this.normalizeEmail(dto.email);
+    const firstName = dto.first_name.trim();
+    const lastName = dto.last_name.trim();
+    if (!firstName || !lastName) throw new BadRequestException('Nom et prénom obligatoires.');
+    const issued = issueReusableTimedToken(email, 'activation', this.tokenPepper, null, ACTIVATION_TOKEN_MAX_AGE_MS);
+    const person = await this.dataSource.transaction(async (manager) => {
+      const existing = await manager.findOne(CompteEntity, { where: { login: email } });
+      if (existing) throw new ConflictException('Cette adresse est déjà utilisée. Utilisez les écrans de gestion existants ou contactez-nous.');
+      const compte = await manager.save(CompteEntity, manager.create(CompteEntity, {
+        login: email, password: null, actif: false, mail_actif: false,
+        echec_connexion: false, activation_token: issued.storedToken,
+      }));
+      await manager.save(LoginProjectEntity, manager.create(LoginProjectEntity, { login_id: compte.id, project_id: projectId }));
+      const personne = await manager.save(PersonneEntity, manager.create(PersonneEntity, {
+        compte: compte.id, first_name: firstName, last_name: lastName,
+        date_naissance: null, address: null, archive: false,
+      }));
+      await manager.save(ProfesseurEntity, manager.create(ProfesseurEntity, { id: personne.id, project_id: projectId }));
+      return personne;
+    });
+    const activationUrl = this.buildActivationUrl(email, issued.rawToken, '/menu');
+    void this.messageService.sendActivationMail(email, activationUrl).catch((error: unknown) => {
+      console.error('Échec envoi activation professeur onboarding:', error instanceof Error ? error.message : String(error));
+    });
+    return { ok: true, id: person.id };
+  }
+
   async getStatus(projectId: number) {
     const [projectRows, saisonRows, lieuRows, groupeRows, profRows, contratRows, mailRows, bankRows] =
       await Promise.all([
@@ -288,12 +318,12 @@ export class OnboardingService {
     return email;
   }
 
-  private buildActivationUrl(login: string, rawToken: string): string {
+  private buildActivationUrl(login: string, rawToken: string, redirect = '/onboarding'): string {
     return (
       `${this.getFrontUrl()}/login?context=ACTIVATION` +
       `&user=${encodeURIComponent(login)}` +
       `&token=${encodeURIComponent(rawToken)}` +
-      `&redirect=${encodeURIComponent('/onboarding')}`
+      `&redirect=${encodeURIComponent(redirect)}`
     );
   }
 

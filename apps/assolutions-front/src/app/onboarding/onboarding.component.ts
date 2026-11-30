@@ -28,6 +28,10 @@ export class OnboardingComponent implements OnInit {
   start = '';
   end = '';
   groupeNom = '';
+  profFirstName = '';
+  profLastName = '';
+  profEmail = '';
+  profSuccess = '';
 
   constructor(
     private readonly api: OnboardingApiService,
@@ -103,6 +107,24 @@ export class OnboardingComponent implements OnInit {
     } finally {
       this.saving = false;
     }
+  }
+
+  async inviteProfessor(): Promise<void> {
+    if (!this.status?.complete || this.saving || this.loading) return;
+    this.saving = true;
+    this.error = '';
+    this.profSuccess = '';
+    try {
+      if (!this.profFirstName.trim() || !this.profLastName.trim() || !this.profEmail.trim()) throw new Error('Renseignez le prénom, le nom et l’adresse email.');
+      await this.api.inviteProfessor({ first_name: this.profFirstName.trim(), last_name: this.profLastName.trim(), email: this.profEmail.trim().toLowerCase() });
+      this.profSuccess = 'Encadrant créé. Il devra activer son compte par email. Vous pouvez en ajouter un autre.';
+      this.profFirstName = '';
+      this.profLastName = '';
+      this.profEmail = '';
+      await this.load();
+    } catch (error: any) {
+      this.error = error?.message ?? 'Impossible de créer cet encadrant.';
+    } finally { this.saving = false; }
   }
 
   open(route: string): void { void this.router.navigate([route], { queryParams: { retour: '/onboarding' } }); }

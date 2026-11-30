@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
 
 import { Public } from '../common/decorators/public.decorator';
-import { BootstrapClubDto } from './onboarding.dto';
+import { BootstrapClubDto, InviteOnboardingProfessorDto } from './onboarding.dto';
 import { ProjectId } from '../common/decorators/project-id.decorator';
 import { ProjectAdminGuard } from '../common/guards/project-admin.guard';
 import { OnboardingService } from './onboarding.service';
@@ -14,6 +14,12 @@ export class OnboardingController {
   @Post('bootstrap')
   bootstrap(@Body() dto: BootstrapClubDto) {
     return this.service.bootstrap(dto);
+  }
+
+  @UseGuards(ProjectAdminGuard)
+  @Post('invite-professor')
+  inviteProfessor(@ProjectId() projectId: number, @Body() dto: InviteOnboardingProfessorDto) {
+    return this.service.inviteProfessor(projectId, dto);
   }
 
   @UseGuards(ProjectAdminGuard)

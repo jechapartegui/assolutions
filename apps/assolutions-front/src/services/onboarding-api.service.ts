@@ -50,6 +50,10 @@ export class OnboardingApiService {
     return this.api.POST<BootstrapClubResponse>(`${this.base}/bootstrap`, dto);
   }
 
+  inviteProfessor(dto: { email: string; first_name: string; last_name: string }): Promise<{ ok: true; id: number }> {
+    return this.api.POST<{ ok: true; id: number }>(this.base + '/invite-professor', dto);
+  }
+
   status(): Promise<OnboardingStatus> {
     return this.api.GET<OnboardingStatus>(`${this.base}/status`);
   }
