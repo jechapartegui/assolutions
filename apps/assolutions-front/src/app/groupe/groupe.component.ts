@@ -45,7 +45,7 @@ export class GroupeComponent implements OnInit {
 
     try {
       await this.groupeStore.init(this.saisonId);
-      if (this.store.isAdmin() && this.saisonId && this.route.snapshot.queryParamMap.get('retour') === '/onboarding' && this.route.snapshot.queryParamMap.get('creation') === '1' && !this.vm.groupes.length) this.groupeStore.startCreate();
+      if (this.store.isAdmin() && this.saisonId && this.route.snapshot.queryParamMap.get('retour') === '/menu-admin' && this.route.snapshot.queryParamMap.get('creation') === '1' && !this.vm.groupes.length) this.groupeStore.startCreate();
     } catch (e) {
       errorService.emitChange(
         errorService.CreateError($localize`Chargement des groupes`, e),

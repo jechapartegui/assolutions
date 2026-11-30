@@ -4,6 +4,8 @@ import { AppStore } from '../app.store';
 import { SaisonApiService } from '../../services/saison-api.service';
 import { BugReportApiService, BugReportSeverity } from '../../services/bug-report-api.service';
 import { MenuType } from '../../store/session.store';
+import { OnboardingApiService, OnboardingStatus } from '../../services/onboarding-api.service';
+import { AuthApiService } from '../../services/auth-api.service';
 
 type AdminTile = {
   label: string;
@@ -42,6 +44,12 @@ export class MenuAdminComponent implements OnInit {
   saisons: any[] = [];
   selectedSaisonId: number | null = null;
   loadingSaisons = false;
+  readiness: OnboardingStatus | null = null;
+  readinessLoading = false;
+  readinessError = '';
+  copied = false;
+  setupExpanded = true;
+  savingDefaults = false;
 
   bugReportOpen = false;
   bugReportSending = false;
@@ -280,10 +288,12 @@ export class MenuAdminComponent implements OnInit {
     private readonly route: ActivatedRoute,
     private saisonApi: SaisonApiService,
     private bugReportApi: BugReportApiService,
+    private readonly setupApi: OnboardingApiService,
+    private readonly authApi: AuthApiService,
   ) {}
 
   ngOnInit(): void {
-    void this.loadSaisons();
+    void this.initialize();
     this.route.queryParamMap.subscribe((params) => {
       if (params.get('signalerBug') === '1') {
         this.openBugReport();
@@ -295,6 +305,77 @@ export class MenuAdminComponent implements OnInit {
         });
       }
     });
+  }
+
+  private async initialize(): Promise<void> {
+    await Promise.all([this.loadSaisons(), this.loadReadiness()]);
+  }
+
+  async loadReadiness(): Promise<void> {
+    if (!this.store.isAdmin() || this.readinessLoading) return;
+    this.readinessLoading = true;
+    this.readinessError = '';
+    try {
+      this.readiness = await this.setupApi.status();
+      this.setupExpanded = !this.readiness.complete || !this.readiness.steps.mails || !this.readiness.steps.tarif || !this.readiness.project?.public || !this.readiness.steps.seance;
+    } catch {
+      this.readinessError = $localize`:@@setup.statusError:Impossible de vérifier la configuration du club.`;
+    } finally { this.readinessLoading = false; }
+  }
+
+  get accountUrl(): string {
+    const id = this.readiness?.project?.id ?? this.store.selectedProjectId();
+    return id ? new URL('creer-compte?project_id=' + Number(id), document.baseURI).href : '';
+  }
+
+  async copyAccountUrl(): Promise<void> {
+    if (!this.accountUrl) return;
+    try {
+      await navigator.clipboard.writeText(this.accountUrl);
+      this.copied = true;
+    } catch { this.copied = false; }
+  }
+
+  get setupItems(): Array<{ key: keyof OnboardingStatus['steps']; label: string; hint: string; route: string; menu: MenuType; season?: boolean; optional?: boolean }> {
+    return [
+      {key:'project', label:$localize`:@@setup.project:Informations du club`, hint:$localize`:@@setup.projectHint:Nom, activité et email de correspondance.`, route:'/admin-projet', menu:'PROJETINFO'},
+      {key:'lieu', label:$localize`:@@setup.locations:Lieux de pratique`, hint:$localize`:@@setup.locationsHint:Nécessaires pour localiser les activités.`, route:'/lieu', menu:'LIEU'},
+      {key:'saison', label:$localize`:@@setup.season:Saison active`, hint:$localize`:@@setup.seasonHint:Créer puis activer une saison pour organiser les activités et inscriptions.`, route:'/saison', menu:'SAISON'},
+      {key:'groupe', label:$localize`:@@setup.groups:Groupes`, hint:$localize`:@@setup.groupsHint:Définir les équipes et activités accessibles aux adhérents.`, route:'/groupe', menu:'GROUPE', season:true},
+      {key:'seance', label:$localize`:@@setup.sessions:Séances`, hint:$localize`:@@setup.sessionsHint:Programmer les activités et gérer les présences.`, route:'/seance', menu:'SEANCE', season:true},
+      {key:'mails', label:$localize`:@@setup.mail:Modèles de mails`, hint:$localize`:@@setup.mailHint:Préparer les convocations, relances et confirmations.`, route:'/projet-mail', menu:'PROJETMAIL'},
+      {key:'tarif', label:$localize`:@@setup.tariff:Tarifs d’inscription`, hint:$localize`:@@setup.tariffHint:Créer au moins une offre active avant d’ouvrir les inscriptions.`, route:'/inscription', menu:'INSCRIPTION', season:true},
+      {key:'professeur', label:$localize`:@@setup.instructors:Encadrants`, hint:$localize`:@@setup.instructorsHint:Créer les personnes et comptes puis les référencer comme professeurs.`, route:'/professeur', menu:'PROF', optional:true},
+      {key:'contrat', label:$localize`:@@setup.contracts:Contrats professeurs`, hint:$localize`:@@setup.contractsHint:Attribuer les droits et conditions d’intervention dans la saison active.`, route:'/contrat-prof', menu:'CONTRAT_PROF', season:true, optional:true},
+      {key:'banque', label:$localize`:@@setup.bank:Comptes bancaires`, hint:$localize`:@@setup.bankHint:À configurer pour le rapprochement et les flux financiers.`, route:'/compte-bancaire', menu:'CB', optional:true},
+    ];
+  }
+
+  openSetup(item: MenuAdminComponent['setupItems'][number]): void {
+    if (item.season && !this.readiness?.steps.saison) return;
+    if (item.season) this.store.setConsultationSaison(null);
+    this.store.updateSelectedMenu(item.menu);
+    const first = !this.readiness?.steps[item.key] && ['lieu','saison','groupe'].includes(item.key);
+    void this.router.navigate([item.route], {queryParams: { ...(first ? {creation: '1', retour: '/menu-admin'} : {}) }});
+  }
+
+  async fillMailDefaults(): Promise<void> {
+    if (this.savingDefaults) return;
+    this.savingDefaults = true;
+    this.readinessError = '';
+    try { this.readiness = await this.setupApi.fillMailDefaults(); }
+    catch { this.readinessError = $localize`:@@setup.mailError:Impossible de charger les modèles par défaut.`; }
+    finally { this.savingDefaults = false; }
+  }
+
+  get registrationReady(): boolean {
+    const s = this.readiness;
+    return !!s?.complete && !!s.steps.tarif && !!s.steps.mails && !!s.project?.public && s.inscriptions_ouvertes;
+  }
+
+  isTileDisabled(tile: AdminTile): boolean {
+    if (tile.disabled) return true;
+    return !this.consultationSaisonId && !this.activeSaisonId && ['/adherent','/seance','/cours','/groupe','/calendrier','/inscription','/contrat-prof','/cra-admin','/envoi-mail','/codes-promo','/exigences-dossier'].includes(tile.route ?? '');
   }
 
   get activeSaisonId(): number | null {
@@ -319,6 +400,11 @@ export class MenuAdminComponent implements OnInit {
         ),
       );
 
+      const actualActive = this.saisons.find(s => s.active === true);
+      if (Number(actualActive?.id ?? 0) !== Number(this.activeSaisonId ?? 0)) {
+        const me = await this.authApi.me();
+        this.store.setProjects(me.projects);
+      }
       const requested = this.consultationSaisonId ?? this.activeSaisonId;
       this.selectedSaisonId = this.saisons.some(
         (saison: any) => Number(saison.id) === Number(requested),
@@ -331,6 +417,8 @@ export class MenuAdminComponent implements OnInit {
           ? null
           : this.selectedSaisonId,
       );
+    } catch (error) {
+      console.error('Chargement des saisons impossible', error);
     } finally {
       this.loadingSaisons = false;
     }
@@ -363,7 +451,7 @@ export class MenuAdminComponent implements OnInit {
       return;
     }
 
-    if (!tile.route || tile.disabled) return;
+    if (!tile.route || this.isTileDisabled(tile)) return;
     this.store.updateSelectedMenu(tile.menu);
     this.router.navigate([tile.route], {
       queryParams: {

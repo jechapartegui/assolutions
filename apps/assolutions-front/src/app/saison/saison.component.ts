@@ -17,7 +17,7 @@ export class SaisonComponent implements OnInit {
     private readonly route: ActivatedRoute,
   ) {}
 
-  private get guided(): boolean { return this.route.snapshot.queryParamMap.get('retour') === '/onboarding'; }
+  private get guided(): boolean { return this.route.snapshot.queryParamMap.get('retour') === '/menu-admin'; }
 
   async ngOnInit(): Promise<void> {
     await this.store.init(this.guided);
