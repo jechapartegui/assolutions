@@ -1,22 +1,18 @@
-# Vitrine et création d'espace club
+# Vitrine, création de projet et centre de pilotage
 
-## Activation contrôlée
-L'API de création publique est désactivée par défaut. Pour la recette, définir ONBOARDING_PUBLIC_ENABLED=true dans le backend de préproduction. Le endpoint est limité à 5 tentatives par heure et par IP (limiteur existant en mémoire). Ne pas ouvrir en production avant la recette et la validation du dispositif anti-abus et du coût serveur. Le compte reste inactif avant confirmation par email, le projet est privé. Aucune migration SQL requise par cette évolution.
+## Variables et déploiement
+- ONBOARDING_PUBLIC_ENABLED=true : autorise la création publique. Désactivée par défaut ; tester localement et en PREPROD avant toute ouverture PROD. Limite de 5 créations par heure et IP.
+- HELLOASSO_PROJECT_ID : ID exact du projet propriétaire des identifiants HELLOASSO_CLIENT_ID, HELLOASSO_CLIENT_SECRET et HELLOASSO_ORGANIZATION_SLUG existants. À renseigner dans chaque environnement avant déploiement pour conserver le paiement intégré de ce projet. Aucun autre projet n'utilise ces identifiants. Sans ID, aucun checkout HelloAsso ne démarre ; les confirmations d'anciens paiements HelloAsso nécessitent la configuration correcte.
+- Aucun secret de messagerie ou de paiement n'est demandé dans le formulaire public. L'email du club est l'adresse de correspondance du projet ; l'envoi utilise le SMTP AsSolutions.
+- Aucune migration SQL.
 
-## Vérifications
-- Builds front et back préprod ; vérifier public/index.html, public/vitrine.css, public/brand.png, conditions/index.html et confidentialite/index.html dans le build.
-- Contrôler /public/ sans connexion, les liens d'ancre, le responsive, le logo, les textes en mode clair et les liens légaux en bas de page. Vérifier /fr/login inchangé.
-- Création désactivée : soumission refusée proprement. Avec la variable activée, utiliser une adresse de test et vérifier la réception de l'email, l'activation et le rôle ADMIN.
-- Vérifier qu'un compte non activé et un utilisateur non administrateur ne peuvent accéder à l'assistant ni aux API d'administration.
-- Créer lieu, saison active (inscriptions fermées), groupe ; recharger entre chaque étape et contrôler la progression et le projet courant.
-- Créer ou rattacher une personne et son compte dans l’écran Adhérents, ajouter la personne dans Professeurs puis configurer son contrat de saison. Vérifier l’activation du compte par le circuit habituel et les droits après contrat. Le modèle ne prévoit qu’un compte propriétaire administrateur par projet ; aucune délégation de ce rôle n’est ajoutée. Les contrats, mails, banque et tarifs restent facultatifs au démarrage.
-- Revenir au centre de pilotage, ajouter un cours puis une séance et vérifier le contexte de la saison active.
-- Vérifier qu'un club existant peut toujours accéder à son centre de pilotage sans obligation de repasser dans l'assistant.
-- Tester adresse déjà utilisée, mot de passe faible, erreur réseau, limite de tentatives et absence de fuite de données entre clubs.
-- Avant ouverture publique : formaliser la licence open source, le dispositif de signalement et le cadre d'hébergement/contribution. Les textes légaux existants restent inchangés, à relire pour l'ouverture multi-clubs.
-
-## Consolidation : réutilisation des écrans natifs
-- Les cartes de progression ouvrent Projet, Lieux, Saisons, Groupes, Adhérents, Professeurs et Contrats ; aucun formulaire métier n’est dupliqué dans l’assistant.
-- Le premier lieu, la première saison ou le premier groupe ouvrent automatiquement la création native si le référentiel est vide. La saison créée depuis l’assistant propose les inscriptions fermées ; utiliser le bouton natif « Définir comme active » après sauvegarde.
-- Revenir par le bouton « Retour à l’assistant de configuration » ; contrôler le recalcul des étapes et le rafraîchissement de la saison active avant les groupes. Les professeurs sont créés via personne/compte, professeur puis contrat de saison.
-- Tester /public et /public/, /fr/demarrer, /confidentialite et /conditions ; vérifier le chargement de /as-ui.css ainsi que le rendu PC/mobile. Le centre de pilotage utilise les mêmes primitives CSS.
+## Recette
+1. Créer un club (nom, activité, adresse de contact, téléphone facultatif, compte administrateur avec mot de passe obligatoire). Vérifier que le compte reste inactif avant activation et que le projet est privé. Les emails club et administrateur peuvent être identiques.
+2. Activer le compte et vérifier l'arrivée sur /menu-admin. /onboarding redirige vers le centre de pilotage. Vérifier qu'un club déjà configuré retrouve son menu usuel.
+3. Vérifier les sept modèles de mails initialisés. Sur un club existant, charger les champs vides sans écraser un sujet ou un corps personnalisé. Tester un mail de chaque type dans l'écran natif.
+4. Créer lieu, saison (activer la saison et garder les inscriptions fermées pendant la configuration), groupe, compte de recette, tarif, séances. Revenir au menu et contrôler les indicateurs. Les modules nécessitant une saison ne sont pas ouverts tant qu'aucune saison n'est disponible. Les autres indicateurs restent des aides et non des garanties.
+5. Le lien /creer-compte?project_id=X doit utiliser le bon projet et la bonne locale, fonctionner lorsque le projet est public, être refusé sinon. Publier depuis Projet uniquement après décision explicite ; ouvrir les inscriptions dans Saison lorsque les tarifs et les dossiers sont prêts.
+6. Sans HelloAsso, soumettre une inscription payante : elle reste EN_ATTENTE_PAIEMENT / MANUAL_PENDING, sans encaissement ni flux financier. Le compte peut la retrouver ; une nouvelle demande concurrente est bloquée. Dans Suivi des inscriptions, vérifier le dossier puis confirmer le paiement réellement reçu (MANUAL_PAID) ou annuler et libérer les places. Vérifier inscriptions, groupes, notification et flux financier après confirmation, compte de recette associé aux tarifs. Vérifier qu'un non-admin et un autre projet ne peuvent traiter le dossier.
+7. Sur le projet HelloAsso explicitement configuré, vérifier checkout sandbox, retour navigateur et webhook. Un nouveau club ne doit jamais pouvoir appeler le checkout de ce projet. Le paramétrage autonome de plusieurs comptes HelloAsso n'est pas implémenté : raccordement serveur contrôlé ; le paiement hors plateforme est utilisable en attendant.
+8. Tester /public, /public/, /demarrer, /menu-admin, /confidentialite, /conditions, responsive et les deux builds. Vérifier les erreurs de saisie, mot de passe faible, compte ou email club en doublon, accès inter-projets.
+9. Avant ouverture publique : formaliser licence, conditions multi-clubs, dispositif anti-abus et coût d'hébergement. La fonctionnalité de création autonome reste désactivée tant que ces points ne sont pas validés.

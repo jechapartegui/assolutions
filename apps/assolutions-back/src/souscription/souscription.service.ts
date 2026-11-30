@@ -435,7 +435,7 @@ export class SouscriptionService {
       const pendingManual = await subscriptionRepo.findOne({
         where: { project_id: projectId, saison_id: saison.id, compte_id: compteId, statut: 'EN_ATTENTE_PAIEMENT', helloasso_payment_state: 'MANUAL_PENDING' },
       });
-      if (pendingManual) throw new BadRequestException('Un dossier est déjà en attente de paiement manuel. Contactez le club ou annulez ce dossier avant de recommencer.');
+      if (pendingManual) throw new BadRequestException('Un dossier est déjà en attente de paiement manuel. Contactez le club pour le faire traiter ou annuler avant de recommencer.');
       let subscription = await subscriptionRepo.findOne({
         where: { saison_id: saison.id, compte_id: compteId, statut: 'BROUILLON' },
         order: { id: 'DESC' },
@@ -586,6 +586,9 @@ export class SouscriptionService {
     if (subscription.helloasso_payment_state === 'MANUAL_PENDING' && subscription.statut === 'EN_ATTENTE_PAIEMENT') {
       return { souscription: await this.toView(id, compteId, projectId), paiement_confirme: false, message: 'Dossier transmis. Contactez le club pour régler votre inscription ; elle sera activée après vérification de l’encaissement.' };
     }
+    if (subscription.helloasso_payment_state === 'MANUAL_CANCELLED') {
+      return { souscription: await this.toView(id, compteId, projectId), paiement_confirme: false, message: 'Dossier annulé par le club.' };
+    }
     if (!helloAssoEnabledForProject(projectId)) throw new BadRequestException('Le paiement HelloAsso de ce projet doit être reconfiguré.');
     if (!subscription.helloasso_checkout_intent_id) {
       throw new BadRequestException('Aucun paiement HelloAsso associé');
@@ -616,6 +619,9 @@ export class SouscriptionService {
     const subscription = await this.getOwnedSubscription(id, compteId, projectId);
     if (subscription.statut === 'FINALISEE') {
       throw new BadRequestException('Souscription déjà finalisée');
+    }
+    if (subscription.helloasso_payment_state === 'MANUAL_PENDING') {
+      return this.cancelManualAdmin(id, projectId);
     }
     subscription.statut = 'ANNULEE';
     subscription.canceled_at = new Date();

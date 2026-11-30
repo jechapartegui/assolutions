@@ -136,14 +136,14 @@ export class SouscriptionMonitorComponent implements OnInit {
 
   async processManual(accept: boolean): Promise<void> {
     const detail = this.selected;
-    if (this.processingManual || !detail?.compte?.id || detail.souscription.statut !== 'EN_ATTENTE_PAIEMENT' || detail.souscription.helloasso_payment_state !== 'MANUAL_PENDING') return;
+    if (this.processingManual || !detail || (accept && !detail.compte?.id) || detail.souscription.statut !== 'EN_ATTENTE_PAIEMENT' || detail.souscription.helloasso_payment_state !== 'MANUAL_PENDING') return;
     if (!window.confirm(accept
       ? 'Confirmer que le montant a réellement été encaissé ? Cette action active les inscriptions.'
       : 'Annuler ce dossier et libérer les places réservées ?')) return;
     this.processingManual = true;
     this.detailError = '';
     try {
-      if (accept) await this.subscriptions.validateManualPayment(detail.souscription.id, detail.compte.id);
+      if (accept) await this.subscriptions.validateManualPayment(detail.souscription.id, detail.compte!.id);
       else await this.subscriptions.cancelManualAdmin(detail.souscription.id);
       this.selected = await this.api.detail(detail.souscription.id);
       await this.reload();

@@ -38,11 +38,11 @@
 
   <section class="as-panel setup-panel" *ngIf="store.isAdmin()">
     <header class="setup-heading">
-      <div><p class="as-kicker" i18n="@@setup.headingKicker">Configuration du club</p><h2 class="title is-6 mb-1" i18n="@@setup.heading">Préparer et faire vivre mon association</h2><p class="as-muted" i18n="@@setup.subtitle">Les prérequis sont vérifiés sur la saison active. Configurez les éléments manquants dans les écrans habituels, sans assistant séparé.</p></div>
+      <div><p class="as-kicker" i18n="@@setup.headingKicker">Configuration du club</p><h2 class="title is-6 mb-1" i18n="@@setup.heading">Préparer et faire vivre mon association</h2><p class="as-muted" i18n="@@setup.subtitle">Les prérequis sont vérifiés sur la saison active. Configurez les éléments manquants dans les écrans habituels, sans assistant séparé. Les indicateurs ne remplacent pas la vérification des tarifs, des dossiers et des droits.</p></div>
       <button *ngIf="readiness" type="button" class="button is-small is-light" (click)="setupExpanded=!setupExpanded"><i class="fa-solid" [ngClass]="setupExpanded?'fa-chevron-up':'fa-chevron-down'" aria-hidden="true"></i><span class="ml-2" i18n="@@setup.details">Détails</span></button>
     </header>
     <progress *ngIf="readinessLoading" class="progress is-small is-primary" max="100"></progress>
-    <div *ngIf="readinessError" class="notification is-warning is-light">{{readinessError}} <button class="button is-small" type="button" (click)="loadReadiness()" i18n>Actualiser</button></div>
+    <div *ngIf="readinessError" class="notification is-warning is-light">{{readinessError}} <button class="button is-small" type="button" (click)="loadReadiness()" i18n="@@setup.refresh">Actualiser</button></div>
     <ng-container *ngIf="readiness as r">
       <div class="setup-summary">
         <span class="tag" [class.is-success]="r.complete" [class.is-warning]="!r.complete" i18n="@@setup.progress">{{r.required_done}} / {{r.required_total}} bases configurées</span>

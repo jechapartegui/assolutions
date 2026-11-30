@@ -336,8 +336,7 @@ export class MenuAdminComponent implements OnInit {
     } catch { this.copied = false; }
   }
 
-  get setupItems(): Array<{ key: keyof OnboardingStatus['steps']; label: string; hint: string; route: string; menu: MenuType; season?: boolean; optional?: boolean }> {
-    return [
+  readonly setupItems: Array<{ key: keyof OnboardingStatus['steps']; label: string; hint: string; route: string; menu: MenuType; season?: boolean; optional?: boolean }> = [
       {key:'project', label:$localize`:@@setup.project:Informations du club`, hint:$localize`:@@setup.projectHint:Nom, activité et email de correspondance.`, route:'/admin-projet', menu:'PROJETINFO'},
       {key:'lieu', label:$localize`:@@setup.locations:Lieux de pratique`, hint:$localize`:@@setup.locationsHint:Nécessaires pour localiser les activités.`, route:'/lieu', menu:'LIEU'},
       {key:'saison', label:$localize`:@@setup.season:Saison active`, hint:$localize`:@@setup.seasonHint:Créer puis activer une saison pour organiser les activités et inscriptions.`, route:'/saison', menu:'SAISON'},
@@ -347,9 +346,8 @@ export class MenuAdminComponent implements OnInit {
       {key:'tarif', label:$localize`:@@setup.tariff:Tarifs d’inscription`, hint:$localize`:@@setup.tariffHint:Créer au moins une offre active avant d’ouvrir les inscriptions.`, route:'/inscription', menu:'INSCRIPTION', season:true},
       {key:'professeur', label:$localize`:@@setup.instructors:Encadrants`, hint:$localize`:@@setup.instructorsHint:Créer les personnes et comptes puis les référencer comme professeurs.`, route:'/professeur', menu:'PROF', optional:true},
       {key:'contrat', label:$localize`:@@setup.contracts:Contrats professeurs`, hint:$localize`:@@setup.contractsHint:Attribuer les droits et conditions d’intervention dans la saison active.`, route:'/contrat-prof', menu:'CONTRAT_PROF', season:true, optional:true},
-      {key:'banque', label:$localize`:@@setup.bank:Comptes bancaires`, hint:$localize`:@@setup.bankHint:À configurer pour le rapprochement et les flux financiers.`, route:'/compte-bancaire', menu:'CB', optional:true},
+      {key:'banque', label:$localize`:@@setup.bank:Comptes bancaires`, hint:$localize`:@@setup.bankHint:Nécessaires pour rattacher les tarifs aux comptes de recette et suivre les encaissements.`, route:'/compte-bancaire', menu:'CB', optional:true},
     ];
-  }
 
   openSetup(item: MenuAdminComponent['setupItems'][number]): void {
     if (item.season && !this.readiness?.steps.saison) return;
@@ -370,7 +368,7 @@ export class MenuAdminComponent implements OnInit {
 
   get registrationReady(): boolean {
     const s = this.readiness;
-    return !!s?.complete && !!s.steps.tarif && !!s.steps.mails && !!s.project?.public && s.inscriptions_ouvertes;
+    return !!s?.complete && !!s.steps.tarif && !!s.steps.banque && !!s.steps.mails && !!s.project?.public && s.inscriptions_ouvertes;
   }
 
   isTileDisabled(tile: AdminTile): boolean {

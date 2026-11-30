@@ -276,11 +276,11 @@
   "setup.contracts": "Instructor contracts",
   "setup.contractsHint": "Assign permissions and terms for the active season.",
   "setup.bank": "Bank accounts",
-  "setup.bankHint": "Configure for reconciliation and financial flows.",
+  "setup.bankHint": "Required to link fees to income accounts and track collections.",
   "setup.mailError": "Unable to load default templates.",
   "setup.headingKicker": "Club setup",
   "setup.heading": "Prepare and run my association",
-  "setup.subtitle": "Prerequisites are checked for the active season. Configure missing items in the usual screens, without a separate wizard.",
+  "setup.subtitle": "Prerequisites are checked for the active season. Configure missing items in the usual screens, without a separate wizard. Indicators do not replace checking fees, applications and permissions.",
   "setup.details": "Details",
   "setup.progress": "{$INTERPOLATION} / {$INTERPOLATION_1} essentials configured",
   "setup.registrationReady": "Registrations: prerequisites entered",
@@ -310,5 +310,6 @@
   "payment.pendingAdmin": "Offline payment to verify",
   "payment.confirmActual": "Confirm only after verifying that the application amount has actually been received.",
   "payment.received": "Confirm payment received",
-  "payment.cancelApplication": "Cancel application"
+  "payment.cancelApplication": "Cancel application",
+  "setup.refresh": "Refresh"
 }
