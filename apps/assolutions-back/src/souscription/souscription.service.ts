@@ -10,6 +10,7 @@ import { DataSource, EntityManager, In, Repository } from 'typeorm';
 import { Contact } from '../contact/contact.entity';
 import { GroupesEntity } from '../groupes/groupes.entity';
 import { HelloAssoService } from '../helloasso/helloasso.service';
+import { helloAssoEnabledForProject } from '../helloasso/project-payment-mode';
 import { InscriptionSaisonEntity } from '../inscription_saison/inscription_saison.entity';
 import { LienGroupeEntity } from '../lien_groupe/lien_groupe.entity';
 import { PersonneEntity } from '../personne/personne.entity';
@@ -220,7 +221,15 @@ export class SouscriptionService {
       order: { id: 'DESC' },
     });
 
+    const pendingManual = await this.souscriptionRepo.findOne({
+      where: { project_id: projectId, saison_id: saison.id, compte_id: compteId, statut: 'EN_ATTENTE_PAIEMENT', helloasso_payment_state: 'MANUAL_PENDING' },
+      order: { id: 'DESC' },
+    });
+    const [projectContact] = await this.dataSource.query('SELECT login FROM project WHERE id=$1', [projectId]);
     return {
+      mode_paiement: helloAssoEnabledForProject(projectId) ? 'HELLOASSO' as const : 'MANUEL' as const,
+      contact_paiement: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(projectContact?.login ?? '') ? String(projectContact.login) : null,
+      dossier_paiement_manuel: pendingManual?.id ?? null,
       saison: {
         id: saison.id,
         nom: saison.nom,
@@ -421,6 +430,12 @@ export class SouscriptionService {
       const subscriptionRepo = manager.getRepository(SouscriptionEntity);
       const lineRepo = manager.getRepository(SouscriptionPersonneEntity);
       const lineGroupRepo = manager.getRepository(SouscriptionPersonneGroupeEntity);
+      // Un compte ne peut pas soumettre deux dossiers manuels concurrents pour la même saison.
+      await manager.query('SELECT pg_advisory_xact_lock($1::int, $2::int)', [saison.id, compteId]);
+      const pendingManual = await subscriptionRepo.findOne({
+        where: { project_id: projectId, saison_id: saison.id, compte_id: compteId, statut: 'EN_ATTENTE_PAIEMENT', helloasso_payment_state: 'MANUAL_PENDING' },
+      });
+      if (pendingManual) throw new BadRequestException('Un dossier est déjà en attente de paiement manuel. Contactez le club ou annulez ce dossier avant de recommencer.');
       let subscription = await subscriptionRepo.findOne({
         where: { saison_id: saison.id, compte_id: compteId, statut: 'BROUILLON' },
         order: { id: 'DESC' },
@@ -509,6 +524,27 @@ export class SouscriptionService {
     if (!subscription.payeur_prenom || !subscription.payeur_nom || !subscription.payeur_email) {
       throw new BadRequestException('Informations du payeur incomplètes');
     }
+    if (!helloAssoEnabledForProject(projectId)) {
+      // Réutilise les états et le suivi d'inscription existants. Aucun paiement
+      // n'est déclaré reçu et aucun flux financier n'est généré à ce stade.
+      await this.dataSource.transaction(async manager => {
+        await manager.query('SELECT pg_advisory_xact_lock($1::int, $2::int)', [subscription.saison_id, compteId]);
+        const repo = manager.getRepository(SouscriptionEntity);
+        const current = await repo.findOne({ where: { id, project_id: projectId, compte_id: compteId }, lock: { mode: 'pessimistic_write' } });
+        if (!current || current.statut !== 'BROUILLON') throw new BadRequestException('État de souscription invalide');
+        const pending = await repo.findOne({ where: { project_id: projectId, saison_id: current.saison_id, compte_id: compteId, statut: 'EN_ATTENTE_PAIEMENT', helloasso_payment_state: 'MANUAL_PENDING' } });
+        if (pending) throw new BadRequestException('Un dossier est déjà en attente de paiement manuel.');
+        current.statut = 'EN_ATTENTE_PAIEMENT';
+        current.helloasso_payment_state = 'MANUAL_PENDING';
+        current.helloasso_checkout_intent_id = null;
+        current.helloasso_redirect_url = null;
+        current.nb_echeances = 1;
+        current.updated_at = new Date();
+        await repo.save(current);
+        await this.addEvent(manager, id, 'PAIEMENT_MANUEL_ATTENTE');
+      });
+      return { souscription: await this.toView(id, compteId, projectId), redirectUrl: null };
+    }
     const checkout = await this.helloAsso.createCheckout({
       totalAmount: subscription.montant_total_centimes,
       initialAmount: Math.ceil(
@@ -547,6 +583,10 @@ export class SouscriptionService {
         message: 'Inscription finalisée',
       };
     }
+    if (subscription.helloasso_payment_state === 'MANUAL_PENDING' && subscription.statut === 'EN_ATTENTE_PAIEMENT') {
+      return { souscription: await this.toView(id, compteId, projectId), paiement_confirme: false, message: 'Dossier transmis. Contactez le club pour régler votre inscription ; elle sera activée après vérification de l’encaissement.' };
+    }
+    if (!helloAssoEnabledForProject(projectId)) throw new BadRequestException('Le paiement HelloAsso de ce projet doit être reconfiguré.');
     if (!subscription.helloasso_checkout_intent_id) {
       throw new BadRequestException('Aucun paiement HelloAsso associé');
     }
@@ -584,13 +624,29 @@ export class SouscriptionService {
     return { ok: true };
   }
 
+  async cancelManualAdmin(id: number, projectId: number) {
+    await this.dataSource.transaction(async manager => {
+      const repo = manager.getRepository(SouscriptionEntity);
+      const item = await repo.findOne({ where: { id, project_id: projectId }, lock: { mode: 'pessimistic_write' } });
+      if (!item) throw new NotFoundException('Souscription introuvable');
+      if (item.statut !== 'EN_ATTENTE_PAIEMENT' || item.helloasso_payment_state !== 'MANUAL_PENDING') throw new BadRequestException('Ce dossier n’est pas en attente de paiement manuel.');
+      item.statut = 'ANNULEE';
+      item.helloasso_payment_state = 'MANUAL_CANCELLED';
+      item.canceled_at = new Date();
+      item.updated_at = new Date();
+      await repo.save(item);
+      await this.addEvent(manager, id, 'PAIEMENT_MANUEL_ANNULE');
+    });
+    return { ok: true };
+  }
+
   async handleHelloAssoWebhook(payload: unknown) {
     const checkoutId = this.helloAsso.extractCheckoutIntentId(payload);
     if (!checkoutId) return { ok: true, ignored: true };
     const subscription = await this.souscriptionRepo.findOne({
       where: { helloasso_checkout_intent_id: checkoutId },
     });
-    if (!subscription) return { ok: true, ignored: true };
+    if (!subscription || !helloAssoEnabledForProject(subscription.project_id)) return { ok: true, ignored: true };
     const checkout = await this.helloAsso.getCheckoutIntent(checkoutId);
     const state = this.helloAsso.extractPaymentState(checkout);
     subscription.helloasso_payment_state = state;

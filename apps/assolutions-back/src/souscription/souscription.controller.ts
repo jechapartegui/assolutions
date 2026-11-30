@@ -261,6 +261,12 @@ export class SouscriptionController {
     return result;
   }
 
+  @UseGuards(ProjectAdminGuard)
+  @Post('admin/:id/annuler-manuel')
+  cancelManualAdmin(@Param('id', ParseIntPipe) id: number, @ProjectId() projectId: number) {
+    return this.service.cancelManualAdmin(id, projectId);
+  }
+
   @Post(':id/confirmer')
   async confirm(
     @Param('id', ParseIntPipe) id: number,
