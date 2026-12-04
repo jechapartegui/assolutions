@@ -74,8 +74,8 @@
           <span *ngIf="r.paiement==='HELLOASSO'" class="tag is-success is-light" i18n="@@setup.online">HelloAsso configuré pour ce projet</span>
           <span *ngIf="r.paiement==='MANUEL'" class="tag is-info is-light" i18n="@@setup.manual">Paiement hors plateforme</span>
           <p class="as-muted mt-2" *ngIf="r.paiement==='MANUEL'" i18n="@@setup.manualHelp">Virement, chèque ou autre moyen convenu avec le club : le dossier reste en attente jusqu’à validation de l’encaissement dans le suivi des inscriptions.</p>
-          <p class="as-muted mt-2" i18n="@@setup.onlineHelp">Pour raccorder HelloAsso à ce projet, contactez AsSolutions. Les identifiants de paiement ne sont jamais partagés entre clubs.</p>
-          <div class="buttons mt-2"><a class="button is-small is-light" routerLink="/suivi-inscriptions" i18n="@@setup.paymentTracking">Suivi des paiements</a><a class="button is-small is-light" routerLink="/compte-bancaire" i18n="@@setup.bankSettings">Comptes bancaires</a><a class="button is-small is-light" href="mailto:assolutions.club@gmail.com" i18n="@@setup.paymentContact">Configurer HelloAsso</a></div>
+          <p class="as-muted mt-2" i18n="@@setup.onlineHelp">Configurez le compte HelloAsso de votre association depuis les paramètres du projet. Les identifiants ne sont jamais partagés entre clubs.</p>
+          <div class="buttons mt-2"><a class="button is-small is-light" routerLink="/suivi-inscriptions" i18n="@@setup.paymentTracking">Suivi des paiements</a><a class="button is-small is-light" routerLink="/compte-bancaire" i18n="@@setup.bankSettings">Comptes bancaires</a><a class="button is-small is-light" routerLink="/admin-projet" [queryParams]="{tab:'payment'}" i18n="@@setup.paymentContact">Configurer les paiements</a></div>
         </article>
       </div>
     </ng-container>

@@ -118,6 +118,7 @@ export class OnboardingService {
           password: '',
           activation_token: null,
           compte: compte.id,
+          paiement_mode: 'MANUEL',
         }),
       );
 

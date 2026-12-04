@@ -50,6 +50,7 @@
     <button type="button" [class.active]="tab === 'PROJECT'" (click)="setTab('PROJECT')">
       <i class="fa-solid fa-sliders"></i><span i18n>Projet</span>
     </button>
+    <button type="button" [class.active]="tab === 'PAYMENT'" (click)="setTab('PAYMENT')"><i class="fa-solid fa-credit-card"></i><span i18n="@@project.payment.tab">Paiements</span></button>
     <button type="button" [class.active]="tab === 'ACCOUNTS'" (click)="setTab('ACCOUNTS')">
       <i class="fa-solid fa-key"></i><span i18n>Comptes</span>
     </button>
@@ -187,6 +188,33 @@
         <i class="fa-solid fa-floppy-disk mr-2"></i>Enregistrer
       </button>
     </div>
+  </section>
+
+  <section class="content-card" *ngIf="!loading && tab === 'PAYMENT'">
+    <header class="content-header"><div><h2 i18n="@@project.payment.title">Paiements du projet</h2><p i18n="@@project.payment.intro">Choisissez comment vos adhérents règlent leur inscription. Ce paramétrage est propre à votre association.</p></div></header>
+    <progress *ngIf="paymentLoading" class="progress is-small is-primary" max="100"></progress>
+    <div *ngIf="paymentError" class="notification is-danger is-light" role="alert">{{paymentError}} <button *ngIf="!payment" type="button" class="button is-small" (click)="loadPayment()" i18n="@@project.payment.retry">Actualiser</button></div>
+    <div *ngIf="paymentMessage" class="notification is-success is-light" role="status">{{paymentMessage}}</div>
+    <ng-container *ngIf="payment as p">
+      <div class="form-grid">
+        <section class="coordinate-panel span-2">
+          <div class="field"><label class="label" i18n="@@project.payment.mode">Mode de paiement</label><div class="select is-fullwidth"><select [(ngModel)]="paymentDraft.mode" [disabled]="paymentSaving"><option value="MANUEL" i18n="@@project.payment.manual">Paiement hors plateforme (virement, chèque, autre)</option><option value="HELLOASSO" i18n="@@project.payment.helloasso">HelloAsso – paiement intégré</option></select></div></div>
+          <p *ngIf="paymentDraft.mode==='MANUEL'" class="help" i18n="@@project.payment.manualHelp">Les inscriptions restent en attente jusqu’à confirmation de l’encaissement par le club. Les identifiants HelloAsso déjà enregistrés sont conservés pour les paiements en cours.</p>
+          <div *ngIf="paymentDraft.mode==='HELLOASSO'">
+            <div class="notification is-warning is-light" *ngIf="p.legacy" i18n="@@project.payment.legacy">Configuration historique du serveur détectée. Enregistrez-la ici pour la transférer dans votre projet.</div>
+            <p class="mb-3"><strong i18n="@@project.payment.env">Environnement</strong> : <span class="tag is-light">{{p.environment==='production'?'Production':'Sandbox (test)'}}</span></p>
+            <p class="help mb-3" i18n="@@project.payment.envHelp">Utilisez les identifiants API HelloAsso correspondant à cet environnement. Le choix test/production est sécurisé côté serveur.</p>
+            <div class="field"><label class="label" for="haSlug" i18n="@@project.payment.slug">Identifiant de l’organisation (slug)</label><input id="haSlug" class="input" [(ngModel)]="paymentDraft.organizationSlug" maxlength="200" autocomplete="off" [disabled]="paymentSaving"><p class="help" i18n="@@project.payment.slugHelp">La partie qui suit /associations/ dans l’adresse HelloAsso de votre association.</p></div>
+            <div class="field"><label class="label" for="haId">Client ID</label><input id="haId" class="input" [(ngModel)]="paymentDraft.clientId" maxlength="500" autocomplete="off" [disabled]="paymentSaving"></div>
+            <div class="field"><label class="label" for="haSecret">Client Secret</label><input id="haSecret" class="input" type="password" [(ngModel)]="paymentDraft.clientSecret" maxlength="1000" autocomplete="new-password" [disabled]="paymentSaving"><p class="help" *ngIf="p.secretConfigured" i18n="@@project.payment.secretExisting">Secret déjà configuré. Laissez vide pour le conserver si le Client ID ne change pas.</p><p class="help" i18n="@@project.payment.secretHelp">Le secret est chiffré sur le serveur et n’est jamais renvoyé au navigateur.</p></div>
+            <p *ngIf="p.verifiedAt" class="help" i18n="@@project.payment.verified">Dernière vérification des identifiants : {{p.verifiedAt | date:'dd/MM/yyyy HH:mm'}}</p>
+            <p class="help" i18n="@@project.payment.check">L’enregistrement vérifie les identifiants et l’accès à l’organisation. Un paiement de test reste nécessaire pour vérifier les droits Checkout et les notifications.</p>
+            <a href="https://dev.helloasso.com/docs/api-overview" target="_blank" rel="noopener noreferrer" i18n="@@project.payment.docs">Documentation API HelloAsso</a>
+          </div>
+        </section>
+      </div>
+      <div class="form-actions"><button type="button" class="button is-primary" [class.is-loading]="paymentSaving" [disabled]="!canSavePayment" (click)="savePayment()" i18n="@@project.payment.save">Vérifier et enregistrer le paramétrage</button></div>
+    </ng-container>
   </section>
 
   <section class="content-card" *ngIf="!loading && tab === 'ACCOUNTS'">
