@@ -54,6 +54,13 @@ export class ProjectEntity {
   @Column({ type: 'text', nullable: true })
   activation_token: string | null;
 
+  // Paramétrage de paiement : exclu de toutes les lectures ordinaires du projet.
+  @Column({type:'varchar',length:20,nullable:true,select:false}) paiement_mode: string|null;
+  @Column({type:'varchar',length:200,nullable:true,select:false}) helloasso_organization_slug:string|null;
+  @Column({type:'varchar',length:500,nullable:true,select:false}) helloasso_client_id:string|null;
+  @Column({type:'text',nullable:true,select:false}) helloasso_client_secret_enc:string|null;
+  @Column({type:'timestamptz',nullable:true,select:false}) helloasso_verified_at:Date|null;
+
   // FK vers compte(id) : colonne s'appelle "compte" en DB
   @Column({ type: 'int' })
   compte: number;

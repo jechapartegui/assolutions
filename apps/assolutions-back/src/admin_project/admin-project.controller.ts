@@ -9,6 +9,8 @@ import {
   UseGuards,
 } from '@nestjs/common';
 
+import { HelloAssoService } from '../helloasso/helloasso.service';
+import { ProjectPaymentDto, ProjectPaymentService } from '../helloasso/project-payment-mode';
 import { ProjectId } from '../common/decorators/project-id.decorator';
 import { ProjectAdminGuard } from '../common/guards/project-admin.guard';
 import {
@@ -20,7 +22,13 @@ import {
 @Controller('admin-project')
 @UseGuards(ProjectAdminGuard)
 export class AdminProjectController {
-  constructor(private readonly service: AdminProjectService) {}
+  constructor(private readonly service: AdminProjectService,private readonly payments:ProjectPaymentService,private readonly helloAsso:HelloAssoService) {}
+
+  @Get('payment')
+  payment(@ProjectId() projectId:number){return this.payments.status(projectId);}
+
+  @Post('payment')
+  savePayment(@ProjectId() projectId:number,@Body() dto:ProjectPaymentDto){return this.payments.save(projectId,dto,c=>this.helloAsso.verifyCredentials(c));}
 
   @Get('overview')
   overview(@ProjectId() projectId: number) {

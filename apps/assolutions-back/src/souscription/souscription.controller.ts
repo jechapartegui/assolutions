@@ -299,8 +299,10 @@ export class SouscriptionController {
     const normalizedPayload = await this.webhookResolver.normalize(payload);
     await this.capacity.assertWebhookCapacity(normalizedPayload);
     const result = await this.service.handleHelloAssoWebhook(normalizedPayload);
-    await this.finance.ensureFromWebhook(normalizedPayload);
-    await this.notifications.sendFromWebhook(normalizedPayload);
+    if (!('ignored' in result && result.ignored)) {
+      await this.finance.ensureFromWebhook(normalizedPayload);
+      await this.notifications.sendFromWebhook(normalizedPayload);
+    }
     return result;
   }
 

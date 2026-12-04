@@ -63,8 +63,9 @@ export class ProjectService {
   }
 
   private sanitize(item: ProjectEntity): ProjectEntity {
+    const {paiement_mode,helloasso_organization_slug,helloasso_client_id,helloasso_client_secret_enc,helloasso_verified_at,...safe}=item;
     return {
-      ...item,
+      ...safe,
       password: '',
       activation_token: null,
     } as ProjectEntity;

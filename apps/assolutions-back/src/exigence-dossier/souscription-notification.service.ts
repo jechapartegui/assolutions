@@ -6,6 +6,7 @@ import { Contact } from '../contact/contact.entity';
 import { HelloAssoService } from '../helloasso/helloasso.service';
 import { MessageService } from '../message/message.service';
 import { PersonneEntity } from '../personne/personne.entity';
+import { resolveWebhookSubscription } from '../souscription/souscription-webhook-resolver.service';
 import { SouscriptionEntity } from '../souscription/souscription.entity';
 import { SouscriptionEvenementEntity } from '../souscription/souscription-evenement.entity';
 import { SouscriptionPersonneEntity } from '../souscription/souscription-personne.entity';
@@ -63,9 +64,7 @@ export class SouscriptionNotificationService {
     const checkoutId = this.helloAsso.extractCheckoutIntentId(payload);
     if (!checkoutId) return;
 
-    const subscription = await this.souscriptionRepo.findOne({
-      where: { helloasso_checkout_intent_id: checkoutId },
-    });
+    const subscription = await resolveWebhookSubscription(this.souscriptionRepo,this.helloAsso,payload);
     if (!subscription) return;
 
     await this.processCurrentState(

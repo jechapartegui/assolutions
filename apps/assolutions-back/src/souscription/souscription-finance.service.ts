@@ -7,6 +7,7 @@ import { HelloAssoService } from '../helloasso/helloasso.service';
 import { OperationEntity } from '../operation/operation.entity';
 import { PersonneEntity } from '../personne/personne.entity';
 import { TarifInscriptionEntity } from '../tarif_inscription/tarif_inscription.entity';
+import { resolveWebhookSubscription } from './souscription-webhook-resolver.service';
 import { SouscriptionEntity } from './souscription.entity';
 import { SouscriptionPersonneEntity } from './souscription-personne.entity';
 
@@ -198,9 +199,7 @@ export class SouscriptionFinanceService {
     const checkoutId = this.helloAsso.extractCheckoutIntentId(payload);
     if (!checkoutId) return;
 
-    const subscription = await this.dataSource
-      .getRepository(SouscriptionEntity)
-      .findOne({ where: { helloasso_checkout_intent_id: checkoutId } });
+    const subscription = await resolveWebhookSubscription(this.dataSource.getRepository(SouscriptionEntity),this.helloAsso,payload);
 
     if (!subscription) return;
     await this.ensureForFinalized(subscription.id, subscription.project_id);

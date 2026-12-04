@@ -10,7 +10,7 @@ import { DataSource, EntityManager, In, Repository } from 'typeorm';
 import { Contact } from '../contact/contact.entity';
 import { GroupesEntity } from '../groupes/groupes.entity';
 import { HelloAssoService } from '../helloasso/helloasso.service';
-import { helloAssoEnabledForProject } from '../helloasso/project-payment-mode';
+import { ProjectPaymentService } from '../helloasso/project-payment-mode';
 import { InscriptionSaisonEntity } from '../inscription_saison/inscription_saison.entity';
 import { LienGroupeEntity } from '../lien_groupe/lien_groupe.entity';
 import { PersonneEntity } from '../personne/personne.entity';
@@ -25,6 +25,7 @@ import {
   SouscriptionPersonneChoixDto,
   ValidateCodePromoDto,
 } from './souscription.dto';
+import { resolveWebhookSubscription } from './souscription-webhook-resolver.service';
 import { SouscriptionEntity } from './souscription.entity';
 import { SouscriptionEvenementEntity } from './souscription-evenement.entity';
 import { SouscriptionPersonneEntity } from './souscription-personne.entity';
@@ -81,6 +82,7 @@ export class SouscriptionService {
     private readonly lienGroupeRepo: Repository<LienGroupeEntity>,
     private readonly dataSource: DataSource,
     private readonly helloAsso: HelloAssoService,
+    private readonly payments:ProjectPaymentService,
   ) {}
 
   private async assertRegistrationsOpen(saisonId: number, projectId: number): Promise<SaisonEntity> {
@@ -227,7 +229,7 @@ export class SouscriptionService {
     });
     const [projectContact] = await this.dataSource.query('SELECT login FROM project WHERE id=$1', [projectId]);
     return {
-      mode_paiement: helloAssoEnabledForProject(projectId) ? 'HELLOASSO' as const : 'MANUEL' as const,
+      mode_paiement: await this.payments.mode(projectId),
       contact_paiement: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(projectContact?.login ?? '') ? String(projectContact.login) : null,
       dossier_paiement_manuel: pendingManual?.id ?? null,
       saison: {
@@ -524,7 +526,7 @@ export class SouscriptionService {
     if (!subscription.payeur_prenom || !subscription.payeur_nom || !subscription.payeur_email) {
       throw new BadRequestException('Informations du payeur incomplètes');
     }
-    if (!helloAssoEnabledForProject(projectId)) {
+    if (await this.payments.mode(projectId)==='MANUEL') {
       // Réutilise les états et le suivi d'inscription existants. Aucun paiement
       // n'est déclaré reçu et aucun flux financier n'est généré à ce stade.
       await this.dataSource.transaction(async manager => {
@@ -545,12 +547,17 @@ export class SouscriptionService {
       });
       return { souscription: await this.toView(id, compteId, projectId), redirectUrl: null };
     }
-    const checkout = await this.helloAsso.createCheckout({
-      totalAmount: subscription.montant_total_centimes,
+    const checkout = await this.dataSource.transaction(async manager=>{
+      await manager.query('SELECT id FROM project WHERE id=$1 FOR UPDATE',[projectId]);
+      const repo=manager.getRepository(SouscriptionEntity);
+      const current=await repo.findOne({where:{id,project_id:projectId,compte_id:compteId},lock:{mode:'pessimistic_write'}});
+      if(!current || current.statut!=='BROUILLON') throw new BadRequestException('État de souscription invalide');
+      const checkout = await this.helloAsso.createCheckout(projectId,{
+      totalAmount: current.montant_total_centimes,
       initialAmount: Math.ceil(
-        subscription.montant_total_centimes / Math.max(1, subscription.nb_echeances),
+        current.montant_total_centimes / Math.max(1, current.nb_echeances),
       ),
-      installments: subscription.nb_echeances,
+      installments: current.nb_echeances,
       itemName: `Adhésion saison ${subscription.saison_id} - dossier ${subscription.id}`,
       payer: {
         firstName: subscription.payeur_prenom,
@@ -560,14 +567,16 @@ export class SouscriptionService {
       returnPath: `/souscription/retour?sid=${subscription.id}`,
       backPath: `/souscription?sid=${subscription.id}`,
       errorPath: `/souscription/retour?sid=${subscription.id}&erreur=1`,
+    },manager);
+    current.statut='EN_ATTENTE_PAIEMENT';
+    current.helloasso_checkout_intent_id=checkout.id;
+    current.helloasso_redirect_url=checkout.redirectUrl;
+    current.helloasso_payment_state='PENDING';
+    current.updated_at=new Date();
+    await repo.save(current);
+    await this.addEvent(manager,current.id,'CHECKOUT_CREE');
+    return checkout;
     });
-    subscription.statut = 'EN_ATTENTE_PAIEMENT';
-    subscription.helloasso_checkout_intent_id = checkout.id;
-    subscription.helloasso_redirect_url = checkout.redirectUrl;
-    subscription.helloasso_payment_state = 'PENDING';
-    subscription.updated_at = new Date();
-    await this.souscriptionRepo.save(subscription);
-    await this.addEvent(this.dataSource.manager, subscription.id, 'CHECKOUT_CREE');
     return {
       souscription: await this.toView(subscription.id, compteId, projectId),
       redirectUrl: checkout.redirectUrl,
@@ -589,13 +598,13 @@ export class SouscriptionService {
     if (subscription.helloasso_payment_state === 'MANUAL_CANCELLED') {
       return { souscription: await this.toView(id, compteId, projectId), paiement_confirme: false, message: 'Dossier annulé par le club.' };
     }
-    if (!helloAssoEnabledForProject(projectId)) throw new BadRequestException('Le paiement HelloAsso de ce projet doit être reconfiguré.');
     if (!subscription.helloasso_checkout_intent_id) {
       throw new BadRequestException('Aucun paiement HelloAsso associé');
     }
     const checkout = await this.helloAsso.getCheckoutIntent(
-      subscription.helloasso_checkout_intent_id,
+      projectId,subscription.helloasso_checkout_intent_id,
     );
+    this.assertCheckoutMatches(subscription,checkout);
     const state = this.helloAsso.extractPaymentState(checkout);
     subscription.helloasso_payment_state = state;
     subscription.updated_at = new Date();
@@ -649,17 +658,23 @@ export class SouscriptionService {
   async handleHelloAssoWebhook(payload: unknown) {
     const checkoutId = this.helloAsso.extractCheckoutIntentId(payload);
     if (!checkoutId) return { ok: true, ignored: true };
-    const subscription = await this.souscriptionRepo.findOne({
-      where: { helloasso_checkout_intent_id: checkoutId },
-    });
-    if (!subscription || !helloAssoEnabledForProject(subscription.project_id)) return { ok: true, ignored: true };
-    const checkout = await this.helloAsso.getCheckoutIntent(checkoutId);
+    const subscription = await resolveWebhookSubscription(this.souscriptionRepo,this.helloAsso,payload);
+    if (!subscription) return { ok: true, ignored: true };
+    const checkout = await this.helloAsso.getCheckoutIntent(subscription.project_id,checkoutId);
     const state = this.helloAsso.extractPaymentState(checkout);
     subscription.helloasso_payment_state = state;
     subscription.updated_at = new Date();
     await this.souscriptionRepo.save(subscription);
     if (this.helloAsso.isPaid(checkout)) await this.finalize(subscription.id, state);
     return { ok: true };
+  }
+
+  private assertCheckoutMatches(subscription:SouscriptionEntity,payload:unknown):void {
+    const metadata=(payload as any)?.metadata;
+    let data=metadata;
+    if(typeof metadata==='string'){try{data=JSON.parse(metadata);}catch{throw new BadRequestException('HELLOASSO_METADATA_INVALID');}}
+    if(data?.souscription_id!=null && Number(data.souscription_id)!==subscription.id)throw new BadRequestException('HELLOASSO_SUBSCRIPTION_MISMATCH');
+    if(data?.project_id!=null && Number(data.project_id)!==subscription.project_id)throw new BadRequestException('HELLOASSO_PROJECT_MISMATCH');
   }
 
   private async finalize(subscriptionId: number, paymentState: string) {

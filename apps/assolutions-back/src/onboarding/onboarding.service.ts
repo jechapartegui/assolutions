@@ -19,7 +19,7 @@ import { MessageService } from '../message/message.service';
 import { ProjectEntity } from '../project/project.entity';
 import { BootstrapClubDto } from './onboarding.dto';
 import { defaultMailProject } from '../mail_project/default-mail-project';
-import { helloAssoEnabledForProject } from '../helloasso/project-payment-mode';
+import { ProjectPaymentService } from '../helloasso/project-payment-mode';
 
 const ACTIVATION_TOKEN_MAX_AGE_MS = 48 * 60 * 60 * 1000;
 
@@ -31,6 +31,7 @@ export class OnboardingService {
     private readonly dataSource: DataSource,
     private readonly config: ConfigService,
     private readonly messageService: MessageService,
+    private readonly payments:ProjectPaymentService,
   ) {
     this.tokenPepper = this.requireSecret('TOKEN_PEPPER');
   }
@@ -259,7 +260,7 @@ export class OnboardingService {
       counts,
       steps,
       inscriptions_ouvertes: openRows[0]?.opened === true,
-      paiement: helloAssoEnabledForProject(projectId) ? 'HELLOASSO' : 'MANUEL',
+      paiement: await this.payments.mode(projectId),
       required_done: requiredDone,
       required_total: requiredKeys.length,
       complete: requiredDone === requiredKeys.length,
