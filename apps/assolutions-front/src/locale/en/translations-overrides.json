@@ -352,5 +352,7 @@
   "cra.billing.doneDate": "Report billed on {$INTERPOLATION}.",
   "cra.billing.done": "Report billed.",
   "cra.billing.document": "The associated invoice has been recorded.",
-  "cra.billing.noDocument": "The report has been sent to financial management without an invoice upload."
+  "cra.billing.noDocument": "The report has been sent to financial management without an invoice upload.",
+  "project.payment.clientId": "Client ID",
+  "project.payment.clientSecret": "Client Secret"
 }
