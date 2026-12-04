@@ -21,17 +21,18 @@ export class CraApiService {
   adminList(){return this.api.GET<CraAdminRow[]>('/cra/admin/list');}
   adminGet(id:number){return this.api.GET<CraView>(`/cra/admin/${id}`);}
   adminSessions(id:number){return this.api.GET<CraSession[]>(`/cra/admin/${id}/sessions`);}
+  adminSaveDraft(id:number,dto:CraReturn){return this.api.POST<CraView>(`/cra/admin/${id}/draft`,dto);}
   adminValidate(id:number,dto:CraReturn){return this.api.POST<CraView>(`/cra/admin/${id}/validate`,dto);}
   adminReturn(id:number,dto:CraReturn){return this.api.POST<CraView>(`/cra/admin/${id}/return`,dto);}
   context(){return this.api.GET<CraContext>('/cra/me/context');}
   openMine(annee:number,mois:number){return this.api.POST<CraView>('/cra/me/open',{annee,mois});}
   get(id:number){return this.api.GET<CraView>(`/cra/${id}`);}
-  addLine(id:number,line:{date:string;type:string;libelle:string;quantite:number;taux:number}){return this.api.POST<CraView>(`/cra/${id}/lines`,line);}
-  updateLine(id:number,lineId:number,quantite:number,taux:number){return this.api.POST<CraView>(`/cra/${id}/lines/${lineId}`,{quantite,taux});}
+  addLine(id:number,line:{date:string;type:string;libelle:string;quantite:number;taux:number;version?:string}){return this.api.POST<CraView>(`/cra/${id}/lines`,line);}
+  updateLine(id:number,lineId:number,quantite:number,taux:number,version?:string){return this.api.POST<CraView>(`/cra/${id}/lines/${lineId}`,{quantite,taux,version});}
   sessions(id:number){return this.api.GET<any[]>(`/cra/${id}/sessions`);}
-  addSession(id:number,seance_id:number,quantite:number,taux:number){return this.api.POST<CraView>(`/cra/${id}/sessions`,{seance_id,quantite,taux});}
-  removeLine(id:number,lineId:number){return this.api.POST<CraView>(`/cra/${id}/lines/${lineId}/delete`,{});}
+  addSession(id:number,seance_id:number,quantite:number,taux:number,version?:string){return this.api.POST<CraView>(`/cra/${id}/sessions`,{seance_id,quantite,taux,version});}
+  removeLine(id:number,lineId:number,version?:string){return this.api.POST<CraView>(`/cra/${id}/lines/${lineId}/delete`,{version});}
   noInvoice(id:number){return this.api.POST<any>('/cra/'+id+'/no-invoice',{});}
   invoice(id:number,dto:{document_id:number;numero?:string|null;date_facture:string}){return this.api.POST<any>(`/cra/${id}/invoice`,dto);}
-  validate(id:number){return this.api.POST<CraView>(`/cra/${id}/validate`,{});}
+  validate(id:number,version?:string){return this.api.POST<CraView>(`/cra/${id}/validate`,{version});}
 }

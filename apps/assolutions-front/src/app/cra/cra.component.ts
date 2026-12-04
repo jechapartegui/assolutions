@@ -45,14 +45,14 @@ export class CraComponent {
     if(this.line.quantite<=0||this.line.taux<0)return;
     this.saving=true;
     try{
-      this.cra=await this.api.addLine(this.cra.id,{...this.line});
+      this.cra=await this.api.addLine(this.cra.id,{...this.line,version:this.cra.updated_at});
       this.syncStatus();this.resetLine();
     }finally{this.saving=false;}
   }
 
   async saveLine(line:any){
     if(!this.cra||this.saving)return;this.saving=true;
-    try{this.cra=await this.api.updateLine(this.cra.id,line.id,Number(line.quantite),Number(line.taux));this.syncStatus();}
+    try{this.cra=await this.api.updateLine(this.cra.id,line.id,Number(line.quantite),Number(line.taux),this.cra.updated_at);this.syncStatus();}
     finally{this.saving=false;}
   }
 
@@ -61,7 +61,7 @@ export class CraComponent {
   async addSession(){
     if(!this.cra||!this.selectedSessionId||this.saving)return;this.saving=true;
     try{
-      this.cra=await this.api.addSession(this.cra.id,this.selectedSessionId,Number(this.sessionQty),Number(this.sessionRate));
+      this.cra=await this.api.addSession(this.cra.id,this.selectedSessionId,Number(this.sessionQty),Number(this.sessionRate),this.cra.updated_at);
       this.sessions=await this.api.sessions(this.cra.id);this.selectedSessionId=null;this.syncStatus();
     }finally{this.saving=false;}
   }
@@ -69,7 +69,7 @@ export class CraComponent {
   async remove(id:number){
     if(!this.cra||this.saving)return;
     this.saving=true;
-    try{this.cra=await this.api.removeLine(this.cra.id,id);this.sessions=await this.api.sessions(this.cra.id);this.syncStatus();}
+    try{this.cra=await this.api.removeLine(this.cra.id,id,this.cra.updated_at);this.sessions=await this.api.sessions(this.cra.id);this.syncStatus();}
     finally{this.saving=false;}
   }
 
@@ -98,7 +98,7 @@ export class CraComponent {
     if(!this.cra||this.saving||!confirm('Valider définitivement ce CRA ? Après validation, les lignes ne seront plus modifiables.'))return;
     this.saving=true;
     try{
-      this.cra=await this.api.validate(this.cra.id);this.syncStatus();
+      this.cra=await this.api.validate(this.cra.id,this.cra.updated_at);this.syncStatus();
       ErrorService.instance.emitChange(ErrorService.instance.OKMessage('CRA validé'));
     }finally{this.saving=false;}
   }

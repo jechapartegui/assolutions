@@ -186,27 +186,40 @@ export class CraService {
     return { ...cra, lignes, facture };
   }
 
-  async addLine(id: number, dto: AddCraLigneDto, projectId: number, userId: number) {
-    const cra = await this.craRepo.findOne({ where: { id } });
-    if (!cra || cra.project_id !== projectId) throw new NotFoundException('CRA_NOT_FOUND');
-    await this.assertCraOwner(cra, projectId, userId);
-    if (cra.statut !== 'BROUILLON') throw new BadRequestException('CRA_LOCKED');
-    await this.insertManualLine(cra, dto, this.ligneRepo);
-    await this.recalculate(id);
-    return this.get(id, projectId, userId);
+  // Le professeur et le club verrouillent la même ligne CRA. Une page ouverte
+  // avant une modification doit être rechargée avant d'écraser les corrections.
+  private async editProfessorDraft(id:number,projectId:number,userId:number,version:string|undefined,edit:(cra:CraEntity,manager:EntityManager)=>Promise<void>,submit=false) {
+    return this.dataSource.transaction(async manager=>{
+      const cra=await this.lockedCra(manager,id,projectId,'BROUILLON');
+      await this.assertCraOwner(cra,projectId,userId);
+      if(version && new Date(version).getTime()!==new Date(cra.updated_at).getTime())throw new BadRequestException('CRA_CHANGED_RELOAD');
+      await edit(cra,manager);
+      const lines=await manager.getRepository(CraLigneEntity).find({where:{cra_id:id}});
+      const cents=lines.reduce((sum,line)=>sum+Math.round(Number(line.montant)*100),0);
+      if(!Number.isSafeInteger(cents)||Math.abs(cents)>999999999999)throw new BadRequestException('INVALID_CRA_TOTAL');
+      cra.montant_total=(cents/100).toFixed(2);
+      if(submit){cra.statut='SOUMIS';cra.date_validation=new Date();}
+      cra.updated_at=new Date(Math.max(Date.now(),new Date(cra.updated_at).getTime()+1));
+      return manager.save(CraEntity,cra);
+    });
   }
 
-  async updateLine(id: number, lineId: number, dto: UpdateCraLigneDto, projectId: number, userId: number) {
-    const cra = await this.craRepo.findOne({ where: { id } });
-    if (!cra || cra.project_id !== projectId) throw new NotFoundException('CRA_NOT_FOUND');
-    await this.assertCraOwner(cra, projectId, userId);
-    if (cra.statut !== 'BROUILLON') throw new BadRequestException('CRA_LOCKED');
-    const line = await this.ligneRepo.findOne({ where: { id: lineId, cra_id: id } });
-    if (!line) throw new NotFoundException('CRA_LINE_NOT_FOUND');
-    this.applyLineAmount(line, dto);
-    await this.ligneRepo.save(line);
-    await this.recalculate(id);
-    return this.get(id, projectId, userId);
+  async addLine(id:number,dto:AddCraLigneDto,projectId:number,userId:number) {
+    await this.editProfessorDraft(id,projectId,userId,dto.version,async(cra,manager)=>{
+      await this.insertManualLine(cra,dto,manager.getRepository(CraLigneEntity));
+    });
+    return this.get(id,projectId,userId);
+  }
+
+  async updateLine(id:number,lineId:number,dto:UpdateCraLigneDto,projectId:number,userId:number) {
+    await this.editProfessorDraft(id,projectId,userId,dto.version,async(cra,manager)=>{
+      const repo=manager.getRepository(CraLigneEntity);
+      const line=await repo.findOne({where:{id:lineId,cra_id:cra.id}});
+      if(!line)throw new NotFoundException('CRA_LINE_NOT_FOUND');
+      this.applyLineAmount(line,dto);
+      await repo.save(line);
+    });
+    return this.get(id,projectId,userId);
   }
 
   async availableSessions(id: number, projectId: number, userId: number) {
@@ -219,7 +232,7 @@ export class CraService {
   async adminAvailableSessions(id: number, projectId: number) {
     const cra = await this.craRepo.findOne({ where: { id, project_id: projectId } });
     if (!cra) throw new NotFoundException('CRA_NOT_FOUND');
-    if (cra.statut !== 'SOUMIS') throw new BadRequestException('CRA_MUST_BE_SUBMITTED');
+    if (!['SOUMIS','BROUILLON'].includes(cra.statut)) throw new BadRequestException('CRA_LOCKED');
     return this.sessionsForCra(cra);
   }
 
@@ -241,38 +254,25 @@ export class CraService {
     }));
   }
 
-  async addSession(id: number, dto: AddCraSeanceDto, projectId: number, userId: number) {
-    const cra = await this.craRepo.findOne({ where: { id } });
-    if (!cra || cra.project_id !== projectId) throw new NotFoundException('CRA_NOT_FOUND');
-    await this.assertCraOwner(cra, projectId, userId);
-    if (cra.statut !== 'BROUILLON') throw new BadRequestException('CRA_LOCKED');
-    await this.insertSessionLine(cra, dto, this.dataSource.manager);
-    await this.recalculate(id);
+  async addSession(id:number,dto:AddCraSeanceDto,projectId:number,userId:number) {
+    await this.editProfessorDraft(id,projectId,userId,dto.version,async(cra,manager)=>{
+      await this.insertSessionLine(cra,dto,manager);
+    });
     return this.get(id,projectId,userId);
   }
 
-  async removeLine(id: number, lineId: number, projectId: number, userId: number) {
-    const cra = await this.craRepo.findOne({ where: { id } });
-    if (!cra || cra.project_id !== projectId) throw new NotFoundException('CRA_NOT_FOUND');
-    await this.assertCraOwner(cra, projectId, userId);
-    if (cra.statut !== 'BROUILLON') throw new BadRequestException('CRA_LOCKED');
-    const line = await this.ligneRepo.findOne({ where: { id: lineId, cra_id: id } });
-    if (!line) throw new NotFoundException('CRA_LINE_NOT_FOUND');
-    await this.ligneRepo.remove(line);
-    await this.recalculate(id);
-    return this.get(id, projectId, userId);
+  async removeLine(id:number,lineId:number,projectId:number,userId:number,version?:string) {
+    await this.editProfessorDraft(id,projectId,userId,version,async(cra,manager)=>{
+      const repo=manager.getRepository(CraLigneEntity);
+      const line=await repo.findOne({where:{id:lineId,cra_id:cra.id}});
+      if(!line)throw new NotFoundException('CRA_LINE_NOT_FOUND');
+      await repo.remove(line);
+    });
+    return this.get(id,projectId,userId);
   }
 
-  async validate(id: number, projectId: number, userId: number) {
-    const cra = await this.craRepo.findOne({ where: { id } });
-    if (!cra || cra.project_id !== projectId) throw new NotFoundException('CRA_NOT_FOUND');
-    await this.assertCraOwner(cra, projectId, userId);
-    if (cra.statut !== 'BROUILLON') throw new BadRequestException('CRA_ALREADY_VALIDATED');
-    await this.recalculate(id);
-    cra.statut = 'SOUMIS';
-    cra.date_validation = new Date();
-    cra.updated_at = new Date();
-    await this.craRepo.save(cra);
+  async validate(id:number,projectId:number,userId:number,version?:string) {
+    const cra=await this.editProfessorDraft(id,projectId,userId,version,async()=>{},true);
     const project = await this.projectRepo.findOne({ where: { id: projectId } });
     const contrat = await this.contratRepo.findOne({ where: { id: cra.contrat_prof_id } });
     const personne = contrat ? await this.personneRepo.findOne({ where: { id: contrat.professeur_id } }) : null;
@@ -309,10 +309,10 @@ export class CraService {
     return {...cra,lignes,taux_horaire:Number(professeur?.hourly_rate ?? 0)};
   }
 
-  private async submittedCra(manager: EntityManager, id: number, projectId: number): Promise<CraEntity> {
+  private async lockedCra(manager: EntityManager, id: number, projectId: number, expectedStatus: 'BROUILLON'|'SOUMIS'): Promise<CraEntity> {
     const cra = await manager.findOne(CraEntity, { where: { id, project_id: projectId }, lock: { mode: 'pessimistic_write' } });
     if (!cra) throw new NotFoundException('CRA_NOT_FOUND');
-    if (cra.statut !== 'SOUMIS') throw new BadRequestException('CRA_MUST_BE_SUBMITTED');
+    if (cra.statut !== expectedStatus) throw new BadRequestException('CRA_CHANGED_RELOAD');
     return cra;
   }
 
@@ -377,23 +377,27 @@ export class CraService {
   }
 
   async clubValidate(id: number, projectId: number, dto: ReturnCraDto) {
-    return this.reviewSubmittedCra(id, projectId, dto, 'VALIDE_CLUB');
+    return this.reviewCra(id, projectId, dto, 'VALIDE_CLUB','SOUMIS');
   }
 
   async clubReturn(id: number, projectId: number, dto: ReturnCraDto) {
-    return this.reviewSubmittedCra(id, projectId, dto, 'BROUILLON');
+    return this.reviewCra(id, projectId, dto, 'BROUILLON','SOUMIS');
   }
 
-  /** Les deux décisions utilisent exactement les mêmes contrôles et la même transaction. */
-  private async reviewSubmittedCra(id: number, projectId: number, dto: ReturnCraDto, target: 'VALIDE_CLUB' | 'BROUILLON') {
+  async clubSaveDraft(id:number,projectId:number,dto:ReturnCraDto) {
+    return this.reviewCra(id,projectId,dto,'BROUILLON','BROUILLON');
+  }
+
+  /** Le brouillon et les décisions du club partagent les mêmes règles et la transaction. */
+  private async reviewCra(id: number, projectId: number, dto: ReturnCraDto, target: 'VALIDE_CLUB' | 'BROUILLON', expectedStatus:'BROUILLON'|'SOUMIS') {
     const modifications = dto.modifications ?? [];
     const suppressions = dto.suppressions ?? [];
     const ajouts = dto.ajouts ?? [];
     const seances = dto.seances ?? [];
     const changed = modifications.length + suppressions.length + ajouts.length + seances.length > 0;
     const cra = await this.dataSource.transaction(async manager => {
-      const current = await this.submittedCra(manager, id, projectId);
-      if ((changed && !dto.version) || (dto.version && new Date(dto.version).getTime() !== new Date(current.updated_at).getTime())) {
+      const current = await this.lockedCra(manager, id, projectId,expectedStatus);
+      if (((changed || expectedStatus==='BROUILLON') && !dto.version) || (dto.version && new Date(dto.version).getTime() !== new Date(current.updated_at).getTime())) {
         throw new BadRequestException('CRA_CHANGED_RELOAD');
       }
       const repo = manager.getRepository(CraLigneEntity);
@@ -428,14 +432,15 @@ export class CraService {
       if (!Number.isSafeInteger(total) || Math.abs(total)>999999999999) throw new BadRequestException('INVALID_CRA_TOTAL');
       current.montant_total = (total/100).toFixed(2);
       current.statut = target;
-      const defaultComment = changed ? (target === 'BROUILLON'
+      const defaultComment = changed && expectedStatus==='SOUMIS' ? (target === 'BROUILLON'
         ? 'Le club a corrigé les lignes du CRA. Vérifiez-les avant de le soumettre à nouveau.'
         : 'Le club a corrigé les lignes du CRA avant validation. Consultez le détail avant de préparer votre facture.') : null;
       current.commentaire_club = [dto.commentaire?.trim(),defaultComment].filter(Boolean).join('\n\n').slice(0,4000) || null;
       if (target === 'BROUILLON') current.date_validation = null;
-      current.updated_at = new Date();
+      current.updated_at = new Date(Math.max(Date.now(),new Date(current.updated_at).getTime()+1));
       return manager.save(CraEntity, current);
     });
+    if(expectedStatus==='BROUILLON')return this.getAdmin(id,projectId);
     const validated = target === 'VALIDE_CLUB';
     const period = String(cra.mois).padStart(2,'0') + '/' + cra.annee;
     const total = Number(cra.montant_total).toLocaleString('fr-FR',{style:'currency',currency:'EUR'});

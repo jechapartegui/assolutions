@@ -7,7 +7,11 @@ export class OpenCraDto {
   @IsInt() @Min(1) @Max(12) mois: number;
 }
 
-export class AddCraLigneDto {
+export class CraVersionDto {
+  @IsOptional() @IsDateString() version?:string;
+}
+
+export class AddCraLigneDto extends CraVersionDto {
   @IsDateString() date: string;
   @IsString() type: string;
   @IsString() libelle: string;
@@ -25,12 +29,12 @@ export class FinalizeFactureDto {
   @IsInt() document_id: number;
 }
 
-export class UpdateCraLigneDto {
+export class UpdateCraLigneDto extends CraVersionDto {
   @IsNumber() quantite: number;
   @IsNumber() taux: number;
 }
 
-export class AddCraSeanceDto {
+export class AddCraSeanceDto extends CraVersionDto {
   @IsInt() seance_id: number;
   @IsNumber() quantite: number;
   @IsNumber() taux: number;

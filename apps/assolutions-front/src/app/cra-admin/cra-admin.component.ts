@@ -13,6 +13,7 @@ export class CraAdminComponent implements OnInit {
   editing=false;
   reviewComment='';
   error='';
+  success='';
   notificationWarning=false;
   sessionError='';
   draft:DraftLine[]=[];
@@ -36,11 +37,11 @@ export class CraAdminComponent implements OnInit {
   async open(row:CraAdminRow){
     if(this.saving||this.opening||this.loadingSessions)return;
     if((this.hasChanges || this.reviewComment !== (this.selected?.commentaire_club || '')) && !confirm('Abandonner les corrections non enregistrées ?'))return;
-    this.opening=true;this.error='';this.notificationWarning=false;
+    this.opening=true;this.error='';this.success='';this.notificationWarning=false;
     try{this.setSelected(await this.api.adminGet(row.id));}
     catch(error:any){this.error=error?.message||'Impossible de charger le CRA.';}
     finally{this.opening=false;}
-    if(this.selected?.id===row.id && this.selected.statut==='SOUMIS') await this.startEdit();
+    if(this.selected?.id===row.id && this.canEdit) await this.startEdit();
   }
 
   private setSelected(cra:CraView){
@@ -48,8 +49,10 @@ export class CraAdminComponent implements OnInit {
     this.editing=false;this.draft=[];this.sessions=[];this.selectedSessionId=null;this.sessionError='';
   }
 
+  get canEdit(){return !!this.selected && ['BROUILLON','SOUMIS'].includes(this.selected.statut);}
+
   async startEdit(){
-    if(this.selected?.statut!=='SOUMIS'||this.saving||this.opening||this.editing)return;
+    if(!this.selected||!this.canEdit||this.saving||this.opening||this.editing)return;
     this.draft=this.selected.lignes.map(l=>({...l,quantite:Number(l.quantite),taux:Number(l.taux)}));
     this.editing=true;this.error='';this.sessionError='';this.nextDraftId=-1;
     this.manual={date:this.periodMax,type:'PRESTATION',libelle:'',quantite:1,taux:0};
@@ -62,7 +65,7 @@ export class CraAdminComponent implements OnInit {
 
   cancelEdit(){
     if(this.saving||this.loadingSessions)return;
-    this.editing=false;this.draft=[];this.sessions=[];this.selectedSessionId=null;this.error='';
+    this.editing=false;this.draft=[];this.sessions=[];this.selectedSessionId=null;this.error='';this.reviewComment=this.selected?.commentaire_club||'';
   }
 
   get periodMin(){return this.selected?`${this.selected.annee}-${String(this.selected.mois).padStart(2,'0')}-01`:'';}
@@ -140,6 +143,19 @@ export class CraAdminComponent implements OnInit {
     const ajouts=this.editing?this.draft.filter(l=>l.id<0&&!l.sessionId).map(l=>({date:l.date,type:l.type,libelle:l.libelle.trim(),quantite:Number(l.quantite),taux:Number(l.taux)})):[];
     const seances=this.editing?this.draft.filter(l=>l.id<0&&!!l.sessionId).map(l=>({seance_id:l.sessionId!,quantite:Number(l.quantite),taux:Number(l.taux)})):[];
     return {commentaire:this.reviewComment,version:cra.updated_at,modifications,suppressions,ajouts,seances};
+  }
+
+  async saveDraft(){
+    if(this.selected?.statut!=='BROUILLON'||!this.editing||this.saving||this.opening||this.loadingSessions||!this.validDraft)return;
+    const cra=this.selected;
+    this.saving=true;this.error='';this.success='';
+    try{
+      this.setSelected(await this.api.adminSaveDraft(cra.id,this.reviewPayload(cra)));
+      await this.reload();
+      this.success=$localize`:@@cra.draft.saved:Brouillon enregistré. Le professeur peut le compléter et le soumettre.`;
+    }catch(error:any){this.error=error?.message||'Impossible d’enregistrer le brouillon. Si le CRA a été modifié, rechargez-le.';}
+    finally{this.saving=false;}
+    if(this.success && this.selected?.statut==='BROUILLON')await this.startEdit();
   }
 
   async validate(){await this.review(true);}

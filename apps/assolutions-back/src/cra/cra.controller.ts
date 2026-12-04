@@ -2,7 +2,7 @@ import { Body, Controller, Get, Param, ParseIntPipe, Post, Req, UseGuards } from
 import { ProjectId } from '../common/decorators/project-id.decorator';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { ProjectAdminGuard } from '../common/guards/project-admin.guard';
-import { AddCraLigneDto, AddCraSeanceDto, FinalizeFactureDto, ReturnCraDto, UpdateCraLigneDto } from './cra.dto';
+import { AddCraLigneDto, AddCraSeanceDto, FinalizeFactureDto, CraVersionDto, ReturnCraDto, UpdateCraLigneDto } from './cra.dto';
 import { CraService } from './cra.service';
 
 @Controller('cra')
@@ -31,6 +31,10 @@ export class CraController {
   @UseGuards(ProjectAdminGuard)
   @Get('admin/:id/sessions')
   adminSessions(@Param('id', ParseIntPipe) id: number, @ProjectId() projectId: number) { return this.service.adminAvailableSessions(id, projectId); }
+
+  @UseGuards(ProjectAdminGuard)
+  @Post('admin/:id/draft')
+  adminSaveDraft(@Param('id', ParseIntPipe) id:number,@ProjectId() projectId:number,@Body() dto:ReturnCraDto) { return this.service.clubSaveDraft(id,projectId,dto); }
 
   @UseGuards(ProjectAdminGuard)
   @Post('admin/:id/validate')
@@ -66,13 +70,13 @@ export class CraController {
   }
 
   @Post(':id/lines/:lineId/delete')
-  removeLine(@Req() req: any, @Param('id', ParseIntPipe) id: number, @Param('lineId', ParseIntPipe) lineId: number, @ProjectId() projectId: number) {
-    return this.service.removeLine(id, lineId, projectId, Number(req.user.id));
+  removeLine(@Req() req: any, @Param('id', ParseIntPipe) id: number, @Param('lineId', ParseIntPipe) lineId: number, @ProjectId() projectId: number,@Body() dto:CraVersionDto) {
+    return this.service.removeLine(id, lineId, projectId, Number(req.user.id),dto?.version);
   }
 
   @Post(':id/validate')
-  validate(@Req() req: any, @Param('id', ParseIntPipe) id: number, @ProjectId() projectId: number) {
-    return this.service.validate(id, projectId, Number(req.user.id));
+  validate(@Req() req: any, @Param('id', ParseIntPipe) id: number, @ProjectId() projectId: number,@Body() dto:CraVersionDto) {
+    return this.service.validate(id, projectId, Number(req.user.id),dto?.version);
   }
 
   @Post(':id/no-invoice')
