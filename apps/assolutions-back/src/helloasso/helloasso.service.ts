@@ -158,6 +158,14 @@ export class HelloAssoService {
   }
 
   extractSubscriptionId(payload: unknown): number | null {
+    // HelloAsso peut restituer metadata comme chaîne JSON ou objet.
+    const raw=payload as any;
+    for(const candidate of [raw?.metadata,raw?.data?.metadata,raw?.data?.order?.metadata,raw?.order?.metadata]){
+      let meta=candidate;
+      if(typeof candidate==='string'){try{meta=JSON.parse(candidate);}catch{continue;}}
+      const sid=Number(meta?.souscription_id ?? meta?.subscription_id);
+      if(Number.isSafeInteger(sid)&&sid>0)return sid;
+    }
     const found = this.findNumericValue(
       payload,
       new Set([

@@ -552,6 +552,7 @@ export class SouscriptionService {
       const repo=manager.getRepository(SouscriptionEntity);
       const current=await repo.findOne({where:{id,project_id:projectId,compte_id:compteId},lock:{mode:'pessimistic_write'}});
       if(!current || current.statut!=='BROUILLON') throw new BadRequestException('État de souscription invalide');
+      if(!current.payeur_prenom || !current.payeur_nom || !current.payeur_email || current.montant_total_centimes<=0)throw new BadRequestException('Dossier modifié, veuillez le recharger.');
       const checkout = await this.helloAsso.createCheckout(projectId,{
       totalAmount: current.montant_total_centimes,
       initialAmount: Math.ceil(
@@ -560,9 +561,9 @@ export class SouscriptionService {
       installments: current.nb_echeances,
       itemName: `Adhésion saison ${subscription.saison_id} - dossier ${subscription.id}`,
       payer: {
-        firstName: subscription.payeur_prenom,
-        lastName: subscription.payeur_nom,
-        email: subscription.payeur_email,
+        firstName: current.payeur_prenom,
+        lastName: current.payeur_nom,
+        email: current.payeur_email,
       },
       returnPath: `/souscription/retour?sid=${subscription.id}`,
       backPath: `/souscription?sid=${subscription.id}`,
@@ -660,6 +661,8 @@ export class SouscriptionService {
     if (!checkoutId) return { ok: true, ignored: true };
     const subscription = await resolveWebhookSubscription(this.souscriptionRepo,this.helloAsso,payload);
     if (!subscription) return { ok: true, ignored: true };
+    // Les webhooks tardifs d'un dossier finalisé ne nécessitent plus de relire l'ancien compte HelloAsso.
+    if(subscription.statut==='FINALISEE')return {ok:true};
     const checkout = await this.helloAsso.getCheckoutIntent(subscription.project_id,checkoutId);
     const state = this.helloAsso.extractPaymentState(checkout);
     subscription.helloasso_payment_state = state;

@@ -332,5 +332,10 @@
   "project.payment.check": "Saving checks credentials and organization access. A test payment is still required to check Checkout permissions and notifications.",
   "project.payment.docs": "HelloAsso API documentation",
   "project.payment.save": "Check and save payment settings",
-  "project.payment.saved": "Payment settings saved."
+  "project.payment.saved": "Payment settings saved.",
+  "4065619134917884580": "Choose the date of birth",
+  "3676945002184754803": "Unable to save.",
+  "3449863032918867931": "Duration in minutes",
+  "4651524591906018734": "End: {$INTERPOLATION}",
+  "1982007530197750422": "Synchronize the linked Google Calendar without notifying guests?"
 }
