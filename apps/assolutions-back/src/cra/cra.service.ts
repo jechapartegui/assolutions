@@ -138,6 +138,10 @@ export class CraService {
     return `${y}-${m}-${d}`;
   }
 
+  private invoicePeriodDate(cra: Pick<CraEntity, 'annee' | 'mois'>): string {
+    return this.localIsoDate(new Date(cra.annee, cra.mois, 1));
+  }
+
   async open(dto: OpenCraDto, projectId: number) {
     const { contrat, saison } = await this.contratForProject(dto.contrat_prof_id, projectId);
     let cra = await this.craRepo.findOne({ where: { contrat_prof_id: contrat.id, annee: dto.annee, mois: dto.mois } });
@@ -183,7 +187,7 @@ export class CraService {
     else if (cra.project_id !== projectId) throw new ForbiddenException('WRONG_PROJECT');
     const lignes = await this.ligneRepo.find({ where: { cra_id: id }, order: { date: 'ASC', id: 'ASC' } });
     const facture = await this.factureRepo.findOne({ where: { cra_id: id } });
-    return { ...cra, lignes, facture };
+    return { ...cra, lignes, facture, date_facturation_prevue: this.invoicePeriodDate(cra) };
   }
 
   // Le professeur et le club verrouillent la même ligne CRA. Une page ouverte
@@ -306,7 +310,9 @@ export class CraService {
     const lignes=await this.ligneRepo.find({where:{cra_id:id},order:{date:'ASC',id:'ASC'}});
     const contrat = await this.contratRepo.findOne({where:{id:cra.contrat_prof_id}});
     const professeur = contrat ? await this.profRepo.findOne({where:{id:contrat.professeur_id,project_id:projectId}}) : null;
-    return {...cra,lignes,taux_horaire:Number(professeur?.hourly_rate ?? 0)};
+    const facture = await this.factureRepo.findOne({where:{cra_id:id}});
+    const flux = cra.statut === 'FACTURE' && !facture ? await this.dataSource.getRepository(FluxFinancierEntity).findOne({where:{project_id:projectId,origine:'CRA',info:`CRA #${id} - sans facture`}}) : null;
+    return {...cra,lignes,facture,date_facturation_prevue:this.invoicePeriodDate(cra),date_facturation:facture?.date_facture ?? flux?.date ?? null,taux_horaire:Number(professeur?.hourly_rate ?? 0)};
   }
 
   private async lockedCra(manager: EntityManager, id: number, projectId: number, expectedStatus: 'BROUILLON'|'SOUMIS'): Promise<CraEntity> {
@@ -498,19 +504,43 @@ export class CraService {
     return classe.id;
   }
 
-  async finalizeWithoutInvoice(id: number, projectId: number, userId: number) {
-    const cra=await this.craRepo.findOne({where:{id}});
-    if(!cra||cra.project_id!==projectId) throw new NotFoundException('CRA_NOT_FOUND');
-    await this.assertCraOwner(cra,projectId,userId);
-    if(cra.statut!=='VALIDE_CLUB') throw new BadRequestException('CRA_MUST_BE_VALIDATED_BY_CLUB');
-    const {contrat,saison}=await this.contratForProject(cra.contrat_prof_id,projectId);
-    const personne=await this.personneRepo.findOne({where:{id:contrat.professeur_id}});
+  // Common lock for professor and admin, with or without a document.
+  // Never create a second expense if the CRA has already been processed.
+  private async lockForBilling(manager:EntityManager,id:number,projectId:number,userId?:number) {
+    const cra=await manager.findOne(CraEntity,{where:{id,project_id:projectId},lock:{mode:'pessimistic_write'}});
+    if(!cra)throw new NotFoundException('CRA_NOT_FOUND');
+    if(userId!=null)await this.assertCraOwner(cra,projectId,userId);
+    if(cra.statut!=='VALIDE_CLUB')throw new BadRequestException('CRA_MUST_BE_VALIDATED_BY_CLUB');
+    if(await manager.getRepository(FactureProfEntity).findOne({where:{cra_id:id}}))throw new BadRequestException('INVOICE_ALREADY_EXISTS');
+    const existingFlux=await manager.getRepository(FluxFinancierEntity).findOne({where:[
+      {project_id:projectId,origine:'CRA',info:`CRA #${id}`},
+      {project_id:projectId,origine:'CRA',info:`CRA #${id} - sans facture`},
+    ]});
+    if(existingFlux)throw new BadRequestException('CRA_FINANCIAL_FLOW_ALREADY_EXISTS');
     const amount=Number(cra.montant_total);
+    if(!Number.isFinite(amount)||amount<0)throw new BadRequestException('INVALID_CRA_TOTAL');
+    return cra;
+  }
+
+  async finalizeWithoutInvoice(id: number, projectId: number, userId: number) {
+    return this.billWithoutDocument(id,projectId,userId);
+  }
+
+  async adminBill(id:number,projectId:number) {
+    await this.billWithoutDocument(id,projectId);
+    return this.getAdmin(id,projectId);
+  }
+
+  private async billWithoutDocument(id:number,projectId:number,userId?:number) {
     return this.dataSource.transaction(async manager=>{
-      const craClassId = await this.craExpenseClassId(manager, projectId, contrat);
+      const cra=await this.lockForBilling(manager,id,projectId,userId);
+      const {contrat,saison}=await this.contratForProject(cra.contrat_prof_id,projectId);
+      const personne=await this.personneRepo.findOne({where:{id:contrat.professeur_id}});
+      const amount=Number(cra.montant_total);
+      const craClassId=await this.craExpenseClassId(manager,projectId,contrat);
       const flux=await manager.getRepository(FluxFinancierEntity).save(manager.getRepository(FluxFinancierEntity).create({
         libelle:`Rémunération ${personne ? `${personne.first_name} ${personne.last_name}`.trim() : `Professeur #${contrat.professeur_id}`} - ${String(cra.mois).padStart(2,'0')}/${cra.annee}`,
-        date:this.localIsoDate(new Date()),destinataire:personne ? `${personne.first_name} ${personne.last_name}`.trim() : `Professeur #${contrat.professeur_id}`,
+        date:this.invoicePeriodDate(cra),destinataire:personne ? `${personne.first_name} ${personne.last_name}`.trim() : `Professeur #${contrat.professeur_id}`,
         recette:false,statut:0,montant:amount,info:`CRA #${cra.id} - sans facture`,project_id:projectId,saison_id:saison.id,
         classe_comptable_id:craClassId,nb_paiement:1,type_frais:'REMUNERATION_PROF',personne_id:contrat.professeur_id,contrat_prof_id:contrat.id,flux_systeme:true,origine:'CRA',
       }));
@@ -520,40 +550,29 @@ export class CraService {
   }
 
   async finalizeInvoice(id: number, dto: FinalizeFactureDto, projectId: number, userId: number) {
-    const cra = await this.craRepo.findOne({ where: { id } });
-    if (!cra || cra.project_id !== projectId) throw new NotFoundException('CRA_NOT_FOUND');
-    await this.assertCraOwner(cra, projectId, userId);
-    if (cra.statut !== 'VALIDE_CLUB') throw new BadRequestException('CRA_MUST_BE_VALIDATED_BY_CLUB');
-    if (await this.factureRepo.findOne({ where: { cra_id: id } })) throw new BadRequestException('INVOICE_ALREADY_EXISTS');
-    const document = await this.documentRepo.findOne({ where: { id: dto.document_id } });
-    if (!document || (document.project_id != null && document.project_id !== projectId)) throw new NotFoundException('DOCUMENT_NOT_FOUND');
-
-    const { contrat, saison } = await this.contratForProject(cra.contrat_prof_id, projectId);
-    const amount = Number(cra.montant_total);
-
     return this.dataSource.transaction(async (manager) => {
-      const craClassId = await this.craExpenseClassId(manager, projectId, contrat);
-      const flux = await manager.getRepository(FluxFinancierEntity).save(manager.getRepository(FluxFinancierEntity).create({
-        libelle: `Facture professeur ${dto.numero || ''} - ${String(cra.mois).padStart(2, '0')}/${cra.annee}`.trim(),
-        date: dto.date_facture, destinataire: `Professeur #${contrat.professeur_id}`, recette: false,
-        statut: 0, montant: amount, info: `CRA #${cra.id}`, project_id: projectId, saison_id: saison.id,
-        classe_comptable_id: craClassId, nb_paiement: 1, type_frais: 'FACTURE_PROF', personne_id: contrat.professeur_id,
-        contrat_prof_id: contrat.id, flux_systeme: true, origine: 'CRA',
+      const cra=await this.lockForBilling(manager,id,projectId,userId);
+      const document=await manager.getRepository(DocumentEntity).findOne({where:{id:dto.document_id},lock:{mode:'pessimistic_write'}});
+      if(!document || (document.project_id != null && document.project_id!==projectId))throw new NotFoundException('DOCUMENT_NOT_FOUND');
+      const {contrat,saison}=await this.contratForProject(cra.contrat_prof_id,projectId);
+      const amount=Number(cra.montant_total);
+      const craClassId=await this.craExpenseClassId(manager,projectId,contrat);
+      const flux=await manager.getRepository(FluxFinancierEntity).save(manager.getRepository(FluxFinancierEntity).create({
+        libelle:`Facture professeur ${dto.numero || ''} - ${String(cra.mois).padStart(2,'0')}/${cra.annee}`.trim(),
+        date:dto.date_facture,destinataire:`Professeur #${contrat.professeur_id}`,recette:false,
+        statut:0,montant:amount,info:`CRA #${cra.id}`,project_id:projectId,saison_id:saison.id,
+        classe_comptable_id:craClassId,nb_paiement:1,type_frais:'FACTURE_PROF',personne_id:contrat.professeur_id,
+        contrat_prof_id:contrat.id,flux_systeme:true,origine:'CRA',
       }));
-
-      const facture = await manager.getRepository(FactureProfEntity).save(manager.getRepository(FactureProfEntity).create({
-        cra_id: cra.id, flux_financier_id: flux.id, document_id: document.id, numero: dto.numero ?? null,
-        date_facture: dto.date_facture, montant_ttc: amount.toFixed(2), statut: 'DEPOSEE',
+      const facture=await manager.getRepository(FactureProfEntity).save(manager.getRepository(FactureProfEntity).create({
+        cra_id:cra.id,flux_financier_id:flux.id,document_id:document.id,numero:dto.numero??null,
+        date_facture:dto.date_facture,montant_ttc:amount.toFixed(2),statut:'DEPOSEE',
       }));
-
-      document.objet_type = 'FLUX_FINANCIER';
-      document.objet_id = flux.id;
-      document.typedoc = 'Facture';
+      document.objet_type='FLUX_FINANCIER';document.objet_id=flux.id;document.typedoc='Facture';
       await manager.getRepository(DocumentEntity).save(document);
-      cra.statut = 'FACTURE';
-      cra.updated_at = new Date();
+      cra.statut='FACTURE';cra.updated_at=new Date();
       await manager.getRepository(CraEntity).save(cra);
-      return { cra, facture, flux };
+      return {cra,facture,flux};
     });
   }
 

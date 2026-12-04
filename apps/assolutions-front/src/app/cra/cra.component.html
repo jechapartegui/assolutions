@@ -94,7 +94,7 @@
           <div class="field cra-add-button"><label class="label">&nbsp;</label><button class="button is-success is-fullwidth" [disabled]="!invoiceFile" [class.is-loading]="saving" (click)="depositInvoice()" i18n>Déposer</button></div>
         </div><div class="has-text-centered mt-4"><span class="is-size-7 has-text-grey" i18n>Vous n'avez pas de facture ?</span><br><button class="button is-light mt-2" type="button" [class.is-loading]="saving" (click)="confirmWithoutInvoice()"><span class="icon"><i class="fas fa-check"></i></span><span i18n>Je n'ai pas de facture à transmettre</span></button></div>
       </section>
-      <div class="notification is-success is-light" *ngIf="cra.statut==='FACTURE'" i18n><strong>CRA facturé.</strong> La facture associée a été enregistrée.</div>
+      <div class="notification is-success is-light" *ngIf="cra.statut==='FACTURE'"><strong i18n="@@cra.billing.done">CRA facturé.</strong> <span *ngIf="cra.facture" i18n="@@cra.billing.document">La facture associée a été enregistrée.</span><span *ngIf="!cra.facture" i18n="@@cra.billing.noDocument">Le CRA a été transmis à la gestion financière sans dépôt de facture.</span></div>
     </main>
   </ng-container>
 </div>

@@ -34,6 +34,13 @@
       <div class="field mt-4" *ngIf="canEdit"><label class="label" i18n>Commentaire du club</label><textarea class="textarea" rows="4" maxlength="4000" [(ngModel)]="reviewComment" [disabled]="saving" placeholder="Indiquez ce qui doit être corrigé ou ajoutez une remarque." i18n-placeholder></textarea><p class="help" i18n="@@cra.review.commentHelp">Le professeur pourra lire ce commentaire dans son CRA.</p></div>
       <div *ngIf="!canEdit && cra.commentaire_club" class="notification is-light"><strong i18n>Commentaire du club</strong><p class="cra-comment">{{cra.commentaire_club}}</p></div>
       <div class="buttons is-right" *ngIf="cra.statut==='BROUILLON' && editing"><button type="button" class="button is-primary" (click)="saveDraft()" [class.is-loading]="saving" [disabled]="saving || opening || loadingSessions || !validDraft" i18n="@@cra.draft.save">Enregistrer le brouillon</button></div>
+      <section class="cra-add-panel mt-4" *ngIf="cra.statut==='VALIDE_CLUB'">
+        <h3 class="title is-6 mb-2" i18n="@@cra.billing.title">Facturation du CRA</h3>
+        <p class="mb-2"><strong i18n="@@cra.billing.date">Date de facturation</strong> : {{billingDate | date:'dd/MM/yyyy'}}</p>
+        <p class="help mb-3" i18n="@@cra.billing.help">Le premier jour du mois suivant la période du CRA. À utiliser si la facturation n’a pas été enregistrée par le professeur. Le flux financier est créé sans document joint et reste à régler ; aucun paiement n’est exécuté.</p>
+        <div class="buttons is-right"><button type="button" class="button is-primary" (click)="bill()" [class.is-loading]="saving" [disabled]="saving || opening || loadingSessions"><span class="icon"><i class="fa-solid fa-file-invoice" aria-hidden="true"></i></span><span i18n="@@cra.billing.button">Facturer</span></button></div>
+      </section>
+      <p *ngIf="cra.statut==='FACTURE' && cra.date_facturation" class="notification is-success is-light" i18n="@@cra.billing.doneDate">CRA facturé le {{cra.date_facturation | date:'dd/MM/yyyy'}}.</p>
       <div class="buttons is-right" *ngIf="cra.statut==='SOUMIS'">
         <button *ngIf="!editing" class="button is-warning is-light" (click)="returnForCorrection()" [disabled]="saving || opening" i18n>Renvoyer en correction</button>
         <button *ngIf="editing" class="button is-warning" (click)="returnForCorrection()" [class.is-loading]="saving" [disabled]="saving || opening || loadingSessions || !validDraft" i18n="@@cra.review.send">Enregistrer et renvoyer au professeur</button>

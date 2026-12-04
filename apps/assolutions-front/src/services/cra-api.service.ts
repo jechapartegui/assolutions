@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { ApiClientService } from './api-client.service';
 
 export interface CraLine { id:number; date:string; type:string; libelle:string; quantite:number|string; taux:number|string; montant:number|string; seance_professeur_id?:number|null; }
-export interface CraView { id:number; annee:number; mois:number; statut:string; montant_total:number|string; lignes:CraLine[]; facture?:any; commentaire_club?:string|null; updated_at?:string; notification_envoyee?:boolean; taux_horaire?:number; }
+export interface CraView { id:number; annee:number; mois:number; statut:string; montant_total:number|string; lignes:CraLine[]; facture?:any; commentaire_club?:string|null; updated_at?:string; notification_envoyee?:boolean; taux_horaire?:number; date_facturation_prevue?:string; date_facturation?:string|null; }
 export interface CraMonth { annee:number; mois:number; statut:string; cra_id:number|null; }
 export interface CraContext {
   saison:{id:number;nom:string;date_debut:string;date_fin:string};
@@ -22,6 +22,7 @@ export class CraApiService {
   adminGet(id:number){return this.api.GET<CraView>(`/cra/admin/${id}`);}
   adminSessions(id:number){return this.api.GET<CraSession[]>(`/cra/admin/${id}/sessions`);}
   adminSaveDraft(id:number,dto:CraReturn){return this.api.POST<CraView>(`/cra/admin/${id}/draft`,dto);}
+  adminBill(id:number){return this.api.POST<CraView>(`/cra/admin/${id}/bill`,{});}
   adminValidate(id:number,dto:CraReturn){return this.api.POST<CraView>(`/cra/admin/${id}/validate`,dto);}
   adminReturn(id:number,dto:CraReturn){return this.api.POST<CraView>(`/cra/admin/${id}/return`,dto);}
   context(){return this.api.GET<CraContext>('/cra/me/context');}

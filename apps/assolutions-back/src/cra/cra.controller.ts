@@ -44,6 +44,12 @@ export class CraController {
   @Post('admin/:id/return')
   adminReturn(@Param('id', ParseIntPipe) id:number,@ProjectId() projectId:number,@Body() dto: ReturnCraDto) { return this.service.clubReturn(id,projectId,dto); }
 
+  @UseGuards(ProjectAdminGuard)
+  @Post('admin/:id/bill')
+  adminBill(@Param('id',ParseIntPipe) id:number,@ProjectId() projectId:number) {
+    return this.service.adminBill(id,projectId);
+  }
+
   @Get(':id')
   get(@Req() req: any, @Param('id', ParseIntPipe) id: number, @ProjectId() projectId: number) {
     return this.service.get(id, projectId, Number(req.user.id));

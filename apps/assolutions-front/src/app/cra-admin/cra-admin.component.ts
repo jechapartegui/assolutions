@@ -158,6 +158,27 @@ export class CraAdminComponent implements OnInit {
     if(this.success && this.selected?.statut==='BROUILLON')await this.startEdit();
   }
 
+  get billingDate():string {
+    const cra=this.selected;
+    if(!cra)return '';
+    return cra.date_facturation_prevue || `${cra.annee+(cra.mois===12?1:0)}-${String(cra.mois===12?1:cra.mois+1).padStart(2,'0')}-01`;
+  }
+
+  async bill(){
+    if(this.selected?.statut!=='VALIDE_CLUB'||this.saving||this.opening||this.loadingSessions)return;
+    const cra=this.selected;
+    const date=this.billingDate.split('-').reverse().join('/');
+    if(!confirm($localize`:@@cra.billing.confirm:Facturer le CRA #${cra.id} au ${date} pour ${this.money(cra.montant_total)} ? Vérifiez qu’aucun flux financier n’a déjà été créé manuellement. Aucun paiement ne sera exécuté.`))return;
+    this.saving=true;this.error='';this.success='';this.notificationWarning=false;
+    try{
+      this.setSelected(await this.api.adminBill(cra.id));
+      this.success=$localize`:@@cra.billing.success:CRA facturé. Le flux financier a été créé, sans déclencher de paiement.`;
+      await this.reload();
+    }catch(error:any){
+      this.error=error?.message||'Impossible de facturer le CRA. Actualisez son état avant de réessayer.';
+    }finally{this.saving=false;}
+  }
+
   async validate(){await this.review(true);}
   async returnForCorrection(){await this.review(false);}
 

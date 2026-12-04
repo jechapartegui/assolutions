@@ -32,6 +32,8 @@ export class CraComponent {
     this.selected=month;this.loadingCra=true;
     try{
       this.cra=await this.api.openMine(month.annee,month.mois);
+      this.invoiceFile=null;this.invoiceNumber='';
+      this.invoiceDate=this.cra.date_facturation_prevue || `${month.annee+(month.mois===12?1:0)}-${String(month.mois===12?1:month.mois+1).padStart(2,'0')}-01`;
       month.statut=this.cra.statut;month.cra_id=this.cra.id;
       this.resetLine();
       this.sessions=await this.api.sessions(this.cra.id);

@@ -342,5 +342,15 @@
   "cra.draft.header": "Prepare drafts and review submitted reports before invoicing.",
   "cra.draft.original": "Saved total: {$INTERPOLATION}",
   "cra.draft.help": "Prefill this report and save it as a draft. The instructor can review, complete and submit it themselves. Saving does not send an email or create a financial transaction.",
-  "cra.draft.save": "Save draft"
+  "cra.draft.save": "Save draft",
+  "cra.billing.confirm": "Bill report #{$PH} on {$PH_1} for {$PH_2}? Check that no financial flow has already been created manually. No payment will be executed.",
+  "cra.billing.success": "Report billed. The financial flow has been created without executing a payment.",
+  "cra.billing.title": "Report billing",
+  "cra.billing.date": "Billing date",
+  "cra.billing.help": "The first day of the month after the reporting period. Use this if billing has not been recorded by the instructor. A financial flow is created without an attached document and remains payable; no payment is executed.",
+  "cra.billing.button": "Bill",
+  "cra.billing.doneDate": "Report billed on {$INTERPOLATION}.",
+  "cra.billing.done": "Report billed.",
+  "cra.billing.document": "The associated invoice has been recorded.",
+  "cra.billing.noDocument": "The report has been sent to financial management without an invoice upload."
 }
