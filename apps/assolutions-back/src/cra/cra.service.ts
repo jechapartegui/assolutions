@@ -304,7 +304,9 @@ export class CraService {
     const cra=await this.craRepo.findOne({where:{id,project_id:projectId}});
     if(!cra) throw new NotFoundException('CRA_NOT_FOUND');
     const lignes=await this.ligneRepo.find({where:{cra_id:id},order:{date:'ASC',id:'ASC'}});
-    return {...cra,lignes};
+    const contrat = await this.contratRepo.findOne({where:{id:cra.contrat_prof_id}});
+    const professeur = contrat ? await this.profRepo.findOne({where:{id:contrat.professeur_id,project_id:projectId}}) : null;
+    return {...cra,lignes,taux_horaire:Number(professeur?.hourly_rate ?? 0)};
   }
 
   private async submittedCra(manager: EntityManager, id: number, projectId: number): Promise<CraEntity> {
@@ -328,7 +330,7 @@ export class CraService {
     line.montant = (sign * Number(line.quantite) * Number(line.taux)).toFixed(2);
   }
 
-  private async insertManualLine(cra: CraEntity, dto: AddCraLigneDto, repo: Repository<CraLigneEntity>): Promise<void> {
+  private assertManualLine(cra: CraEntity, dto: AddCraLigneDto): void {
     const periodStart = `${cra.annee}-${String(cra.mois).padStart(2, '0')}-01`;
     const periodEnd = this.localIsoDate(new Date(cra.annee, cra.mois, 0));
     const today = this.localIsoDate(new Date());
@@ -337,6 +339,10 @@ export class CraService {
     if (!['PRESTATION', 'FRAIS', 'REDUCTION'].includes(dto.type)) throw new BadRequestException('INVALID_CRA_LINE_TYPE');
     this.assertLineAmount(dto.quantite, dto.taux);
     if (!dto.libelle.trim() || dto.libelle.length > 255 || !/^\d{4}-\d{2}-\d{2}$/.test(dto.date)) throw new BadRequestException('INVALID_CRA_LINE');
+  }
+
+  private async insertManualLine(cra: CraEntity, dto: AddCraLigneDto, repo: Repository<CraLigneEntity>): Promise<void> {
+    this.assertManualLine(cra,dto);
     const sign = dto.type === 'REDUCTION' ? -1 : 1;
     const montant = sign * Number(dto.quantite.toFixed(2)) * Number(dto.taux.toFixed(2));
     await repo.save(repo.create({
@@ -370,19 +376,16 @@ export class CraService {
     }));
   }
 
-  async clubValidate(id:number, projectId:number, commentaire?:string) {
-    const cra = await this.dataSource.transaction(async manager => {
-      const current = await this.submittedCra(manager, id, projectId);
-      current.statut = 'VALIDE_CLUB';
-      current.commentaire_club = commentaire?.trim() || null;
-      current.updated_at = new Date();
-      return manager.save(CraEntity, current);
-    });
-    await this.mailProfessor(cra,'CRA validé par le club',`<p>Votre CRA de <strong>${String(cra.mois).padStart(2,'0')}/${cra.annee}</strong> a été validé par le club.</p><p>Vous pouvez maintenant déposer votre facture depuis Assolutions.</p>`);
-    return this.getAdmin(id,projectId);
+  async clubValidate(id: number, projectId: number, dto: ReturnCraDto) {
+    return this.reviewSubmittedCra(id, projectId, dto, 'VALIDE_CLUB');
   }
 
   async clubReturn(id: number, projectId: number, dto: ReturnCraDto) {
+    return this.reviewSubmittedCra(id, projectId, dto, 'BROUILLON');
+  }
+
+  /** Les deux décisions utilisent exactement les mêmes contrôles et la même transaction. */
+  private async reviewSubmittedCra(id: number, projectId: number, dto: ReturnCraDto, target: 'VALIDE_CLUB' | 'BROUILLON') {
     const modifications = dto.modifications ?? [];
     const suppressions = dto.suppressions ?? [];
     const ajouts = dto.ajouts ?? [];
@@ -401,6 +404,14 @@ export class CraService {
         const line = byId.get(change.id);
         if (!line || touched.has(change.id)) throw new BadRequestException('INVALID_CRA_LINE_SELECTION');
         touched.add(change.id);
+        if (change.date != null || change.type != null || change.libelle != null) {
+          if (line.seance_professeur_id != null || line.type === 'SEANCE') throw new BadRequestException('CRA_SESSION_METADATA_LOCKED');
+          const metadata = {date:change.date ?? line.date,type:change.type ?? line.type,libelle:change.libelle ?? line.libelle,quantite:change.quantite,taux:change.taux};
+          this.assertManualLine(current,metadata);
+          line.date = metadata.date;
+          line.type = metadata.type;
+          line.libelle = metadata.libelle.trim();
+        }
         this.applyLineAmount(line, change);
         await repo.save(line);
       }
@@ -413,20 +424,29 @@ export class CraService {
       for (const line of ajouts) await this.insertManualLine(current, line, repo);
       for (const session of seances) await this.insertSessionLine(current, session, manager);
       const saved = await repo.find({ where: { cra_id: id } });
-      current.montant_total = saved.reduce((sum, line) => sum + Number(line.montant), 0).toFixed(2);
-      current.statut = 'BROUILLON';
-      current.commentaire_club = dto.commentaire?.trim() || (changed ? 'Le club a corrigé les lignes du CRA. Vérifiez-les avant de le soumettre à nouveau.' : null);
-      current.date_validation = null;
+      const total = saved.reduce((sum, line) => sum + Math.round(Number(line.montant)*100), 0);
+      if (!Number.isSafeInteger(total) || Math.abs(total)>999999999999) throw new BadRequestException('INVALID_CRA_TOTAL');
+      current.montant_total = (total/100).toFixed(2);
+      current.statut = target;
+      const defaultComment = changed ? (target === 'BROUILLON'
+        ? 'Le club a corrigé les lignes du CRA. Vérifiez-les avant de le soumettre à nouveau.'
+        : 'Le club a corrigé les lignes du CRA avant validation. Consultez le détail avant de préparer votre facture.') : null;
+      current.commentaire_club = [dto.commentaire?.trim(),defaultComment].filter(Boolean).join('\n\n').slice(0,4000) || null;
+      if (target === 'BROUILLON') current.date_validation = null;
       current.updated_at = new Date();
       return manager.save(CraEntity, current);
     });
-    const message = changed ? 'Le club a corrigé les lignes de votre CRA.' : 'Le club vous demande de corriger votre CRA.';
+    const validated = target === 'VALIDE_CLUB';
+    const period = String(cra.mois).padStart(2,'0') + '/' + cra.annee;
+    const total = Number(cra.montant_total).toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
+    const message = changed ? 'Le club a corrigé les lignes de votre CRA. ' : '';
+    const action = validated ? 'Consultez le détail validé puis déposez votre facture depuis Assolutions.' : 'Consultez le détail et le commentaire du club puis soumettez votre CRA à nouveau.';
     let notification_envoyee = false;
     try {
-      notification_envoyee = await this.mailProfessor(cra,'CRA à vérifier et soumettre à nouveau',`<p>Votre CRA de <strong>${String(cra.mois).padStart(2,'0')}/${cra.annee}</strong> a été renvoyé par le club.</p><p>${message} Nouveau total : <strong>${Number(cra.montant_total).toLocaleString('fr-FR',{style:'currency',currency:'EUR'})}</strong>.</p><p>Consultez le détail et le commentaire du club dans Assolutions puis soumettez-le à nouveau.</p>`);
+      notification_envoyee = await this.mailProfessor(cra,validated?'CRA validé par le club':'CRA à vérifier et soumettre à nouveau',
+        '<p>Votre CRA de <strong>'+period+'</strong> a été '+(validated?'validé':'renvoyé')+' par le club.</p><p>'+message+'Montant : <strong>'+total+'</strong>.</p><p>'+action+'</p>');
     } catch (error) {
-      // Le CRA est déjà enregistré. Ne pas faire croire que la transaction a échoué.
-      console.error('Notification de renvoi CRA échouée', cra.id, error instanceof Error ? error.message : String(error));
+      console.error('Notification de contrôle CRA échouée', cra.id, error instanceof Error ? error.message : String(error));
     }
     return { ...(await this.getAdmin(id,projectId)), notification_envoyee };
   }

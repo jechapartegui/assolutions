@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { CraAdminRow, CraApiService, CraLine, CraManualLine, CraSession, CraView } from '../../services/cra-api.service';
+import { CraAdminRow, CraApiService, CraLine, CraManualLine, CraReturn, CraSession, CraView } from '../../services/cra-api.service';
 
 type DraftLine = Omit<CraLine, 'quantite'|'taux'> & { quantite:number|null; taux:number|null; sessionId?:number };
 
@@ -35,11 +35,12 @@ export class CraAdminComponent implements OnInit {
 
   async open(row:CraAdminRow){
     if(this.saving||this.opening||this.loadingSessions)return;
-    if(this.editing&&!confirm('Abandonner les corrections non envoyées ?'))return;
+    if((this.hasChanges || this.reviewComment !== (this.selected?.commentaire_club || '')) && !confirm('Abandonner les corrections non enregistrées ?'))return;
     this.opening=true;this.error='';this.notificationWarning=false;
     try{this.setSelected(await this.api.adminGet(row.id));}
     catch(error:any){this.error=error?.message||'Impossible de charger le CRA.';}
     finally{this.opening=false;}
+    if(this.selected?.id===row.id && this.selected.statut==='SOUMIS') await this.startEdit();
   }
 
   private setSelected(cra:CraView){
@@ -52,7 +53,7 @@ export class CraAdminComponent implements OnInit {
     this.draft=this.selected.lignes.map(l=>({...l,quantite:Number(l.quantite),taux:Number(l.taux)}));
     this.editing=true;this.error='';this.sessionError='';this.nextDraftId=-1;
     this.manual={date:this.periodMax,type:'PRESTATION',libelle:'',quantite:1,taux:0};
-    this.sessionQty=1;this.sessionRate=0;
+    this.sessionQty=1;this.sessionRate=Number(this.selected.taux_horaire ?? 0);
     this.loadingSessions=true;
     try{this.sessions=await this.api.adminSessions(this.selected.id);}
     catch(error:any){this.sessionError=error?.message||'Impossible de charger les séances.';}
@@ -74,10 +75,18 @@ export class CraAdminComponent implements OnInit {
   validAmount(q:number|null,r:number|null):boolean {
     return q!==null&&r!==null&&Number.isFinite(q)&&Number.isFinite(r)&&q>=.01&&r>=0&&q<=99999999.99&&r<=99999999.99&&q*r<=9999999999.99;
   }
+  isManual(l:DraftLine):boolean {return l.type!=='SEANCE' && l.seance_professeur_id==null && !l.sessionId;}
+  private metadataChanged(l:DraftLine, old:CraLine):boolean {
+    return this.isManual(l) && (l.date!==old.date || l.type!==old.type || l.libelle!==old.libelle);
+  }
+  private lineChanged(l:DraftLine, old:CraLine):boolean {
+    return Number(old.quantite)!==l.quantite || Number(old.taux)!==l.taux || this.metadataChanged(l,old);
+  }
   get validDraft(){
     return this.draft.every(l=>{
       const original=this.selected?.lignes.find(x=>x.id===l.id);
-      return !!original&&Number(original.quantite)===l.quantite&&Number(original.taux)===l.taux||this.validAmount(l.quantite,l.taux);
+      if(original && !this.lineChanged(l,original)) return true;
+      return this.validAmount(l.quantite,l.taux) && (!this.isManual(l) || (!!l.libelle.trim() && l.libelle.length<=255 && ['PRESTATION','FRAIS','REDUCTION'].includes(l.type) && l.date>=this.periodMin && l.date<=this.periodMax));
     });
   }
   get availableSessions(){
@@ -107,7 +116,7 @@ export class CraAdminComponent implements OnInit {
   }
   lineAmount(l:DraftLine){
     const old=this.selected?.lignes.find(x=>x.id===l.id);
-    if(old&&Number(old.quantite)===l.quantite&&Number(old.taux)===l.taux)return Number(old.montant);
+    if(old&&!this.lineChanged(l,old))return Number(old.montant);
     const sign=l.type==='REDUCTION'?-1:1;
     return Number((sign*Number(Number(l.quantite||0).toFixed(2))*Number(Number(l.taux||0).toFixed(2))).toFixed(2));
   }
@@ -115,36 +124,42 @@ export class CraAdminComponent implements OnInit {
   get hasChanges(){
     return this.editing&&!!this.selected&&(this.draft.length!==this.selected.lignes.length||this.draft.some(l=>{
       const old=this.selected!.lignes.find(x=>x.id===l.id);
-      return !old||Number(old.quantite)!==l.quantite||Number(old.taux)!==l.taux;
+      return !old||this.lineChanged(l,old);
     }));
   }
 
-  async validate(){
-    if(this.selected?.statut!=='SOUMIS'||this.saving||this.editing)return;
-    this.saving=true;this.error='';
-    try{this.setSelected(await this.api.adminValidate(this.selected.id,this.reviewComment));await this.reload();}
-    catch(error:any){this.error=error?.message||'Impossible de valider le CRA.';}
-    finally{this.saving=false;}
-  }
-
-  async returnForCorrection(){
-    if(this.selected?.statut!=='SOUMIS'||this.saving||this.loadingSessions||this.editing&&!this.validDraft)return;
-    if(!confirm(this.hasChanges?'Enregistrer les corrections et renvoyer le CRA au professeur ?':'Renvoyer ce CRA au professeur pour correction ?'))return;
-    const cra=this.selected;
+  private reviewPayload(cra:CraView):CraReturn {
     const modifications=this.editing?this.draft.filter(l=>{
       const old=cra.lignes.find(x=>x.id===l.id);
-      return !!old&&(Number(old.quantite)!==l.quantite||Number(old.taux)!==l.taux);
-    }).map(l=>({id:l.id,quantite:Number(l.quantite),taux:Number(l.taux)})):[];
+      return !!old && this.lineChanged(l,old);
+    }).map(l=>{
+      const old=cra.lignes.find(x=>x.id===l.id)!;
+      return {id:l.id,quantite:Number(l.quantite),taux:Number(l.taux),...(this.metadataChanged(l,old)?{date:l.date,type:l.type,libelle:l.libelle.trim()}:{})};
+    }):[];
     const suppressions=this.editing?cra.lignes.filter(l=>!this.draft.some(d=>d.id===l.id)).map(l=>l.id):[];
-    const ajouts=this.editing?this.draft.filter(l=>l.id<0&&!l.sessionId).map(l=>({date:l.date,type:l.type,libelle:l.libelle,quantite:Number(l.quantite),taux:Number(l.taux)})):[];
+    const ajouts=this.editing?this.draft.filter(l=>l.id<0&&!l.sessionId).map(l=>({date:l.date,type:l.type,libelle:l.libelle.trim(),quantite:Number(l.quantite),taux:Number(l.taux)})):[];
     const seances=this.editing?this.draft.filter(l=>l.id<0&&!!l.sessionId).map(l=>({seance_id:l.sessionId!,quantite:Number(l.quantite),taux:Number(l.taux)})):[];
-    this.saving=true;this.error='';
+    return {commentaire:this.reviewComment,version:cra.updated_at,modifications,suppressions,ajouts,seances};
+  }
+
+  async validate(){await this.review(true);}
+  async returnForCorrection(){await this.review(false);}
+
+  private async review(validate:boolean){
+    if(this.selected?.statut!=='SOUMIS'||this.saving||this.opening||this.loadingSessions||(this.editing&&!this.validDraft))return;
+    const message=validate
+      ? (this.hasChanges?'Enregistrer les corrections et valider définitivement ce CRA ?':'Valider définitivement ce CRA ?')
+      : (this.hasChanges?'Enregistrer les corrections et renvoyer le CRA au professeur ?':'Renvoyer ce CRA au professeur pour correction ?');
+    if(!confirm(message))return;
+    const cra=this.selected;
+    const dto=this.reviewPayload(cra);
+    this.saving=true;this.error='';this.notificationWarning=false;
     try{
-      const returned=await this.api.adminReturn(cra.id,{commentaire:this.reviewComment,version:cra.updated_at,modifications,suppressions,ajouts,seances});
-      this.setSelected(returned);
-      this.notificationWarning=returned.notification_envoyee===false;
+      const result=validate?await this.api.adminValidate(cra.id,dto):await this.api.adminReturn(cra.id,dto);
+      this.setSelected(result);
+      this.notificationWarning=result.notification_envoyee===false;
       await this.reload();
-    }catch(error:any){this.error=error?.message||'Impossible de renvoyer le CRA.';}
+    }catch(error:any){this.error=error?.message||(validate?'Impossible de valider le CRA.':'Impossible de renvoyer le CRA.');}
     finally{this.saving=false;}
   }
   money(v:any){return Number(v||0).toLocaleString('fr-FR',{style:'currency',currency:'EUR'});}

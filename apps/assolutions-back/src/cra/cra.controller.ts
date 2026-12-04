@@ -2,7 +2,7 @@ import { Body, Controller, Get, Param, ParseIntPipe, Post, Req, UseGuards } from
 import { ProjectId } from '../common/decorators/project-id.decorator';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { ProjectAdminGuard } from '../common/guards/project-admin.guard';
-import { AddCraLigneDto, AddCraSeanceDto, FinalizeFactureDto, ReviewCraDto, ReturnCraDto, UpdateCraLigneDto } from './cra.dto';
+import { AddCraLigneDto, AddCraSeanceDto, FinalizeFactureDto, ReturnCraDto, UpdateCraLigneDto } from './cra.dto';
 import { CraService } from './cra.service';
 
 @Controller('cra')
@@ -34,7 +34,7 @@ export class CraController {
 
   @UseGuards(ProjectAdminGuard)
   @Post('admin/:id/validate')
-  adminValidate(@Param('id', ParseIntPipe) id:number,@ProjectId() projectId:number,@Body() dto: ReviewCraDto) { return this.service.clubValidate(id,projectId,dto.commentaire); }
+  adminValidate(@Param('id', ParseIntPipe) id:number,@ProjectId() projectId:number,@Body() dto: ReturnCraDto) { return this.service.clubValidate(id,projectId,dto); }
 
   @UseGuards(ProjectAdminGuard)
   @Post('admin/:id/return')

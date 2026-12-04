@@ -38,6 +38,9 @@ export class AddCraSeanceDto {
 
 export class AdminCraLineEditDto extends UpdateCraLigneDto {
   @IsInt() @Min(1) id: number;
+  @IsOptional() @IsDateString() date?: string;
+  @IsOptional() @IsString() @MaxLength(30) type?: string;
+  @IsOptional() @IsString() @MaxLength(255) libelle?: string;
 }
 
 export class ReturnCraDto extends ReviewCraDto {

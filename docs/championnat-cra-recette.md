@@ -12,3 +12,7 @@
 - Vérifier les garde-fous : CRA d’un autre projet, non-admin, CRA déjà validé/facturé, id de ligne hors CRA, montant invalide, séance en double, modification concurrente, retour sans modification. Les corrections sont transactionnelles ; aucun flux financier n’est créé au renvoi.
 - Tester un échec SMTP : le CRA reste renvoyé et un avertissement indique que la notification a échoué.
 - Tester également le circuit professeur normal et la validation/facturation après resoumission.
+
+- Ouvrir un CRA soumis : édition directement active. Modifier également date, type et libellé d’une ligne manuelle ; les métadonnées des séances liées restent celles du référentiel. Le taux proposé pour un ajout de séance reprend le taux horaire du professeur.
+- Corriger puis « Enregistrer et valider le CRA corrigé » : vérifier l’enregistrement atomique des lignes et du total, statut VALIDE_CLUB, notification avec total corrigé, et disponibilité du dépôt de facture côté professeur sans nouvelle soumission. Aucun flux créé à ce stade. Vérifier également l’annulation des corrections, la validation sans correction et le renvoi en brouillon.
+- Simuler un deuxième administrateur avec une ancienne version, une tentative de changer les métadonnées d’une séance liée et une erreur d'envoi de notification : contrôler les refus et l’état réellement enregistré.

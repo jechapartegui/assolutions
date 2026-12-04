@@ -238,7 +238,7 @@
   "mail.calendar.empty": "This calendar contains no sessions.",
   "mail.calendar.count": "{$INTERPOLATION} session(s) included",
   "cra.review.original": "Submitted total: {$INTERPOLATION}",
-  "cra.review.help": "Changes are provisional until returned. The instructor must review the corrected report and submit it again.",
+  "cra.review.help": "Edit the lines, then approve the corrected report or return it to the instructor for resubmission. Changes are provisional until you decide.",
   "cra.review.edit": "Edit report",
   "cra.review.cancel": "Discard corrections",
   "cra.review.new": "Added",
@@ -246,7 +246,7 @@
   "cra.review.rate": "Rate (€)",
   "cra.review.commentHelp": "The instructor can read this comment in their report.",
   "cra.review.send": "Save and return to instructor",
-  "cra.review.mailWarning": "The report was returned, but the notification email could not be sent. Please inform the instructor.",
+  "cra.review.mailWarning": "The report was saved, but the notification email could not be sent. Please inform the instructor.",
   "setup.startIntro": "Start on a computer. After activating your account, the control centre guides you through club setup.",
   "setup.createProject": "Create the project",
   "setup.clubEmail": "Association contact email",
@@ -311,5 +311,6 @@
   "payment.confirmActual": "Confirm only after verifying that the application amount has actually been received.",
   "payment.received": "Confirm payment received",
   "payment.cancelApplication": "Cancel application",
-  "setup.refresh": "Refresh"
+  "setup.refresh": "Refresh",
+  "cra.review.validateCorrected": "Save and approve the corrected report"
 }
