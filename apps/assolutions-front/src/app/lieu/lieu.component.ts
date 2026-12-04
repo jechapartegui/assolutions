@@ -1,4 +1,5 @@
 import { Component, OnInit } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { Lieu_VM } from '@shared/lib/lieu.interface';
 import { Adresse } from '@shared/lib/adresse.interface';
 import { LieuStore } from '../../store/lieu.store';
@@ -11,10 +12,12 @@ import { ExcelColumn, ExcelExportService } from '../../services/excel-export.ser
   styleUrls: ['./lieu.component.css'],
 })
 export class LieuComponent implements OnInit {
-  constructor(public store: LieuStore,private readonly excel: ExcelExportService) {}
+  constructor(public store: LieuStore,private readonly excel: ExcelExportService, private readonly route: ActivatedRoute) {}
 
-  ngOnInit(): void {
-    this.store.init();
+  async ngOnInit(): Promise<void> {
+    const guided = this.route.snapshot.queryParamMap.get('retour') === '/menu-admin';
+    await this.store.init(guided);
+    if (guided && this.route.snapshot.queryParamMap.get('creation') === '1' && !this.vm.list.length) this.create();
   }
 
   get vm() {

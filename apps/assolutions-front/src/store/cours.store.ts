@@ -1,3 +1,4 @@
+import { CoursApiService } from '../services/cours-api.service';
 import { Injectable, computed, signal } from '@angular/core';
 import { Cours_VM, KeyValuePair, ProfLight_VM } from '@shared/index';
 
@@ -67,6 +68,7 @@ export class CoursStore extends CachedScreenStore<CoursPageVm> {
     private readonly contratProfDataStore: ContratProfDataStore,
     private readonly saisonService: SaisonApiService,
     private readonly mapper: CoursMapper,
+    private readonly coursApi: CoursApiService,
   ) {
     super(CoursStore.TTL_MS);
   }
@@ -218,6 +220,16 @@ export class CoursStore extends CachedScreenStore<CoursPageVm> {
     });
 
     this.syncCurrentSnapshot();
+  }
+
+  async saveInlineCours(id: number, changes: Pick<Cours_VM, 'nom' | 'heure' | 'duree' | 'lieu_id'>): Promise<Cours_VM> {
+    const saisonId = this.state().activeSaison?.id ?? 0;
+    if (!saisonId) throw new Error('Saison active introuvable');
+    await this.coursApi.update(id, { nom: changes.nom, heure: changes.heure, duree: changes.duree, lieu_id: changes.lieu_id });
+    const saved = await this.coursDataStore.getOrLoad(id, saisonId, { force: true });
+    this.patch({ list: this.upsertCoursInList(this.state().list ?? [], saved) });
+    this.syncCurrentSnapshot();
+    return saved;
   }
 
   async saveEditedCours(): Promise<Cours_VM> {

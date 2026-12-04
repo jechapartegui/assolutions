@@ -20,18 +20,20 @@ function help() {
     'Assolutions — maintenance locale PostgreSQL',
     '  backup-prod [--plan] [--output-dir=CHEMIN]',
     '  prod-to-preprod --plan [--output-dir=CHEMIN]',
-    '  prod-to-preprod --execute --preprod-isolated [--output-dir=CHEMIN]',
+    '  prod-to-preprod-anonymized --execute --preprod-isolated [--output-dir=CHEMIN]',
+    '  prod-to-preprod-raw --execute --preprod-isolated [--output-dir=CHEMIN]',
+    '  prod-to-preprod : alias historique du mode anonymisé',
     'Variables requises dans apps/assolutions-back/.env.local :',
     '  DATABASE_PROD (les autres paramètres peuvent être créés via npm run db:setup)',
     '  DATABASE_PREPROD et garde-fous : requis seulement pour restaurer PREPROD',
-    '  PREPROD_TEST_PASSWORD (restauration seulement)',
+    '  PREPROD_TEST_PASSWORD (mode anonymisé seulement)',
     'Sauvegardes hors Git. Aucun lancement automatique ni accès en écriture à la PROD.',
   ].join('\n'));
 }
 function cli(args) {
   const operation = args[0];
   if (!operation || ['-h', '--help', 'help'].includes(operation)) { help(); process.exit(0); }
-  if (!['backup-prod', 'prod-to-preprod'].includes(operation)) fail('Commande inconnue : ' + operation);
+  if (!['backup-prod', 'prod-to-preprod','prod-to-preprod-anonymized','prod-to-preprod-raw'].includes(operation)) fail('Commande inconnue : ' + operation);
   const flags = args.slice(1);
   for (const flag of flags) {
     if (!['--plan', '--execute', '--preprod-isolated'].includes(flag) && !flag.startsWith('--output-dir=')) fail('Option inconnue : ' + flag);
@@ -39,7 +41,7 @@ function cli(args) {
   if (flags.includes('--plan') && flags.includes('--execute')) fail('--plan et --execute incompatibles.');
   const customDir = flags.find(x => x.startsWith('--output-dir='));
   return {
-    operation, plan: flags.includes('--plan'), execute: flags.includes('--execute'),
+    operation, anonymize:operation!=='prod-to-preprod-raw', plan: flags.includes('--plan'), execute: flags.includes('--execute'),
     isolated: flags.includes('--preprod-isolated'),
     directory: customDir ? customDir.slice('--output-dir='.length) : path.join(os.homedir(), 'Documents', 'Assolutions', 'Backups'),
   };
@@ -135,12 +137,22 @@ function archive(database, filename) {
   fs.writeFileSync(filename + '.sha256', digest + '  ' + path.basename(filename) + '\n', {mode:0o600});
   console.log('Vérification archive OK, ' + (fs.statSync(filename).size/1024/1024).toFixed(1) + ' Mio, SHA256 ' + digest);
 }
-function restore(database, file) {
-  // Une seule cible autorisée : PREPROD ; toujours services externes arrêtés.
+// Restore SQL and schema reset are executed in the SAME PostgreSQL transaction.
+// The TOC public schema entry is omitted, since we explicitly recreate public.
+function restore(database, file, isolate = false) {
   if (database.label !== 'PREPROD') fail('Restauration refusée : destination non PREPROD.');
-  pg('psql', database, ['-X', '-v','ON_ERROR_STOP=1','-c',
-    'BEGIN; DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public; COMMIT;']);
-  pg('pg_restore', database, ['--no-owner','--no-privileges','--exit-on-error','--single-transaction',file]);
+  const work=fs.mkdtempSync(path.join(path.dirname(file),'.restore-'));
+  try {
+    const list=cp.spawnSync(tool('pg_restore'),['--list',file],{encoding:'utf8',windowsHide:true,maxBuffer:32*1024*1024});
+    if(list.error||list.status!==0)fail('Lecture du sommaire de restauration impossible.');
+    const toc=path.join(work,'archive.list'),sql=path.join(work,'restore.sql');
+    fs.writeFileSync(toc,list.stdout.split(/\r?\n/).filter(line=>!/^\d+;\s+\d+\s+\d+\s+SCHEMA\s+-\s+public(?:\s|$)/.test(line)).join('\n'),{mode:0o600});
+    pg('pg_restore',database,['--no-owner','--no-privileges','--exit-on-error','--use-list='+toc,'--file='+sql,file],{withoutDb:true});
+    if(process.platform!=='win32')fs.chmodSync(sql,0o600);
+    const args=['-X','-q','-v','ON_ERROR_STOP=1','--single-transaction','-c','DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public;','-f',sql];
+    if(isolate)args.push('-f',path.join(__dirname,'neutralize-preprod-integrations.sql'));
+    pg('psql',database,args);
+  } finally {fs.rmSync(work,{recursive:true,force:true});}
 }
 function directory(dir) {
   const resolved = path.resolve(dir);
@@ -159,18 +171,21 @@ async function prompt() {
 async function main() {
   const options = cli(process.argv.slice(2));
   const env = readEnv();
-  const destructive = options.operation === 'prod-to-preprod';
+  const destructive = options.operation !== 'backup-prod';
   const prod = connect(env.DATABASE_PROD, 'PROD', env, destructive);
   const preprod = destructive ? connect(env.DATABASE_PREPROD, 'PREPROD', env, true) : null;
   if (preprod && prod.host === preprod.host) fail('Source et destination partagent le même host : refus.');
   console.log('\n' + options.operation + ' : source=' + prod.host + '/' + prod.name);
-  if (preprod) console.log('Destination=' + preprod.host + '/' + preprod.name);
+  if (preprod) {
+    console.log('Destination=' + preprod.host + '/' + preprod.name);
+    console.log('Mode : ' + (options.anonymize?'AVEC ANONYMISATION':'SANS ANONYMISATION (données réelles, accès restreint)'));
+  }
   console.log('Dossier=' + path.resolve(options.directory));
   if (options.plan) { console.log('PLAN VALIDE — aucune connexion ou modification.'); return; }
 
   if (preprod) {
     if (!options.execute || !options.isolated) fail('Restauration interdite sans --execute et --preprod-isolated.');
-    if (!env.PREPROD_TEST_PASSWORD || env.PREPROD_TEST_PASSWORD.length < 12 || !/\d/.test(env.PREPROD_TEST_PASSWORD)) fail('PREPROD_TEST_PASSWORD requis : 12 caractères et chiffre.');
+    if (options.anonymize && (!env.PREPROD_TEST_PASSWORD || env.PREPROD_TEST_PASSWORD.length < 12 || !/\d/.test(env.PREPROD_TEST_PASSWORD))) fail('PREPROD_TEST_PASSWORD requis : 12 caractères et chiffre.');
     console.log('IMPORTANT : suspendre API/cron PREPROD dans Render et désactiver SMTP/Google/HelloAsso avant de continuer.');
     await prompt();
   }
@@ -188,7 +203,9 @@ async function main() {
   archive(prod,prodFile);
   archive(preprod,ppFile);
   try {
-    restore(preprod,prodFile);
+    restore(preprod,prodFile,true);
+    console.log('Restauration terminée ; intégrations de paiement et SMTP neutralisées.');
+    if(options.anonymize){
     const result = cp.spawnSync(process.execPath,[path.join(__dirname,'anonymize-preprod.cjs')], {
       cwd:ROOT, stdio:'inherit', windowsHide:true,
       env:{...process.env, APP_ENV:'preprod', PREPROD_DATABASE_URL:env.DATABASE_PREPROD,
@@ -197,14 +214,16 @@ async function main() {
         PREPROD_TEST_PASSWORD:env.PREPROD_TEST_PASSWORD,
         ANONYMIZE_PREPROD_CONFIRM:'ANONYMIZE_PREPROD', ANONYMIZE_PREPROD_DRY_RUN:'false'},
     });
-    if (result.error || result.status !== 0) fail('Anonymisation PREPROD en échec.');
+    if (result.error || result.status !== 0) fail('Anonymisation PREPROD en échec (voir étape et code SQL ci-dessus).');
+    } else console.log('Anonymisation ignorée explicitement. Les données métier et comptes sont conservés.');
   } catch (error) {
     console.error('ERREUR : tentative de restauration de la PREPROD précédente.');
     try { restore(preprod,ppFile); console.error('PREPROD précédente restaurée.'); }
     catch (rollback) {console.error('ROLLBACK ÉCHOUÉ : laisser PREPROD HORS SERVICE et restaurer manuellement ' + ppFile); console.error(rollback.message);}
     throw error;
   }
-  console.log('PREPROD copiée et anonymisée. Contrôler les services externes avant de réactiver PREPROD.');
+  console.log(options.anonymize?'PREPROD copiée et anonymisée (contrôles résiduels nécessaires).':'PREPROD copiée SANS anonymisation. Données réelles : accès strictement restreint.');
+  console.log('Contrôler les services externes avant de réactiver PREPROD.');
   console.log('Sauvegardes conservées dans : ' + dir);
 }
 main().catch(error => {console.error('[ERREUR] ' + error.message); process.exitCode=1;});

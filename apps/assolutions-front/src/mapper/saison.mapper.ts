@@ -1,3 +1,4 @@
+import { dateInputValue } from '@shared/index';
 import { Injectable } from '@angular/core';
 import { Saison, CreateSaisonDto, UpdateSaisonDto } from '@shared/lib/saison.interface';
 import { SaisonPageVm, SaisonSortField, Saison_VM, SortDirection } from '../vm/saison-page.vm';
@@ -34,8 +35,8 @@ export class SaisonMapper {
       project_id: Number(raw.project_id),
       nom: raw.nom ?? '',
       active: !!raw.active,
-      date_debut: raw.date_debut ?? '',
-      date_fin: raw.date_fin ?? '',
+      date_debut: dateInputValue(raw.date_debut),
+      date_fin: dateInputValue(raw.date_fin),
       saison_precedente: raw.saison_precedente ?? undefined,
       tarif_avant_groupes: !!raw.tarif_avant_groupes,
       inscriptions_ouvertes: raw.inscriptions_ouvertes !== false,

@@ -60,3 +60,14 @@ export class SouscriptionWebhookResolverService {
     };
   }
 }
+
+/** Never select an arbitrary club when provider IDs overlap. Metadata is only
+ * a routing hint; the payment is confirmed with the project's own credentials. */
+export async function resolveWebhookSubscription(repo:Repository<SouscriptionEntity>,helloAsso:HelloAssoService,payload:unknown):Promise<SouscriptionEntity|null>{
+  const checkoutId=helloAsso.extractCheckoutIntentId(payload);
+  if(!checkoutId)return null;
+  const sid=helloAsso.extractSubscriptionId(payload);
+  if(sid)return repo.findOne({where:{id:sid,helloasso_checkout_intent_id:checkoutId}});
+  const matches=await repo.find({where:{helloasso_checkout_intent_id:checkoutId},take:2});
+  return matches.length===1?matches[0]:null;
+}

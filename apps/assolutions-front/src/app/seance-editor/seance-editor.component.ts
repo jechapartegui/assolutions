@@ -1,3 +1,4 @@
+import { dateInputValue, parseDateInput } from '@shared/index';
 import { Component, EventEmitter, Input, OnChanges, OnInit, Output, SimpleChanges, ViewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { CalendrierApiService, Calendrier } from '../../services/calendrier-api.service';
@@ -105,9 +106,10 @@ export class SeanceEditorComponent implements OnInit, OnChanges {
     if (this.vm.editModeSerie) {
       this.serieDateDebut ||= this.toDateInput(this.vm.activeSaison?.date_debut ?? this.seance.date_seance);
       this.serieDateFin ||= this.toDateInput(this.vm.activeSaison?.date_fin);
-      if (this.serieDateDebut) this.seance.date_seance = new Date(`${this.serieDateDebut}T00:00:00`);
+      if (this.serieDateDebut) this.seance.date_seance = (parseDateInput(this.serieDateDebut) ?? new Date(NaN));
     }
 
+    this.onDureeChange();
     this.majListeProf();
     this.checkall();
   }
@@ -117,7 +119,10 @@ export class SeanceEditorComponent implements OnInit, OnChanges {
   }
 
   set dateValue(value: string) {
-    if (value && this.seance) this.seance.date_seance = new Date(`${value}T00:00:00`);
+    if (this.seance) {
+      this.seance.date_seance = parseDateInput(value) ?? new Date(NaN);
+      this.checkall();
+    }
   }
 
   get coursDisponibles() { return this.vm?.refs?.listeCours ?? []; }
@@ -181,7 +186,7 @@ export class SeanceEditorComponent implements OnInit, OnChanges {
     const ids = await this.repository.createSerie(
       this.seance,
       new Date(`${this.serieDateDebut}T00:00:00`),
-      new Date(`${this.serieDateFin}T00:00:00`),
+      (parseDateInput(this.serieDateFin) ?? new Date(NaN)),
       jour,
     );
 
@@ -252,8 +257,8 @@ export class SeanceEditorComponent implements OnInit, OnChanges {
     if (!this.seance?.seanceProfesseurs?.length) {
       this.rProf = { key: false, value: $localize`Un encadrant est nécessaire pour le cours` };
     }
-    const datesOk = !this.vm.editModeSerie || (!!this.serieDateDebut && !!this.serieDateFin && this.serieDateDebut <= this.serieDateFin);
-    this.vm.isValid = this.rNom.key && this.rProf.key && datesOk;
+    const datesOk = !this.vm.editModeSerie ? !!this.dateValue : (!!this.serieDateDebut && !!this.serieDateFin && this.serieDateDebut <= this.serieDateFin);
+    this.vm.isValid = this.rNom.key && this.rProf.key && datesOk && !!this.mapper.calculerHeureFin(this.seance?.heure_debut, this.seance?.duree_seance);
   }
 
   onTypeChange(): void {
@@ -305,6 +310,7 @@ export class SeanceEditorComponent implements OnInit, OnChanges {
 
   onDureeChange(): void {
     this.seance.heure_fin = this.mapper.calculerHeureFin(this.seance.heure_debut, this.seance.duree_seance);
+    this.checkall();
   }
 
   toggleGroupe(groupeId: number): void {
@@ -395,9 +401,7 @@ export class SeanceEditorComponent implements OnInit, OnChanges {
   }
 
   private toDateInput(value: Date | string | null | undefined): string {
-    if (!value) return '';
-    if (typeof value === 'string') return value.slice(0, 10);
-    return Number.isNaN(value.getTime()) ? '' : value.toISOString().slice(0, 10);
+    return dateInputValue(value);
   }
 
   private dayName(value: string): string {

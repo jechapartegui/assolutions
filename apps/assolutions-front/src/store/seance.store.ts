@@ -1,3 +1,5 @@
+import { SeanceApiService } from '../services/seance-api.service';
+import { dateInputValue } from '@shared/index';
 import { Injectable, computed, signal } from '@angular/core';
 import { KeyValuePair, ProfLight_VM, Seance_VM } from '@shared/index';
 
@@ -69,6 +71,7 @@ export class SeanceStore extends CachedScreenStore<SeancePageVm> {
     private readonly groupeDataStore: GroupeDataStore,
     private readonly coursDataStore: CoursDataStore,
     private readonly contratProfDataStore: ContratProfDataStore,
+    private readonly seanceApi: SeanceApiService,
   ) {
     super(SeanceStore.TTL_MS);
   }
@@ -353,6 +356,25 @@ export class SeanceStore extends CachedScreenStore<SeancePageVm> {
       this.patch({ action: '' });
       throw e;
     }
+  }
+
+  async saveInlineSeance(id: number, changes: Pick<Seance_VM, 'nom' | 'date_seance' | 'heure_debut' | 'duree_seance' | 'lieu_id' | 'type_seance'>): Promise<Seance_VM> {
+    const saisonId = this.state().activeSaison?.id ?? 0;
+    if (!saisonId) throw new Error('Saison active introuvable');
+    const current = await this.seanceDataStore.getOrLoad(id, saisonId, { force: true });
+    if (current.type_seance !== changes.type_seance &&
+        (current.cours || current.type_seance === 'ENTRAINEMENT' || changes.type_seance === 'ENTRAINEMENT')) {
+      throw new Error('Modifier le type dans la fiche détaillée.');
+    }
+    await this.seanceApi.updateInline(id, {
+      label: changes.nom, type_seance: changes.type_seance, date_seance: dateInputValue(changes.date_seance),
+      heure_debut: changes.heure_debut, duree_seance: changes.duree_seance, lieu_id: changes.lieu_id,
+    });
+    const saved = await this.seanceDataStore.getOrLoad(id, saisonId, { force: true });
+    this.menuStore.patchLocalSeance(saved);
+    this.rebuildListFromDataStore(saved);
+    this.syncCurrentSnapshot();
+    return saved;
   }
 
   async saveEditedSeance(): Promise<Seance_VM> {

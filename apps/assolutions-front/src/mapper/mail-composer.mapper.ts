@@ -50,7 +50,7 @@ export class MailComposerMapper {
       { type: 'annulation', label: 'Annulation séance', icon: 'fa-ban', description: 'Prévenir les participants d’une séance annulée.' },
       { type: 'convocation', label: 'Convocation', icon: 'fa-bullhorn', description: 'Envoyer une convocation à un événement.' },
       { type: 'bienvenue', label: 'Bienvenue', icon: 'fa-handshake', description: 'Envoyer un mail d’accueil.' },
-      { type: 'serie_seance', label: 'Championnat', icon: 'fa-trophy', description: 'Composer un mail avec plusieurs séances.' },
+      { type: 'serie_seance', label: 'Championnat', icon: 'fa-trophy', description: 'Composer un mail à partir d’un calendrier.' },
       { type: 'vide', label: 'Message libre', icon: 'fa-pen', description: 'Partir d’un message vide.' },
     ];
   }

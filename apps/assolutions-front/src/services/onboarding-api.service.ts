@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { ApiClientService } from './api-client.service';
 
 export type OnboardingStatus = {
-  project: { id: number; nom: string; activite: string | null } | null;
+  project: { id: number; nom: string; activite: string | null; email: string; public: boolean } | null;
   counts: {
     saison: number;
     lieu: number;
@@ -10,6 +10,8 @@ export type OnboardingStatus = {
     professeur: number;
     contrat: number;
     banque: number;
+    tarif: number;
+    seance: number;
   };
   steps: {
     project: boolean;
@@ -20,7 +22,11 @@ export type OnboardingStatus = {
     contrat: boolean;
     mails: boolean;
     banque: boolean;
+    tarif: boolean;
+    seance: boolean;
   };
+  inscriptions_ouvertes: boolean;
+  paiement: 'HELLOASSO' | 'MANUEL';
   required_done: number;
   required_total: number;
   complete: boolean;
@@ -30,7 +36,9 @@ export type BootstrapClubRequest = {
   club_name: string;
   activity: string;
   email: string;
-  password?: string | null;
+  club_email: string;
+  phone?: string;
+  password: string;
 };
 
 export type BootstrapClubResponse = {
@@ -52,6 +60,10 @@ export class OnboardingApiService {
 
   status(): Promise<OnboardingStatus> {
     return this.api.GET<OnboardingStatus>(`${this.base}/status`);
+  }
+
+  fillMailDefaults(): Promise<OnboardingStatus> {
+    return this.api.POST<OnboardingStatus>(`${this.base}/mail-defaults`, {});
   }
 
   createDefaultBank(): Promise<{ id: number; nom: string; type: string }> {

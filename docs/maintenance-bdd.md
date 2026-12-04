@@ -31,7 +31,10 @@ Exécuter **npm run db:setup**. L'assistant lit le fichier local apps/assolution
 | npm run db:backup:prod:plan | Vérification de configuration, sans connexion |
 | npm run db:backup:prod | Export PROD compressé vers le disque local |
 | npm run db:prod-to-preprod:plan | Vérification de configuration, sans connexion |
-| node scripts/db-maintenance.cjs prod-to-preprod --execute --preprod-isolated | Copie destructive vers PREPROD avec anonymisation et confirmation |
+| npm run db:copie-prod-preprod-sans-anonymisation | Copie sans anonymisation, confirmation obligatoire |
+| npm run db:copie-prod-preprod-avec-anonymisation | Copie avec anonymisation, confirmation obligatoire |
+| npm run db:copie-prod-preprod-sans-anonymisation:plan | Simulation sans connexion |
+| npm run db:copie-prod-preprod-avec-anonymisation:plan | Simulation sans connexion |
 | npm run db:preprod-to-local | Copie PREPROD → PostgreSQL local, script PowerShell existant |
 
 Les dumps sont déposés par défaut dans Documents/Assolutions/Backups, hors Git. Pour utiliser D:\AssolutionsBackups, utiliser directement `node scripts/db-maintenance.cjs backup-prod --output-dir=D:\AssolutionsBackups` ; pour PROD → PREPROD, ajouter `--output-dir=D:\AssolutionsBackups` à la commande `node` directe, après les autres arguments. On évite la transmission incertaine des options par npm.
@@ -63,10 +66,10 @@ Installer les outils PostgreSQL (psql, pg_dump, pg_restore). Le programme cherch
 2. **Suspendre manuellement les API, workers et crons PREPROD dans Render**. Aucune requête métier ne doit s'exécuter pendant la restauration/anonymisation.
 3. Désactiver les effets externes PREPROD : MAIL_SANDBOX=true, HELLOASSO_ENV=sandbox, GOOGLE_CALENDAR_ENABLED=false, GOOGLE_CALENDAR_AUTO_SYNC=false ; vérifier également les autres intégrations et secrets.
 4. Exécuter le plan : npm run db:prod-to-preprod:plan
-5. Exécuter : node scripts/db-maintenance.cjs prod-to-preprod --execute --preprod-isolated ; saisir exactement REMPLACER_PREPROD. **Le paramètre --preprod-isolated est une attestation manuelle, pas une vérification de Render.**
-6. Le programme réalise successivement : export PROD, vérification de l'archive, sauvegarde initiale PREPROD, remplacement du schéma public PREPROD, puis appel de scripts/anonymize-preprod.cjs.
+5. Exécuter : npm run db:copie-prod-preprod-sans-anonymisation ou npm run db:copie-prod-preprod-avec-anonymisation ; saisir exactement REMPLACER_PREPROD. **Le paramètre --preprod-isolated est une attestation manuelle, pas une vérification de Render.**
+6. Le programme réalise successivement : export PROD, vérification de l'archive, sauvegarde initiale PREPROD, remplacement du schéma public PREPROD, puis appel de scripts/anonymize-preprod.cjs seulement en mode avec anonymisation. Le DROP/CREATE et le restore sont dans une seule transaction. Les identifiants HelloAsso copiés sont purgés et le SMTP en base neutralisé dans les deux modes. Le reste des données métier est conservé en mode sans anonymisation. Prévoir de l'espace disque supplémentaire pour le SQL temporaire (supprimé à la fin).
 7. En cas d'échec, il tente de restaurer l'ancienne PREPROD. **Si le rollback échoue, conserver PREPROD hors service** et restaurer manuellement l'archive assolutions-preprod-avant-*.dump.
-8. Lire le rapport d'anonymisation et vérifier les colonnes sensibles restantes. **L'anonymiseur existant doit encore être audité ; son succès technique ne prouve pas l'anonymisation exhaustive.**
+8. En mode anonymisé, lire le rapport d'anonymisation et vérifier les colonnes sensibles restantes. **L'anonymiseur existant doit encore être audité ; son succès technique ne prouve pas l'anonymisation exhaustive.**
 9. Vérifier les comptes, les droits, les données et l'absence de connexions externes avant de redémarrer PREPROD.
 
 **Une copie brute de PROD existe temporairement en PREPROD entre la restauration et l'anonymisation : il est impératif que l'application soit isolée.** À terme, préférer une base de staging locale dédiée, anonymisée AVANT l'envoi en PREPROD.
@@ -86,3 +89,9 @@ Le format produit est PostgreSQL custom (compression 9), avec un fichier SHA-256
 Une fois les trois parcours validés et une restauration indépendante testée, **seulement alors** désactiver puis supprimer le cron Render PROD → PREPROD. Cette opération sur Render reste manuelle.
 
 Ne jamais supprimer une base sur Render sur la seule base de son nom. Vérifier ses connexions, sa destination et la valeur de ses variables d'environnement.
+
+## Décembre 2026 — deux commandes explicites
+- Le mode sans anonymisation n'exige pas PREPROD_TEST_PASSWORD et ne lance jamais l'anonymiseur. Il conserve les logins, mots de passe et données personnelles : usage de reproduction temporaire, accès restreint, pas de test public. Les secrets HelloAsso de PROD ne sont pas copiés en configuration exploitable ; reconfigurer le sandbox au besoin. Les identifiants historiques et données métier restent présents. SMTP en base neutralisé ; MAIL_SANDBOX et Google désactivé restent obligatoires, ainsi que l'isolation des autres intégrations.
+- Le mode avec anonymisation conserve le retour arrière par archive PREPROD en cas d'échec. Les traces RUN et SQLSTATE permettent de diagnostiquer l'étape fautive. L'anonymisation est une pseudonymisation de test, non une garantie d'anonymat irréversible.
+- Les commandes npm d'exécution contiennent l'attestation --preprod-isolated : **ne les lancer qu'après isolation réelle de PREPROD**. Le prompt REMPLACER_PREPROD reste obligatoire. L'ancien nom et le cron Render restent inchangés.
+- Après une copie, rejouer les migrations absentes de PROD (notamment 20261204_project_payment.sql si le backend PREPROD l'exige) avant de redémarrer.

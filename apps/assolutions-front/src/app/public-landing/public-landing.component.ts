@@ -12,6 +12,8 @@ export class PublicLandingComponent {
   clubName = '';
   activity = '';
   email = '';
+  clubEmail = '';
+  phone = '';
   password = '';
   passwordConfirm = '';
   loading = false;
@@ -24,18 +26,19 @@ export class PublicLandingComponent {
   ) {}
 
   async submit(): Promise<void> {
+    if (this.loading || this.success) return;
     this.error = '';
     this.success = '';
 
-    if (!this.clubName.trim() || !this.activity.trim() || !this.email.trim()) {
-      this.error = 'Le nom du club, l’activité et l’adresse email sont obligatoires.';
+    if (!this.clubName.trim() || !this.activity.trim() || !this.email.trim() || !this.clubEmail.trim()) {
+      this.error = 'Le nom, l’activité et les deux adresses email sont obligatoires.';
       return;
     }
-    if (this.password && this.password !== this.passwordConfirm) {
+    if (this.password !== this.passwordConfirm) {
       this.error = 'Les mots de passe ne correspondent pas.';
       return;
     }
-    if (this.password && (this.password.length < 8 || !/\d/.test(this.password))) {
+    if (this.password.length < 8 || !/\d/.test(this.password)) {
       this.error = 'Le mot de passe doit contenir au moins 8 caractères et un chiffre.';
       return;
     }
@@ -46,9 +49,13 @@ export class PublicLandingComponent {
         club_name: this.clubName.trim(),
         activity: this.activity.trim(),
         email: this.email.trim().toLowerCase(),
-        password: this.password.trim() || null,
+        club_email: this.clubEmail.trim().toLowerCase(),
+        phone: this.phone.trim() || undefined,
+        password: this.password,
       });
-      this.success = `Le club « ${result.project_name} » est créé. Un email d’activation vient d’être envoyé à ${result.email}.`;
+      this.success = `Le club « ${result.project_name} » est créé. Consultez la boîte de réception de ${result.email} et les courriers indésirables pour activer le compte. En cas de difficulté, contactez-nous.`;
+      this.password = '';
+      this.passwordConfirm = '';
     } catch (error: any) {
       this.error = error?.error?.message ?? error?.message ?? 'Impossible de créer le club pour le moment.';
     } finally {

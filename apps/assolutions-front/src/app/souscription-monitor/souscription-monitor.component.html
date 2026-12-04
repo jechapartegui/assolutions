@@ -156,6 +156,16 @@
       <button type="button" class="delete is-medium" (click)="closeDetail()" aria-label="Fermer" i18n-aria-label></button>
     </header>
 
+    <article class="message is-info" *ngIf="detail.souscription.statut==='EN_ATTENTE_PAIEMENT' && detail.souscription.helloasso_payment_state==='MANUAL_PENDING'">
+      <div class="message-body">
+        <strong i18n="@@payment.pendingAdmin">Paiement hors plateforme à contrôler</strong>
+        <p i18n="@@payment.confirmActual">Ne confirmez qu’après avoir vérifié l’encaissement réel du montant du dossier.</p>
+        <div class="buttons mt-3">
+          <button type="button" class="button is-success" [disabled]="processingManual || !detail.compte" [class.is-loading]="processingManual" (click)="processManual(true)" i18n="@@payment.received">Confirmer le paiement reçu</button>
+          <button type="button" class="button is-danger is-light" [disabled]="processingManual" (click)="processManual(false)" i18n="@@payment.cancelApplication">Annuler le dossier</button>
+        </div>
+      </div>
+    </article>
     <div class="detail-summary-grid">
       <div class="summary-item">
         <span i18n>Montant</span>

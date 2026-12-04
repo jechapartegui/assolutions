@@ -135,3 +135,22 @@ test('commandes npm plan : flags explicites, jamais option à transmettre', () =
   assert.equal(packageJson.scripts['db:prod-to-preprod:plan'], 'node scripts/db-maintenance.cjs prod-to-preprod --plan');
   assert.equal(packageJson.scripts['db:setup:check'], 'node scripts/configure-db-maintenance.cjs --check');
 });
+
+test('plan des deux modes explicites, sans connexion ni secret de test',()=>{
+ for(const [op,mode] of [['prod-to-preprod-raw','SANS ANONYMISATION'],['prod-to-preprod-anonymized','AVEC ANONYMISATION']]){
+   const r=run([op,'--plan'],v=>v.replace(/^PREPROD_TEST_PASSWORD=.*\n/m,''));
+   assert.equal(r.status,0,r.stderr);assert.match(r.stdout,new RegExp(mode));assert.match(r.stdout,/PLAN VALIDE/);assert.doesNotMatch(r.stdout,/Export PROD|fakepass/);
+ }
+});
+test('les deux modes refusent une exécution sans attestation',()=>{
+ for(const op of ['prod-to-preprod-raw','prod-to-preprod-anonymized']){
+  const r=run([op]);assert.notEqual(r.status,0);assert.match(r.stderr,/Restauration interdite/);
+ }
+});
+test('les commandes de copie npm ont leur mode et drapeaux explicites',()=>{
+ const scripts=JSON.parse(fs.readFileSync(path.resolve(__dirname,'..','..','package.json'),'utf8')).scripts;
+ for(const [mode,op] of [['sans','raw'],['avec','anonymized']]){
+  assert.equal(scripts['db:copie-prod-preprod-'+mode+'-anonymisation'],'node scripts/db-maintenance.cjs prod-to-preprod-'+op+' --execute --preprod-isolated');
+  assert.equal(scripts['db:copie-prod-preprod-'+mode+'-anonymisation:plan'],'node scripts/db-maintenance.cjs prod-to-preprod-'+op+' --plan');
+ }
+});

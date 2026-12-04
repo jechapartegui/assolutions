@@ -95,6 +95,13 @@ export class SouscriptionTunnelComponent implements OnInit {
     public readonly appStore: AppStore,
   ) {}
 
+  get manualPayment(): boolean {
+    return this.context?.mode_paiement === 'MANUEL';
+  }
+  get manualPending(): boolean {
+    return this.returnSubscription?.statut === 'EN_ATTENTE_PAIEMENT' && this.returnSubscription?.helloasso_payment_state === 'MANUAL_PENDING';
+  }
+
   get isAdminMode(): boolean {
     return this.adminPersonId > 0 && this.adminAccountId > 0;
   }
@@ -124,6 +131,10 @@ export class SouscriptionTunnelComponent implements OnInit {
     this.isReturnMode = isReturnRoute;
 
     await this.loadContext();
+    if (!this.isAdminMode && this.context?.dossier_paiement_manuel) {
+      this.isReturnMode = await this.confirmReturn(this.context.dossier_paiement_manuel);
+      if (this.isReturnMode) return;
+    }
     this.restoreStoredState();
 
     if (this.adminPersonId > 0) {
@@ -346,6 +357,7 @@ export class SouscriptionTunnelComponent implements OnInit {
   }
 
   get maxInstallments(): number {
+    if (this.manualPayment && !this.isAdminMode) return 1;
     const maxima = this.selectedPeople
       .map((person) =>
         person.tarifs.find((tariff) => tariff.id === this.choice(person.id).tariffId)
@@ -493,7 +505,7 @@ export class SouscriptionTunnelComponent implements OnInit {
         last_name: this.payerLastName.trim(),
         email: this.payerEmail.trim(),
       },
-      nb_echeances: this.installments,
+      nb_echeances: this.manualPayment && !this.isAdminMode ? 1 : this.installments,
       code_promo: this.promoCode.trim() || null,
       personnes: this.selectedPeople.map((person) => ({
         personne_id: person.id,
@@ -523,19 +535,24 @@ export class SouscriptionTunnelComponent implements OnInit {
   async pay(): Promise<void> {
     const draft = await this.saveDraft();
     if (!draft) return;
-    await this.run('Ouverture du paiement HelloAsso', async () => {
+    await this.run(this.manualPayment ? 'Transmission du dossier' : 'Ouverture du paiement HelloAsso', async () => {
       const checkout = await this.api.checkout(draft.id);
       this.draft = checkout.souscription;
       if (checkout.redirectUrl) {
         window.location.assign(checkout.redirectUrl);
       } else {
         this.returnSubscription = checkout.souscription;
-        this.returnConfirmed = true;
-        this.returnMessage = 'Inscription finalisée sans paiement';
+        this.returnConfirmed = checkout.souscription.statut === 'FINALISEE';
+        this.returnMessage = this.returnConfirmed ? 'Inscription finalisée sans paiement' : 'Dossier transmis. Réglez auprès du club ; votre inscription sera activée après confirmation de l’encaissement.';
         this.isReturnMode = true;
         this.clearStoredState();
       }
     });
+  }
+
+  async refreshReturn(): Promise<void> {
+    if (!this.returnSubscription || this.loading) return;
+    await this.confirmReturn(this.returnSubscription.id);
   }
 
   async validateManualPayment(): Promise<void> {
@@ -661,6 +678,7 @@ export class SouscriptionTunnelComponent implements OnInit {
       });
       this.draft = this.context.brouillon ?? null;
       if (this.draft) this.restoreDraft(this.draft);
+      if (this.manualPayment && !this.isAdminMode) this.installments = 1;
     });
   }
 

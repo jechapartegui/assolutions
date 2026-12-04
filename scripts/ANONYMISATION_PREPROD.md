@@ -57,3 +57,6 @@ Que l'anonymisation soit activée ou non, la préprod doit conserver :
 - des secrets JWT / TOKEN_PEPPER distincts de la production
 
 Lorsque `PREPROD_ANONYMIZE_AFTER_REFRESH=false`, l'accès à la préprod doit être considéré comme un accès à des données de production.
+
+## Copie manuelle depuis le PC (décembre 2026)
+Voir [maintenance BDD](../docs/maintenance-bdd.md). Deux commandes explicites permettent de copier avec ou sans anonymisation. L'anonymiseur commun couvre désormais contacts (nom réel de table), représentants légaux et les nouveaux champs HelloAsso du projet. Les traces RUN identifient l'étape en cas d'erreur SQL. Le contrôle résiduel reste nécessaire.

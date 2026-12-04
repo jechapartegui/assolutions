@@ -1,3 +1,4 @@
+import { dateInputValue } from '@shared/index';
 import {
   Component,
   EventEmitter,
@@ -253,6 +254,17 @@ export class AdherentEditorComponent implements OnInit, OnChanges, OnDestroy {
   // ---------------------------------------------------------------------------
   // Date de naissance
   // ---------------------------------------------------------------------------
+
+  get birthDateInput(): string {
+    const parsed = this.parseBirthDate(this.dateNaissanceText);
+    return dateInputValue(parsed);
+  }
+
+  get todayDateInput(): string { return dateInputValue(new Date()); }
+
+  setBirthDateInput(value: string): void {
+    this.setDateNaissanceValue(value ? value.split('-').reverse().join('/') : '');
+  }
 
   get dateNaissanceValue(): string {
     return this.dateNaissanceText;
