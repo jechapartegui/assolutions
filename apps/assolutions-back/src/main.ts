@@ -220,6 +220,13 @@ async function bootstrap() {
   });
 
   installRateLimit(app, {
+    name: 'super-admin-auth',
+    max: 10,
+    windowMs: 15 * 60 * 1000,
+    match: (req) => /^\/api\/super-admin\/(login|execute)\/?$/.test(String(req.path ?? '')),
+  });
+
+  installRateLimit(app, {
     name: 'auth',
     max: 20,
     windowMs: 15 * 60 * 1000,

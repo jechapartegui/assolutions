@@ -43,6 +43,7 @@ import { CalendrierModule } from '../calendrier/calendrier.module';
 import { SeanceProfesseurModule } from '../seance_professeur/seance_professeur.module';
 import { SouscriptionModule } from '../souscription/souscription.module';
 import { StockModule } from '../stock/stock.module';
+import { SuperAdminModule } from '../super-admin/super-admin.module';
 import { TarifInscriptionModule } from '../tarif_inscription/tarif_inscription.module';
 import { AdhesionModule } from './adhesion/adhesion.module';
 import { MesSeancesModule } from './mes_seances/mes_seances.module';
@@ -175,6 +176,7 @@ const environmentFile = resolveEnvironmentFile();
     CalendrierModule,
     SeanceProfesseurModule,
     StockModule,
+    SuperAdminModule,
   ],
   providers: [
     {

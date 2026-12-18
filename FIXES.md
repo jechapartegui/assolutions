@@ -85,6 +85,12 @@ Toutes ces issues sont fermées avec l'état **completed**.
 | 100 | Bloquer les nouvelles inscriptions côté adhérent | GH #100 | Open |
 | 101 | Finaliser le workflow CRA professeur / club / facturation | GH #101 | Open |
 
+## Fix 130 — en développement
+
+| Fix | Objet fonctionnel | Issue | État |
+|---:|---|---:|---|
+| 130 | Centre de contrôle Super Admin et exécution contrôlée SQL PREPROD/PROD | GH #130 | Open |
+
 ## Règle de livraison à partir du Fix 77
 
 1. **Fix N = issue GitHub #N** ;

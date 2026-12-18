@@ -38,7 +38,10 @@
     "db:copie-prod-preprod-sans-anonymisation": "node scripts/db-maintenance.cjs prod-to-preprod-raw --execute --preprod-isolated",
     "db:copie-prod-preprod-avec-anonymisation": "node scripts/db-maintenance.cjs prod-to-preprod-anonymized --execute --preprod-isolated",
     "db:copie-prod-preprod-sans-anonymisation:plan": "node scripts/db-maintenance.cjs prod-to-preprod-raw --plan",
-    "db:copie-prod-preprod-avec-anonymisation:plan": "node scripts/db-maintenance.cjs prod-to-preprod-anonymized --plan"
+    "db:copie-prod-preprod-avec-anonymisation:plan": "node scripts/db-maintenance.cjs prod-to-preprod-anonymized --plan",
+    "db:super-admin": "node scripts/super-admin-setup.cjs",
+    "db:super-admin:script": "node scripts/super-admin-run-sql.cjs",
+    "db:test:super-admin": "node --test scripts/tests/super-admin.test.cjs"
   },
   "dependencies": {
     "@angular/animations": "20.3.29",

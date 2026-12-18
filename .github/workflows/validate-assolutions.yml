@@ -50,6 +50,9 @@ jobs:
       - name: Build backend
         run: npm run build:back
 
+      - name: Test Super Admin security and safety helpers
+        run: npm run db:test:super-admin
+
       - name: Build frontend preprod
         run: npm run build:front:preprod
 
