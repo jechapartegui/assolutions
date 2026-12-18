@@ -40,14 +40,16 @@ npm run db:demo:football -- --target=nonprod
 
 ### Plan, simulation et vérification
 
+Sous PowerShell, préférer les commandes `:dry-run` dédiées pour éviter toute perte de l'argument lors du passage par npm. Vérifier que le terminal annonce `Simulation SQL : ROLLBACK final` avant de poursuivre.
+
 ```powershell
 # Contrôle de la configuration, sans connexion ni modification
 npm run db:demo:football -- --plan
 npm run db:demo:football:preprod -- --plan
 
 # Exécute les SQL et les contrôles, puis annule la transaction
-npm run db:demo:football -- --dry-run
-npm run db:demo:football:preprod -- --dry-run
+npm run db:demo:football:dry-run
+npm run db:demo:football:preprod:dry-run
 
 # Tests unitaires du lanceur (aucune connexion à PostgreSQL)
 npm run db:test:demo
