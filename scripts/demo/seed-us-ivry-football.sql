@@ -41,12 +41,12 @@ BEGIN
  IF (SELECT count(DISTINCT code) FROM public.classe_comptable WHERE project_id IS NULL AND actif AND lang='fr' AND code IN ('701','604','641','601','651/6582','741','707','624/625','616','613'))<>10 THEN
     RAISE EXCEPTION 'Plan comptable de référence incomplet : appliquer les migrations AsSolutions avant le seed.';
  END IF;
-END $;
+END $$;
 -- Après une copie/restauration ou un import d'identifiants explicites, les séquences
 -- peuvent être en retard. Ne réparer que les 32 séquences utilisées par cette démo.
 -- La garde hors PROD et le contrôle de doublon ci-dessus restent obligatoires.
 -- ALTER SEQUENCE RESTART est transactionnel, contrairement à setval.
-DO $
+DO $$
 DECLARE
  cible_seq record;
  seq regclass;
@@ -103,18 +103,18 @@ BEGIN
    END IF;
    EXECUTE format('SELECT max(%I)::bigint FROM public.%I',cible_seq.column_name,cible_seq.table_name) INTO maximum;
    EXECUTE format('SELECT last_value, is_called FROM %s',seq) INTO valeur,appelee;
-   IF maximum IS NOT NULL AND maximum >= valeur + CASE WHEN appelee THEN 1 ELSE 0 END THEN
+   IF maximum IS NOT NULL AND maximum >= valeur + (CASE WHEN appelee THEN 1 ELSE 0 END) THEN
      -- Bloquer uniquement les écritures sur la table à réparer et relire son état.
      EXECUTE format('LOCK TABLE public.%I IN SHARE ROW EXCLUSIVE MODE',cible_seq.table_name);
      EXECUTE format('SELECT max(%I)::bigint FROM public.%I',cible_seq.column_name,cible_seq.table_name) INTO maximum;
      EXECUTE format('SELECT last_value, is_called FROM %s',seq) INTO valeur,appelee;
-     IF maximum IS NOT NULL AND maximum >= valeur + CASE WHEN appelee THEN 1 ELSE 0 END THEN
+     IF maximum IS NOT NULL AND maximum >= valeur + (CASE WHEN appelee THEN 1 ELSE 0 END) THEN
        EXECUTE format('ALTER SEQUENCE %s RESTART WITH %s',seq,maximum+1);
        RAISE NOTICE 'Séquence % réalignée : prochain ID %',seq,maximum+1;
      END IF;
    END IF;
  END LOOP;
-END $;
+END $$;
 CREATE TEMP TABLE seed_context ON COMMIT DROP AS
 WITH d AS (SELECT CURRENT_DATE AS today), y AS (
  SELECT today,extract(year FROM today)::int-CASE WHEN extract(month FROM today)<9 THEN 1 ELSE 0 END AS start_year FROM d
