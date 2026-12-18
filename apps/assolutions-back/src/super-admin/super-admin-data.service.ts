@@ -171,8 +171,36 @@ export class SuperAdminDataService implements OnModuleDestroy {
         await c.query(`SELECT current_database() AS database, current_setting('server_version') AS postgres,
         pg_database_size(current_database())::text AS bytes, (SELECT count(*) FROM pg_stat_activity WHERE datname=current_database())::int AS connections,
         (SELECT count(*) FROM pg_stat_user_tables)::int AS tables, pg_postmaster_start_time() AS started_at`);
+      const counts: Record<string, string> = {};
+      for (const table of [
+        'project',
+        'compte',
+        'personne',
+        'groupes',
+        'cours',
+        'seance',
+        'saison',
+      ]) {
+        const allowed = await c.query(
+          `SELECT to_regclass($1) IS NOT NULL AND COALESCE(has_any_column_privilege(to_regclass($1),'SELECT'),false) AS ok`,
+          ['public.' + table]
+        );
+        if (allowed.rows[0]?.ok)
+          counts[table] = (
+            await c.query(
+              `SELECT count(*)::text AS count FROM public.${id(table)}`
+            )
+          ).rows[0].count;
+      }
+      const statistics = (
+        await c.query(
+          `SELECT relname AS table_name,seq_scan,idx_scan,n_live_tup,n_dead_tup,last_autovacuum,last_autoanalyze FROM pg_stat_user_tables ORDER BY n_dead_tup DESC LIMIT 50`
+        )
+      ).rows;
       return {
         ...r.rows[0],
+        counts,
+        statistics,
         environment: this.auth.environment,
         writeEnabled: this.auth.writeEnabled,
         uptime_seconds: Math.floor(process.uptime()),
@@ -224,8 +252,27 @@ export class SuperAdminDataService implements OnModuleDestroy {
         } OFFSET $${params.length}`,
         params,
       });
+      const constraints = (
+        await c.query(
+          `SELECT conname AS name,contype AS type,pg_get_constraintdef(oid) AS definition FROM pg_constraint WHERE conrelid=to_regclass($1) ORDER BY conname`,
+          ['public.' + table]
+        )
+      ).rows;
+      const indexes = (
+        await c.query(
+          `SELECT indexrelid::regclass::text AS name,indisunique AS unique,indisvalid AS valid,pg_get_indexdef(indexrelid) AS definition FROM pg_index WHERE indrelid=to_regclass($1) ORDER BY indexrelid`,
+          ['public.' + table]
+        )
+      ).rows;
+      await this.auth.audit('BROWSE', table, 'OK', {
+        page,
+        rows: r.rows.length > limit ? limit : r.rows.length,
+        filtered: !!search,
+      });
       return {
         columns: cols,
+        constraints,
+        indexes,
         rows: r.rows.slice(0, limit),
         more: r.rows.length > limit,
         page,
@@ -284,6 +331,10 @@ export class SuperAdminDataService implements OnModuleDestroy {
       throw new BadRequestException('1 à 20 instructions maximum');
     const statements = raw.map((x) => {
       const s = statementKind(x);
+      if (/\bRETURNING\b/i.test(s.sql))
+        throw new BadRequestException(
+          'RETURNING exclu des lots web ; utiliser SELECT séparément pour lire le résultat'
+        );
       if (s.kind !== 'write')
         throw new BadRequestException(
           'Le lot doit contenir seulement INSERT/UPDATE/DELETE'
@@ -304,6 +355,35 @@ export class SuperAdminDataService implements OnModuleDestroy {
       const pk = cols.filter((x) => x.pk).map((x) => x.name);
       const values = obj(input.values) ? input.values : {};
       const fields = Object.keys(values);
+      if (operation === 'insert' && Array.isArray(input.values)) {
+        if (!input.values.length || input.values.length > 100)
+          throw new BadRequestException('Import limité à 100 lignes');
+        return input.values.map((record) => {
+          if (!obj(record))
+            throw new BadRequestException(
+              'Chaque ligne doit être un objet JSON'
+            );
+          const keys = Object.keys(record);
+          if (
+            !keys.length ||
+            keys.some(
+              (k) =>
+                !cols.some(
+                  (x) => x.name === k && !x.pk && !x.generated && x.insertable
+                )
+            )
+          )
+            throw new BadRequestException('Colonne non insérable');
+          return {
+            sql: `INSERT INTO public.${id(table)} (${keys
+              .map(id)
+              .join(',')}) VALUES (${keys
+              .map((_, i) => '$' + (i + 1))
+              .join(',')})`,
+            params: keys.map((k) => record[k]),
+          };
+        });
+      }
       const keys = Array.isArray(input.keys) ? input.keys : [];
       if (
         operation !== 'insert' &&

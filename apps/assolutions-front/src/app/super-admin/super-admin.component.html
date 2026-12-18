@@ -109,6 +109,13 @@
           <small>Version</small><strong>{{ dashboard.version }}</strong>
         </div>
       </div>
+      <h3>Comptages exacts</h3>
+      <div class="metrics" *ngIf="dashboard?.counts">
+        <div *ngFor="let count of dashboard.counts | keyvalue">
+          <small>{{ count.key }}</small
+          ><strong>{{ count.value }}</strong>
+        </div>
+      </div>
       <h3>Accès directs</h3>
       <div class="actions">
         <button (click)="openTable('project')">Projets</button
@@ -201,8 +208,16 @@
           </table>
         </div>
       </details>
+      <details *ngIf="table">
+        <summary>Relations, contraintes et index PostgreSQL</summary>
+        <pre>{{ json(constraints) }}</pre>
+        <pre>{{ json(indexes) }}</pre>
+      </details>
       <div class="actions" *ngIf="writeEnabled && table">
         <button (click)="edit('insert')">Créer</button
+        ><button (click)="duplicate()" [disabled]="selected.size !== 1">
+          Dupliquer</button
+        ><button (click)="edit('insert'); values = '[]'">Importer JSON</button
         ><button (click)="edit('update')" [disabled]="!selected.size">
           Modifier sélection ({{ selected.size }})</button
         ><button
@@ -277,10 +292,8 @@
           d'autres tables.
         </p>
         <label *ngIf="operation !== 'delete'"
-          >Valeurs JSON (uniquement les champs à écrire)<textarea
-            rows="10"
-            [(ngModel)]="values"
-          ></textarea></label
+          >Valeurs JSON (objet ou, pour une création, tableau de 100 objets
+          maximum)<textarea rows="10" [(ngModel)]="values"></textarea></label
         ><button [disabled]="busy" (click)="prepareCrud()">
           Prévisualiser le plan
         </button>

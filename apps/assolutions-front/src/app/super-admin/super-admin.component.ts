@@ -39,6 +39,8 @@ export class SuperAdminComponent implements OnDestroy {
   sort = '';
   direction = 'asc';
   columns: any[] = [];
+  constraints: any[] = [];
+  indexes: any[] = [];
   rows: any[] = [];
   more = false;
   selected = new Set<number>();
@@ -123,6 +125,8 @@ export class SuperAdminComponent implements OnDestroy {
     this.writeEnabled = false;
     this.rows = [];
     this.columns = [];
+    this.constraints = [];
+    this.indexes = [];
     this.result = null;
     this.dashboard = null;
     this.audit = [];
@@ -214,6 +218,8 @@ export class SuperAdminComponent implements OnDestroy {
     });
     const r = await this.api('browse?' + q);
     this.columns = r.columns;
+    this.constraints = r.constraints || [];
+    this.indexes = r.indexes || [];
     this.rows = r.rows;
     this.more = r.more;
   }
@@ -251,6 +257,20 @@ export class SuperAdminComponent implements OnDestroy {
         2
       );
     }
+  }
+  duplicate() {
+    if (this.selected.size !== 1) return;
+    const row = this.rows[Array.from(this.selected)[0]];
+    this.edit('insert');
+    this.values = JSON.stringify(
+      Object.fromEntries(
+        this.columns
+          .filter((c) => c.insertable && !c.pk && !c.generated)
+          .map((c) => [c.name, row[c.name]])
+      ),
+      null,
+      2
+    );
   }
   prepareCrud() {
     void this.run(async () => {
