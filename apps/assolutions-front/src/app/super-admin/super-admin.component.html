@@ -1,8 +1,8 @@
 <main class="sa">
   <header>
     <div>
-      <h1>Assolutions · Super Admin</h1>
-      <p>Centre de maintenance technique</p>
+      <h1 i18n>Assolutions · Super Admin</h1>
+      <p i18n>Centre de maintenance technique</p>
     </div>
     <strong class="env" [class.prod]="expected === 'prod'">{{
       expected.toUpperCase()
@@ -11,11 +11,11 @@
   <div class="error" role="alert" *ngIf="error">{{ error }}</div>
   <div class="notice" role="status" *ngIf="notice">{{ notice }}</div>
   <section class="panel login" *ngIf="!connected">
-    <h2>Authentification indépendante</h2>
-    <p>Accès réservé à l'exploitant. Session de 30 minutes.</p>
+    <h2 i18n>Authentification indépendante</h2>
+    <p i18n>Accès réservé à l'exploitant. Session de 30 minutes.</p>
     <form (ngSubmit)="login()">
       <label
-        >Mot de passe
+         i18n>Mot de passe
         <input
           name="password"
           type="password"
@@ -23,7 +23,7 @@
           required
           [(ngModel)]="password" /></label
       ><label
-        >Code d'authentification
+         i18n>Code d'authentification
         <input
           name="otp"
           inputmode="numeric"
@@ -31,7 +31,7 @@
           maxlength="6"
           required
           [(ngModel)]="otp" /></label
-      ><button [disabled]="busy || !password || otp.length !== 6">
+      ><button [disabled]="busy || !password || otp.length !== 6" i18n>
         Connexion
       </button>
     </form>
@@ -42,104 +42,104 @@
         [class.active]="tab === 'dashboard'"
         (click)="open('dashboard')"
         [disabled]="busy"
-      >
+       i18n>
         Tableau de bord</button
       ><button
         [class.active]="tab === 'explorer'"
         (click)="open('explorer')"
         [disabled]="busy"
-      >
+       i18n>
         Données / FORCE</button
       ><button
         [class.active]="tab === 'sql'"
         (click)="open('sql')"
         [disabled]="busy"
-      >
+       i18n>
         SQL / Scripts</button
       ><button
         [class.active]="tab === 'integrity'"
         (click)="open('integrity')"
         [disabled]="busy"
-      >
+       i18n>
         Intégrité</button
       ><button
         [class.active]="tab === 'maintenance'"
         (click)="open('maintenance')"
         [disabled]="busy"
-      >
+       i18n>
         Intégrations</button
       ><button
         [class.active]="tab === 'audit'"
         (click)="open('audit')"
         [disabled]="busy"
-      >
+       i18n>
         Audit</button
-      ><button class="logout" (click)="logout()" [disabled]="busy">
+      ><button class="logout" (click)="logout()" [disabled]="busy" i18n>
         Déconnexion
       </button>
     </nav>
-    <p *ngIf="!writeEnabled" class="notice">
+    <p *ngIf="!writeEnabled" class="notice" i18n>
       Mode lecture seule. Les écritures sont désactivées côté serveur.
     </p>
-    <p *ngIf="busy" role="status">Chargement…</p>
+    <p *ngIf="busy" role="status" i18n>Chargement…</p>
     <section class="panel" *ngIf="tab === 'dashboard'">
-      <h2>État du système</h2>
+      <h2 i18n>État du système</h2>
       <div class="metrics" *ngIf="dashboard">
         <div>
-          <small>Base PostgreSQL</small
+          <small i18n>Base PostgreSQL</small
           ><strong>{{ dashboard.database }}</strong>
         </div>
         <div>
-          <small>Volume</small
+          <small i18n>Volume</small
           ><strong
-            >{{ (+dashboard.bytes / 1024 / 1024).toFixed(1) }} Mio</strong
+             i18n>{{ (+dashboard.bytes / 1024 / 1024).toFixed(1) }} Mio</strong
           >
         </div>
         <div>
-          <small>Tables</small><strong>{{ dashboard.tables }}</strong>
+          <small i18n>Tables</small><strong>{{ dashboard.tables }}</strong>
         </div>
         <div>
-          <small>Connexions</small><strong>{{ dashboard.connections }}</strong>
+          <small i18n>Connexions</small><strong>{{ dashboard.connections }}</strong>
         </div>
         <div>
-          <small>Mémoire backend</small
-          ><strong>{{ dashboard.process_memory_mb }} Mio</strong>
+          <small i18n>Mémoire backend</small
+          ><strong i18n>{{ dashboard.process_memory_mb }} Mio</strong>
         </div>
         <div>
-          <small>Version</small><strong>{{ dashboard.version }}</strong>
+          <small i18n>Version</small><strong>{{ dashboard.version }}</strong>
         </div>
       </div>
-      <h3>Comptages exacts</h3>
+      <h3 i18n>Comptages exacts</h3>
       <div class="metrics" *ngIf="dashboard?.counts">
         <div *ngFor="let count of dashboard.counts | keyvalue">
           <small>{{ count.key }}</small
           ><strong>{{ count.value }}</strong>
         </div>
       </div>
-      <h3>Accès directs</h3>
+      <h3 i18n>Accès directs</h3>
       <div class="actions">
-        <button (click)="openTable('project')">Projets</button
-        ><button (click)="openTable('compte')">Comptes</button
-        ><button (click)="openTable('personne')">Personnes</button
-        ><button (click)="openTable('seance')">Séances</button
-        ><button (click)="openTable('cra')">CRA</button
-        ><button (click)="openTable('calendrier')">Google Agenda</button
-        ><button (click)="openTable('souscription')">
+        <button (click)="openTable('project')" i18n>Projets</button
+        ><button (click)="openTable('compte')" i18n>Comptes</button
+        ><button (click)="openTable('personne')" i18n>Personnes</button
+        ><button (click)="openTable('seance')" i18n>Séances</button
+        ><button (click)="openTable('cra')" i18n>CRA</button
+        ><button (click)="openTable('calendrier')" i18n>Google Agenda</button
+        ><button (click)="openTable('souscription')" i18n>
           Inscriptions / paiements</button
-        ><button (click)="openTable('flux_financier')">Finances</button>
+        ><button (click)="openTable('flux_financier')" i18n>Finances</button>
       </div>
       <details *ngIf="dashboard">
-        <summary>Diagnostic technique</summary>
+        <summary i18n>Diagnostic technique</summary>
         <pre>{{ json(dashboard) }}</pre>
       </details>
-      <h3>Tables disponibles (estimations PostgreSQL)</h3>
+      <h3 i18n>Tables disponibles (estimations PostgreSQL)</h3>
       <div class="scroll">
         <table>
           <thead>
             <tr>
-              <th>Table</th>
-              <th>Lignes estimées</th>
-              <th>Volume</th>
+              <th i18n>Table</th>
+              <th i18n>Lignes estimées</th>
+              <th i18n>Volume</th>
             </tr>
           </thead>
           <tbody>
@@ -150,25 +150,25 @@
                 </button>
               </td>
               <td>{{ t.estimated_rows }}</td>
-              <td>{{ (+t.bytes / 1024).toFixed(0) }} Kio</td>
+              <td i18n>{{ (+t.bytes / 1024).toFixed(0) }} Kio</td>
             </tr>
           </tbody>
         </table>
       </div>
     </section>
     <section class="panel" *ngIf="tab === 'explorer'">
-      <h2>Explorateur des données</h2>
+      <h2 i18n>Explorateur des données</h2>
       <div class="actions">
         <input
           aria-label="Filtrer les tables"
           placeholder="Filtrer les tables"
           [(ngModel)]="tableFilter"
-        /><select
+         i18n-aria-label i18n-placeholder/><select
           aria-label="Table"
           [ngModel]="table"
           (ngModelChange)="openTable($event)"
-        >
-          <option value="" disabled>Choisir une table</option>
+         i18n-aria-label>
+          <option value="" disabled i18n>Choisir une table</option>
           <option *ngFor="let t of filteredTables" [value]="t.name">
             {{ t.name }}
           </option></select
@@ -177,25 +177,25 @@
           placeholder="Rechercher dans les colonnes"
           [(ngModel)]="search"
           (keyup.enter)="browse(true)"
-        /><button (click)="browse(true)" [disabled]="!table || busy">
+         i18n-aria-label i18n-placeholder/><button (click)="browse(true)" [disabled]="!table || busy" i18n>
           Rechercher</button
-        ><button (click)="download('csv')" [disabled]="!rows.length">
+        ><button (click)="download('csv')" [disabled]="!rows.length" i18n>
           CSV page</button
-        ><button (click)="download('json')" [disabled]="!rows.length">
+        ><button (click)="download('json')" [disabled]="!rows.length" i18n>
           JSON page
         </button>
       </div>
       <details *ngIf="columns.length">
-        <summary>Structure / droits des colonnes</summary>
+        <summary i18n>Structure / droits des colonnes</summary>
         <div class="scroll">
           <table>
             <tr>
-              <th>Colonne</th>
-              <th>Type</th>
-              <th>Clé primaire</th>
-              <th>Nullable</th>
-              <th>Insert</th>
-              <th>Update</th>
+              <th i18n>Colonne</th>
+              <th i18n>Type</th>
+              <th i18n>Clé primaire</th>
+              <th i18n>Nullable</th>
+              <th i18n>Insert</th>
+              <th i18n>Update</th>
             </tr>
             <tr *ngFor="let c of columns">
               <td>{{ c.name }}</td>
@@ -209,22 +209,22 @@
         </div>
       </details>
       <details *ngIf="table">
-        <summary>Relations, contraintes et index PostgreSQL</summary>
+        <summary i18n>Relations, contraintes et index PostgreSQL</summary>
         <pre>{{ json(constraints) }}</pre>
         <pre>{{ json(indexes) }}</pre>
       </details>
       <div class="actions" *ngIf="writeEnabled && table">
-        <button (click)="edit('insert')">Créer</button
-        ><button (click)="duplicate()" [disabled]="selected.size !== 1">
+        <button (click)="edit('insert')" i18n>Créer</button
+        ><button (click)="duplicate()" [disabled]="selected.size !== 1" i18n>
           Dupliquer</button
-        ><button (click)="edit('insert'); values = '[]'">Importer JSON</button
-        ><button (click)="edit('update')" [disabled]="!selected.size">
+        ><button (click)="edit('insert'); values = '[]'" i18n>Importer JSON</button
+        ><button (click)="edit('update')" [disabled]="!selected.size" i18n>
           Modifier sélection ({{ selected.size }})</button
         ><button
           class="danger"
           (click)="edit('delete')"
           [disabled]="!selected.size"
-        >
+         i18n>
           Supprimer sélection
         </button>
       </div>
@@ -238,7 +238,7 @@
                   aria-label="Tout sélectionner"
                   [checked]="rows.length > 0 && selected.size === rows.length"
                   (change)="selectAll($any($event.target).checked)"
-                />
+                 i18n-aria-label/>
               </th>
               <th *ngFor="let c of columns">
                 <button class="link" (click)="setSort(c.name)">
@@ -269,16 +269,16 @@
         <button
           [disabled]="page === 0 || busy"
           (click)="page = page - 1; browse()"
-        >
+         i18n>
           Précédent</button
-        ><span>Page {{ page + 1 }} · {{ rows.length }} lignes</span
-        ><button [disabled]="!more || busy" (click)="page = page + 1; browse()">
+        ><span i18n>Page {{ page + 1 }} · {{ rows.length }} lignes</span
+        ><button [disabled]="!more || busy" (click)="page = page + 1; browse()" i18n>
           Suivant</button
         ><select
           aria-label="Lignes par page"
           [(ngModel)]="limit"
           (change)="browse(true)"
-        >
+         i18n-aria-label>
           <option [ngValue]="25">25</option>
           <option [ngValue]="50">50</option>
           <option [ngValue]="100">100</option>
@@ -286,52 +286,52 @@
       </div>
       <section class="edit" *ngIf="editing">
         <h3>{{ operation }} · {{ table }}</h3>
-        <p>
+        <p i18n>
           Écriture directe : les services métier ne sont pas exécutés. Les
           contraintes SQL restent actives. Les cascades peuvent affecter
           d'autres tables.
         </p>
         <label *ngIf="operation !== 'delete'"
-          >Valeurs JSON (objet ou, pour une création, tableau de 100 objets
+           i18n>Valeurs JSON (objet ou, pour une création, tableau de 100 objets
           maximum)<textarea rows="10" [(ngModel)]="values"></textarea></label
-        ><button [disabled]="busy" (click)="prepareCrud()">
+        ><button [disabled]="busy" (click)="prepareCrud()" i18n>
           Prévisualiser le plan
         </button>
-        <button (click)="editing = false; cancelPreview()">Annuler</button>
+        <button (click)="editing = false; cancelPreview()" i18n>Annuler</button>
       </section>
     </section>
     <section class="panel" *ngIf="tab === 'sql'">
-      <h2>Console PostgreSQL</h2>
-      <p>
+      <h2 i18n>Console PostgreSQL</h2>
+      <p i18n>
         SELECT / WITH en lecture seule. INSERT / UPDATE / DELETE en écriture
         confirmée. Pas de DDL ni de commandes système. Les résultats sont
         plafonnés à 500 lignes.
       </p>
       <label
-        >Requête SQL<textarea
+         i18n>Requête SQL<textarea
           spellcheck="false"
           rows="8"
           [(ngModel)]="sql"
         ></textarea>
       </label>
       <div class="actions">
-        <button [disabled]="busy" (click)="read()">Exécuter en lecture</button
-        ><button [disabled]="!writeEnabled || busy" (click)="prepareSql()">
+        <button [disabled]="busy" (click)="read()" i18n>Exécuter en lecture</button
+        ><button [disabled]="!writeEnabled || busy" (click)="prepareSql()" i18n>
           Prévisualiser écriture</button
         ><button
           [disabled]="!result?.rows?.length"
           (click)="download('csv', true)"
-        >
+         i18n>
           CSV résultat</button
         ><button
           [disabled]="!result?.rows?.length"
           (click)="download('json', true)"
-        >
+         i18n>
           JSON résultat
         </button>
       </div>
       <div *ngIf="result">
-        <p>
+        <p i18n>
           {{ result.rows.length }} lignes · {{ result.elapsedMs }} ms
           <span *ngIf="result.truncated">· résultat tronqué</span>
         </p>
@@ -348,8 +348,8 @@
           </table>
         </div>
       </div>
-      <h3>Scripts transactionnels</h3>
-      <p>
+      <h3 i18n>Scripts transactionnels</h3>
+      <p i18n>
         Lot JSON de 1 à 20 instructions DML, dans l'ordre. Une erreur annule
         tout le lot. PREPROD et PROD sont indépendantes : choisir le bon site.
       </p>
@@ -358,12 +358,12 @@
         rows="8"
         spellcheck="false"
         [(ngModel)]="script"
-      ></textarea
-      ><button [disabled]="!writeEnabled || busy" (click)="prepareSql(true)">
+       i18n-aria-label></textarea
+      ><button [disabled]="!writeEnabled || busy" (click)="prepareSql(true)" i18n>
         Prévisualiser le script
       </button>
-      <h3>Favoris de cet environnement</h3>
-      <p>
+      <h3 i18n>Favoris de cet environnement</h3>
+      <p i18n>
         Ne pas conserver de données personnelles ou de secrets dans les requêtes
         favorites.
       </p>
@@ -372,31 +372,31 @@
           aria-label="Nom du favori"
           [(ngModel)]="favoriteName"
           placeholder="Nom"
-        /><button [disabled]="busy || !favoriteName" (click)="favoriteSave()">
+         i18n-aria-label i18n-placeholder/><button [disabled]="busy || !favoriteName" (click)="favoriteSave()" i18n>
           Sauver requête</button
         ><button
           [disabled]="busy || !favoriteName"
           (click)="favoriteSave(true)"
-        >
+         i18n>
           Sauver script
         </button>
       </div>
       <div *ngFor="let f of favorites" class="favorite">
         <button (click)="favoriteLoad(f)">{{ f.name }}</button
-        ><button (click)="favoriteRemove(f.name)">Supprimer</button>
+        ><button (click)="favoriteRemove(f.name)" i18n>Supprimer</button>
       </div>
     </section>
     <section class="panel" *ngIf="tab === 'integrity'">
-      <h2>Contrôles d'intégrité</h2>
-      <p>
+      <h2 i18n>Contrôles d'intégrité</h2>
+      <p i18n>
         Contraintes non validées, index invalides et doublons de login. Aucun
         changement automatique.
       </p>
       <pre>{{ json(integrity) }}</pre>
     </section>
     <section class="panel" *ngIf="tab === 'maintenance'">
-      <h2>Actions métier et intégrations</h2>
-      <p>
+      <h2 i18n>Actions métier et intégrations</h2>
+      <p i18n>
         Diagnostic des agendas et des comptes. Les actions métier utilisent les
         services existants, pas des mises à jour SQL arbitraires.
       </p>
@@ -404,11 +404,11 @@
       <div class="scroll">
         <table>
           <tr>
-            <th>ID</th>
-            <th>Projet</th>
-            <th>Agenda</th>
-            <th>État</th>
-            <th>En attente</th>
+            <th i18n>ID</th>
+            <th i18n>Projet</th>
+            <th i18n>Agenda</th>
+            <th i18n>État</th>
+            <th i18n>En attente</th>
           </tr>
           <tr *ngFor="let c of maintenance?.calendars">
             <td>{{ c.id }}</td>
@@ -419,12 +419,12 @@
           </tr>
         </table>
       </div>
-      <p *ngIf="!maintenance?.enabled">
+      <p *ngIf="!maintenance?.enabled" i18n>
         Actions externes désactivées côté serveur.
       </p>
       <form *ngIf="maintenance?.enabled" (ngSubmit)="runTask()">
         <label
-          >Action<select name="taskKind" [(ngModel)]="taskKind">
+           i18n>Action<select name="taskKind" [(ngModel)]="taskKind">
             <option value="calendar-sync">
               Relancer la synchronisation Google
             </option>
@@ -433,27 +433,27 @@
             </option>
           </select></label
         >
-        <p>
+        <p i18n>
           Ces actions peuvent modifier Google ou envoyer un email. Elles ne sont
           pas annulables par rollback.
         </p>
         <label
-          >ID du calendrier ou du compte<input
+           i18n>ID du calendrier ou du compte<input
             name="taskId"
             type="number"
             min="1"
             [(ngModel)]="taskId" /></label
         ><label
-          >Confirmation EXECUTER {{ expected.toUpperCase()
+           i18n>Confirmation EXECUTER {{ expected.toUpperCase()
           }}<input name="tc" [(ngModel)]="confirmation" /></label
         ><label
-          >Mot de passe<input
+           i18n>Mot de passe<input
             name="tp"
             type="password"
             [(ngModel)]="stepPassword"
             autocomplete="off" /></label
         ><label
-          >Nouveau TOTP<input
+           i18n>Nouveau TOTP<input
             name="to"
             [(ngModel)]="stepOtp"
             inputmode="numeric"
@@ -467,26 +467,26 @@
             !stepPassword ||
             stepOtp.length !== 6
           "
-        >
+         i18n>
           Lancer
         </button>
       </form>
       <pre *ngIf="taskResult">{{ json(taskResult) }}</pre>
     </section>
     <section class="panel" *ngIf="tab === 'audit'">
-      <h2>Journal d'audit</h2>
-      <p>
+      <h2 i18n>Journal d'audit</h2>
+      <p i18n>
         Les 200 derniers événements de cet environnement. Les requêtes sont
         représentées par leur empreinte, sans valeurs ni secrets.
       </p>
       <div class="scroll">
         <table>
           <tr>
-            <th>Date</th>
-            <th>Opération</th>
-            <th>Cible</th>
-            <th>Résultat</th>
-            <th>Détail</th>
+            <th i18n>Date</th>
+            <th i18n>Opération</th>
+            <th i18n>Cible</th>
+            <th i18n>Résultat</th>
+            <th i18n>Détail</th>
           </tr>
           <tr *ngFor="let a of audit">
             <td>{{ a.created_at | date : 'dd/MM/yyyy HH:mm:ss' }}</td>
@@ -499,27 +499,27 @@
       </div>
     </section>
     <section class="panel confirmation" *ngIf="preview">
-      <h2>Validation de l'écriture · {{ expected.toUpperCase() }}</h2>
-      <p>
+      <h2 i18n>Validation de l'écriture · {{ expected.toUpperCase() }}</h2>
+      <p i18n>
         Plan estimatif, sans exécution préalable. Maximum
         {{ preview.limit }} lignes directement affectées (cascades non
         comprises). Vérifier soigneusement chaque instruction.
       </p>
       <pre>{{ json(preview.statements) }}</pre>
       <details>
-        <summary>Plan EXPLAIN</summary>
+        <summary i18n>Plan EXPLAIN</summary>
         <pre>{{ json(preview.plans) }}</pre>
       </details>
       <form (ngSubmit)="execute()">
         <label
-          >Taper {{ preview.confirmation }}
+           i18n>Taper {{ preview.confirmation }}
           <input
             name="confirmation"
             [(ngModel)]="confirmation"
             autocomplete="off"
             required /></label
         ><label
-          >Mot de passe
+           i18n>Mot de passe
           <input
             name="stepPassword"
             [(ngModel)]="stepPassword"
@@ -527,7 +527,7 @@
             autocomplete="off"
             required /></label
         ><label
-          >Nouveau code TOTP
+           i18n>Nouveau code TOTP
           <input
             name="stepOtp"
             [(ngModel)]="stepOtp"
@@ -543,10 +543,10 @@
             !stepPassword ||
             stepOtp.length !== 6
           "
-        >
+         i18n>
           Confirmer et COMMIT
         </button>
-        <button type="button" (click)="cancelPreview()">Annuler</button>
+        <button type="button" (click)="cancelPreview()" i18n>Annuler</button>
       </form>
     </section>
   </ng-container>
