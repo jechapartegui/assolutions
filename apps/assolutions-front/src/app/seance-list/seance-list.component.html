@@ -14,14 +14,14 @@
       <button class="button is-success is-light mobile-optional-action" type="button" (click)="exportExcel()"><span class="icon"><i class="fas fa-file-excel"></i></span><span i18n>Excel</span></button>
       <button class="button is-primary is-light" type="button" (click)="createSeance.emit(false)"><span class="icon"><i class="fas fa-plus"></i></span><span i18n>Créer</span></button>
       <button class="button is-link is-light" type="button" (click)="createSeance.emit(true)"><span class="icon"><i class="fas fa-layer-group"></i></span><span i18n>Créer une série</span></button>
-      <button *ngIf="isAdmin" class="button is-warning is-light seance-multi-action" type="button" (click)="toggleMultiSelectMode()"><span class="icon"><i class="fas fa-check-double"></i></span><span *ngIf="!vm.multiSelectMode" i18n>Sélection multiple</span><span *ngIf="vm.multiSelectMode" i18n>Quitter la sélection</span></button>
+      <button *ngIf="isAdmin" class="button is-warning is-light seance-multi-action" type="button" [disabled]="!!vm.action" (click)="toggleMultiSelectMode()"><span class="icon"><i class="fas fa-check-double"></i></span><span *ngIf="!vm.multiSelectMode" i18n>Sélection multiple</span><span *ngIf="vm.multiSelectMode" i18n>Quitter la sélection</span></button>
     </div>
 
     <div class="seance-bulk-toolbar" *ngIf="isAdmin && vm.multiSelectMode">
       <span class="tag is-warning is-light" i18n>{{ vm.selectedIds?.length || 0 }} sélectionnée(s)</span>
       <div class="buttons mb-0">
-        <button class="button is-danger is-light" type="button" [disabled]="!(vm.selectedIds?.length)" (click)="deleteSelection()"><span class="icon"><i class="fas fa-trash"></i></span><span i18n>Supprimer</span></button>
-        <button class="button is-light" type="button" (click)="store.clearSelection()"><span class="icon"><i class="fas fa-xmark"></i></span><span i18n>Annuler</span></button>
+        <button class="button is-danger is-light" type="button" [disabled]="!!vm.action || !(vm.selectedIds?.length)" (click)="deleteSelection()"><span class="icon"><i class="fas fa-trash"></i></span><span i18n>Supprimer</span></button>
+        <button class="button is-light" type="button" [disabled]="!!vm.action" (click)="store.clearSelection()"><span class="icon"><i class="fas fa-xmark"></i></span><span i18n>Annuler</span></button>
       </div>
     </div>
   </header>
@@ -56,7 +56,7 @@
         <table class="table is-fullwidth is-hoverable seance-table">
           <thead><tr><th *ngIf="isAdmin && vm.multiSelectMode"></th><th (click)="sort('nom')" class="is-clickable" i18n>Nom</th><th (click)="sort('cours')" class="is-clickable" i18n>Cours / Type</th><th (click)="sort('date')" class="is-clickable" i18n>Date</th><th i18n>Heure / Durée</th><th i18n>Professeurs</th><th (click)="sort('lieu')" class="is-clickable" i18n>Lieu</th><th i18n>Groupes</th><th i18n>Statut</th><th i18n>Action</th></tr></thead>
           <tbody><tr *ngFor="let seance of getFilteredSeances()" [class.inline-editable]="isAdmin && !vm.multiSelectMode && !inline" (click)="beginInline(seance)">
-            <td *ngIf="isAdmin && vm.multiSelectMode"><label class="checkbox"><input type="checkbox" [checked]="isSelected(seance.id)" (change)="toggleSelection(seance.id)" /></label></td>
+            <td *ngIf="isAdmin && vm.multiSelectMode"><label class="checkbox"><input type="checkbox" [checked]="isSelected(seance.id)" [disabled]="!!vm.action" (change)="toggleSelection(seance.id)" /></label></td>
 <ng-container *ngIf="isAdmin && inline?.id === seance.id; else displayRow"><ng-container *ngIf="inline as d">
 <td><input class="input is-small inline-field" type="text" [(ngModel)]="d.nom" [disabled]="inlineSaving" aria-label="Nom" i18n-aria-label  /><p *ngIf="inlineError" class="help is-danger" role="alert">{{ inlineError }}</p></td>
 <td><span *ngIf="d.typeLocked">{{ getTypeLabel(seance) }}</span><div *ngIf="!d.typeLocked" class="select is-small inline-field"><select [(ngModel)]="d.type" [disabled]="inlineSaving" aria-label="Type" i18n-aria-label><ng-container *ngFor="let t of seanceTypes"><option *ngIf="t.value !== 'ENTRAINEMENT'" [ngValue]="t.value">{{ t.label }}</option></ng-container></select></div></td>
@@ -91,7 +91,7 @@
       <div class="exg-mobile-quick-list is-hidden-desktop" *ngIf="compactMobile">
         <div class="exg-mobile-quick-row" *ngFor="let seance of getFilteredSeances()">
           <label *ngIf="isAdmin && vm.multiSelectMode" class="checkbox exg-mobile-quick-check">
-            <input type="checkbox" [checked]="isSelected(seance.id)" (change)="toggleSelection(seance.id)" />
+            <input type="checkbox" [checked]="isSelected(seance.id)" [disabled]="!!vm.action" (change)="toggleSelection(seance.id)" />
           </label>
           <button type="button" class="exg-mobile-quick-name" (click)="open(seance)">
             {{ seance.nom || 'Séance sans nom' }}
@@ -118,7 +118,7 @@
               <p class="seance-tile-meta" *ngIf="getProfesseursLabel(seance)"><strong i18n>Encadrants :</strong> {{ getProfesseursLabel(seance) }}</p>
               <p class="seance-tile-meta" *ngIf="getGroupesLabel(seance)"><strong i18n>Groupes :</strong> {{ getGroupesLabel(seance) }}</p>
             </div>
-            <div class="seance-tile-action" *ngIf="isAdmin && vm.multiSelectMode"><label class="checkbox"><input type="checkbox" [checked]="isSelected(seance.id)" (change)="toggleSelection(seance.id)" /></label></div>
+            <div class="seance-tile-action" *ngIf="isAdmin && vm.multiSelectMode"><label class="checkbox"><input type="checkbox" [checked]="isSelected(seance.id)" [disabled]="!!vm.action" (change)="toggleSelection(seance.id)" /></label></div>
             <div class="seance-tile-action" *ngIf="!(isAdmin && vm.multiSelectMode)"><button class="button is-small is-light" type="button" (click)="open(seance)"><span class="icon"><i class="fas fa-pen"></i></span></button></div>
           </div>
         </article>
