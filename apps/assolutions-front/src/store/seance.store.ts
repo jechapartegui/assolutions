@@ -311,26 +311,28 @@ export class SeanceStore extends CachedScreenStore<SeancePageVm> {
   }
 
   async deleteSelectedSeances(): Promise<void> {
-    const ids = [...(this.state().selectedIds ?? [])];
-    if (!ids.length) return;
+    const ids = [...new Set(this.state().selectedIds ?? [])];
+    if (!ids.length || this.state().action) return;
 
     this.patch({ action: 'Suppression des séances' });
+    const completed = new Set<number>();
 
     try {
       for (const id of ids) {
         await this.seanceDataStore.delete(id);
+        completed.add(id);
       }
-
+    } finally {
+      // Même si une suppression échoue, ne pas réafficher ni resélectionner
+      // les séances déjà supprimées. Les erreurs réelles restent propagées.
+      const remaining = ids.filter((id) => !completed.has(id));
       this.rebuildListFromDataStore();
       this.patch({
-        selectedIds: [],
-        multiSelectMode: false,
+        selectedIds: remaining,
+        multiSelectMode: remaining.length > 0,
         action: '',
       });
       this.syncCurrentSnapshot();
-    } catch (e) {
-      this.patch({ action: '' });
-      throw e;
     }
   }
 

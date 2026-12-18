@@ -173,8 +173,9 @@ export class SeanceRepository {
   }
 
   async deleteSeance(seanceId: number): Promise<void> {
+    // La suppression SQL de la séance supprime déjà les liens professeurs (ON DELETE CASCADE).
+    // Ne pas appeler updatelist sur une séance qui n'existe plus.
     await this.seancesService.remove(seanceId);
-    await this.spService.updatelist(seanceId, []);
   }
 
   async updateSeanceProfs(seanceId: number, profs: Array<ProfLight_VM | any>): Promise<void> {
