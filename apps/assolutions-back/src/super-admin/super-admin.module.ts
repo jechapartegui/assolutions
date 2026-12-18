@@ -5,7 +5,6 @@ import {
   Header,
   Module,
   Post,
-  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -45,14 +44,14 @@ class SuperAdminController {
   @Get('tables') @Header('Cache-Control', 'no-store') tables() {
     return this.data.tables();
   }
-  @Get('browse') @Header('Cache-Control', 'no-store') browse(@Query() q: any) {
+  @Post('browse') @Header('Cache-Control', 'no-store') browse(@Body() q: any) {
     return this.data.browse(
-      q.table,
-      q.page,
-      q.limit,
-      q.search,
-      q.sort,
-      q.direction
+      q?.table,
+      q?.page,
+      q?.limit,
+      q?.search,
+      q?.sort,
+      q?.direction
     );
   }
   @Post('read') @Header('Cache-Control', 'no-store') read(@Body() body: any) {

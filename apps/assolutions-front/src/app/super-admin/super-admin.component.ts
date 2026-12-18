@@ -48,7 +48,7 @@ export class SuperAdminComponent implements OnDestroy {
   values = '{}';
   editing = false;
   sql = 'SELECT id, nom, actif FROM public.project ORDER BY id';
-  script = '[\n  "UPDATE public.seance SET nom = nom WHERE id = -1"\n]';
+  script = '[\n  "UPDATE public.seance SET nom = nom WHERE seance_id = -1"\n]';
   favoriteName = '';
   result: any = null;
   maintenance: any = null;
@@ -208,15 +208,15 @@ export class SuperAdminComponent implements OnDestroy {
   private async browseNow() {
     if (!this.table) return;
     this.selected.clear();
-    const q = new URLSearchParams({
+    const q = {
       table: this.table,
       page: String(this.page),
       limit: String(this.limit),
       search: this.search,
       sort: this.sort,
       direction: this.direction,
-    });
-    const r = await this.api('browse?' + q);
+    };
+    const r = await this.api('browse', q);
     this.columns = r.columns;
     this.constraints = r.constraints || [];
     this.indexes = r.indexes || [];
