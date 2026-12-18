@@ -31,6 +31,8 @@
     "db:prod-to-preprod:plan": "node scripts/db-maintenance.cjs prod-to-preprod --plan",
     "db:demo:football": "node scripts/demo/seed-football.cjs",
     "db:demo:football:preprod": "node scripts/demo/seed-football.cjs --target=preprod",
+    "db:demo:football:dry-run": "node scripts/demo/seed-football.cjs --dry-run",
+    "db:demo:football:preprod:dry-run": "node scripts/demo/seed-football.cjs --target=preprod --dry-run",
     "db:test:demo": "node --test scripts/demo/seed-football.test.cjs",
     "db:test:maintenance": "node --test scripts/tests/db-maintenance.test.cjs scripts/demo/seed-football.test.cjs",
     "db:setup": "node scripts/configure-db-maintenance.cjs",
