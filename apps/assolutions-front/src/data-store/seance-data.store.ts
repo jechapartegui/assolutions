@@ -1,6 +1,7 @@
 import { computed, Injectable, signal } from '@angular/core';
 import { Seance_VM } from '@shared/index';
 import { SeanceRepository } from '../repository/seance.repository';
+import { ApiError } from '../services/api-client.service';
 
 export type SeanceLoadMode = 'partial' | 'full';
 
@@ -213,6 +214,12 @@ replaceFullFromExternal(seances: Seance_VM[], saisonId: number): void {
       await this.repository.deleteSeance(id);
       this.removeLocal(id);
     } catch (e) {
+      // Une séance déjà supprimée ne doit pas bloquer une sélection provenant du cache.
+      // Seul le 404 métier précis est accepté, pas un 404 de route ou de saison.
+      if (e instanceof ApiError && e.status === 404 && e.message === `seance ${id} introuvable`) {
+        this.removeLocal(id);
+        return;
+      }
       this.setError(e);
       throw e;
     } finally {
