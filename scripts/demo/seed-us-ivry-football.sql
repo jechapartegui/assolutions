@@ -1,12 +1,12 @@
 -- =====================================================================
 -- ASSOLUTIONS | US IVRY FOOTBALL — DÉMONSTRATION AUTONOME
--- Installation manuelle sur PREPROD uniquement ; PAS une migration de démarrage.
+-- Installation manuelle HORS PROD via npm run db:demo:football ; PAS une migration de démarrage.
 -- Ne réutilise ni projet, saison, propriétaire, compte bancaire ni tarif existants.
 -- Club de démonstration isolé et privé, adresses personnelles fictives.
 -- Les 643 nouveaux comptes de recette ont le mot de passe testAsso1234.
 -- Aucune connexion externe, aucun envoi d'e-mail ni paiement réel.
--- Exécuter le fichier EN ENTIER dans la même connexion PostgreSQL.
--- Pour une simulation: remplacer le COMMIT final par ROLLBACK (séquences consommées).
+-- Le lanceur confirme la cible dans la même transaction, puis vérifie avant COMMIT.
+-- Pour une simulation : npm run db:demo:football -- --dry-run (séquences consommées).
 -- =====================================================================
 BEGIN;
 SET LOCAL lock_timeout = '10s';
@@ -14,9 +14,20 @@ SET LOCAL statement_timeout = '180s';
 SET LOCAL search_path = public, pg_temp;
 SET LOCAL TIME ZONE 'Europe/Paris';
 DO $$
+DECLARE
+ cible text := current_setting('assolutions.demo_target', true);
+ attendue text := current_setting('assolutions.demo_expected_database', true);
+ base text := lower(current_database());
 BEGIN
- IF current_database() <> 'assolutions_db_preprod' THEN
-   RAISE EXCEPTION 'Installation réservée à assolutions_db_preprod ; base courante = %', current_database();
+ IF cible IS NULL OR cible NOT IN ('local','preprod','nonprod') OR attendue IS DISTINCT FROM current_database() THEN
+   RAISE EXCEPTION 'Cible non confirmée : utiliser npm run db:demo:football (hors PROD).';
+ END IF;
+ IF base = 'assolutions' OR base ~ '(^|[-_])(prod|production)($|[-_])' THEN
+   RAISE EXCEPTION 'Installation interdite en PROD : %', current_database();
+ END IF;
+ IF NOT (cible = 'local' AND base = 'assolutions-db')
+   AND base !~ '(^|[-_])(local|dev|development|test|testing|recette|demo|sandbox|staging|uat|preprod|preproduction|nonprod)($|[-_])' THEN
+   RAISE EXCEPTION 'Nom de base non explicitement autorisé pour la démo : %', current_database();
  END IF;
 END $$;
 SELECT pg_advisory_xact_lock(5261218, 1000);
