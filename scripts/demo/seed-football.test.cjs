@@ -115,3 +115,19 @@ test('échec SQL ou vérification : rollback, aucune validation',async()=>{
   assert.throws(()=>checkVerification({rows:[]}),/uniques/);
   assert.throws(()=>checkVerification({rows:[{...verified,projet_public:true}]}),/non conforme/);
 });
+
+test('le seed contrôle les séquences après les gardes et avant tout nextval', () => {
+  const start = seed.indexOf('-- Après une copie/restauration');
+  const end = seed.indexOf('CREATE TEMP TABLE seed_context');
+  assert.ok(start > seed.indexOf('Démo Football déjà installée') && start < end);
+  const repair = seed.slice(start,end);
+  const expected = [...repair.matchAll(/\('([a-z_]+)','([a-z_]+)'\)/g)].map(m=>m[1]+'.'+m[2]);
+  assert.equal(expected.length,32);
+  assert.equal(new Set(expected).size,32);
+  assert.ok(expected.includes('compte_bancaire.id'));
+  for(const match of seed.matchAll(/nextval\(pg_get_serial_sequence\('public\.([a-z_]+)','([a-z_]+)'\)\)/g)) assert.ok(expected.includes(match[1]+'.'+match[2]));
+  assert.match(repair,/LOCK TABLE public\.%I IN SHARE ROW EXCLUSIVE MODE/);
+  assert.match(repair,/ALTER SEQUENCE %s RESTART WITH %s/);
+  assert.match(repair,/maximum >= valeur \+ CASE WHEN appelee THEN 1 ELSE 0 END/);
+  assert.doesNotMatch(repair,/setval\s*\(/);
+});
