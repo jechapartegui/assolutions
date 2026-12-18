@@ -474,3 +474,5 @@
     border-color: rgba(188, 211, 229, 0.2) !important;
   }
 }
+
+.onboarding-return{position:fixed;bottom:1rem;right:1rem;z-index:1050;box-shadow:0 3px 12px #0003}@media(max-width:767px){.onboarding-return{bottom:5rem}}

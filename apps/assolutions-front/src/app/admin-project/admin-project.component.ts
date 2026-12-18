@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 
 import { SaisonApiService } from '../../services/saison-api.service';
 import {
@@ -8,10 +8,12 @@ import {
   AdminProjectInfo,
   AdminProjectOverview,
   AdminProjectPerson,
+  ProjectPaymentSettings,
+  ProjectPaymentUpdate,
 } from '../../services/admin-project-api.service';
 import { AppStore } from '../app.store';
 
-type AdminProjectTab = 'PROJECT' | 'ACCOUNTS' | 'PEOPLE';
+type AdminProjectTab = 'PROJECT' | 'ACCOUNTS' | 'PEOPLE' | 'PAYMENT';
 type ProjectContactType = 'EMAIL' | 'PHONE';
 
 type ProjectContactDraft = {
@@ -65,6 +67,12 @@ export class AdminProjectComponent implements OnInit {
   people: AdminProjectPerson[] = [];
   saisons: any[] = [];
 
+  payment:ProjectPaymentSettings|null=null;
+  paymentDraft:ProjectPaymentUpdate={mode:'MANUEL',organizationSlug:'',clientId:'',clientSecret:''};
+  paymentLoading=false;
+  paymentSaving=false;
+  paymentError='';
+  paymentMessage='';
   projectDraft: ProjectDraft = this.emptyProjectDraft();
   accountSearch = '';
   personSearch = '';
@@ -82,6 +90,7 @@ export class AdminProjectComponent implements OnInit {
     private readonly api: AdminProjectApiService,
     private readonly saisonApi: SaisonApiService,
     private readonly router: Router,
+    private readonly route: ActivatedRoute,
   ) {}
 
   async ngOnInit(): Promise<void> {
@@ -89,7 +98,9 @@ export class AdminProjectComponent implements OnInit {
       await this.router.navigate(['/menu-admin']);
       return;
     }
+    if(this.route.snapshot.queryParamMap.get('tab')==='payment')this.tab='PAYMENT';
     await this.reload();
+    if(this.tab==='PAYMENT')await this.loadPayment();
   }
 
   get project(): AdminProjectInfo | null {
@@ -157,8 +168,45 @@ export class AdminProjectComponent implements OnInit {
   }
 
   setTab(tab: AdminProjectTab): void {
+    if(this.paymentSaving)return;
+    this.paymentDraft.clientSecret='';
     this.tab = tab;
     this.clearFeedback();
+    if(tab==='PAYMENT')void this.loadPayment();
+  }
+
+  private setPayment(value:ProjectPaymentSettings):void {
+    this.payment=value;
+    this.paymentDraft={mode:value.mode,organizationSlug:value.organizationSlug,clientId:value.clientId,clientSecret:''};
+  }
+  async loadPayment():Promise<void>{
+    if(this.paymentLoading||this.paymentSaving)return;
+    this.paymentLoading=true;this.paymentError='';this.paymentMessage='';
+    try{this.setPayment(await this.api.payment());}
+    catch(error:any){this.paymentError=this.errorMessage(error,'Chargement du paramétrage des paiements impossible.');}
+    finally{this.paymentLoading=false;}
+  }
+  get canSavePayment():boolean{
+    if(!this.payment||this.paymentSaving||this.paymentLoading)return false;
+    if(this.paymentDraft.mode==='MANUEL')return true;
+    return !!this.paymentDraft.organizationSlug?.trim() && !!this.paymentDraft.clientId?.trim() &&
+      (!!this.paymentDraft.clientSecret?.trim() || (this.payment.secretConfigured && this.payment.clientId===this.paymentDraft.clientId?.trim()));
+  }
+  async savePayment():Promise<void>{
+    if(!this.canSavePayment)return;
+    if(this.paymentDraft.mode==='MANUEL' && this.payment?.mode==='HELLOASSO' &&
+      !confirm('Désactiver les nouveaux paiements HelloAsso ? Les paiements en cours resteront vérifiables.'))return;
+    this.paymentSaving=true;this.paymentError='';this.paymentMessage='';
+    const dto:ProjectPaymentUpdate=this.paymentDraft.mode==='MANUEL'?{mode:'MANUEL'}:{
+      mode:'HELLOASSO',organizationSlug:this.paymentDraft.organizationSlug?.trim(),clientId:this.paymentDraft.clientId?.trim(),
+      ...(this.paymentDraft.clientSecret?.trim()?{clientSecret:this.paymentDraft.clientSecret.trim()}:{}),
+    };
+    try{
+      this.setPayment(await this.api.savePayment(dto));
+      this.paymentMessage=$localize`:@@project.payment.saved:Paramétrage des paiements enregistré.`;
+    }catch(error:any){
+      this.paymentError=this.errorMessage(error,'Impossible d’enregistrer la configuration HelloAsso.');
+    }finally{this.paymentDraft.clientSecret='';this.paymentSaving=false;}
   }
 
   addProjectContact(type: ProjectContactType): void {

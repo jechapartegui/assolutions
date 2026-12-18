@@ -1,3 +1,4 @@
+import { calculerHeureFin } from '@shared/index';
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { Cours_VM } from '@shared/index';
 import { CoursPageVm } from '../../vm/cours-page.vm';
@@ -23,6 +24,40 @@ export class CoursListComponent {
     private readonly excel: ExcelExportService,
   ) {}
 
+  inline: { id: number; nom: string; heure: string; duree: number; lieu: number } | null = null;
+  inlineSaving = false;
+  inlineError = '';
+
+  beginInline(item: Cours_VM): void {
+    if (!this.isAdmin || this.vm.multiSelectMode || this.inline || this.inlineSaving) return;
+    this.inlineError = '';
+    this.inline = { id: item.id, nom: item.nom ?? '', heure: (item.heure ?? '').slice(0, 5),
+      duree: Number(item.duree), lieu: item.lieu_id };
+  }
+
+  cancelInline(): void {
+    if (!this.inlineSaving) { this.inline = null; this.inlineError = ''; }
+  }
+
+  get inlineValid(): boolean {
+    const d = this.inline;
+    return !!d && d.nom.trim().length >= 4 && !!calculerHeureFin(d.heure, d.duree) && d.duree >= 0 &&
+      (this.vm.refs.listeLieu ?? []).some(l => Number(l.key) === Number(d.lieu));
+  }
+
+  async saveInline(): Promise<void> {
+    const d = this.inline;
+    if (!this.isAdmin || this.vm.multiSelectMode || !d || !this.inlineValid || this.inlineSaving) return;
+    this.inlineSaving = true;
+    this.inlineError = '';
+    try {
+      await this.store.saveInlineCours(d.id, { nom: d.nom.trim(), heure: d.heure, duree: d.duree, lieu_id: Number(d.lieu) });
+      this.inline = null;
+    } catch (error) {
+      this.inlineError = error instanceof Error ? error.message : $localize`Enregistrement impossible.`;
+    } finally { this.inlineSaving = false; }
+  }
+
   isSelected(id: number): boolean {
     return (this.vm.selectedIds ?? []).includes(id);
   }
@@ -32,6 +67,8 @@ export class CoursListComponent {
   }
 
   toggleMultiSelectMode(): void {
+    if (this.inlineSaving) return;
+    this.cancelInline();
     this.store.toggleMultiSelectMode();
   }
 

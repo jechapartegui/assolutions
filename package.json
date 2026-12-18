@@ -29,9 +29,16 @@
     "db:backup:prod:plan": "node scripts/db-maintenance.cjs backup-prod --plan",
     "db:prod-to-preprod": "node scripts/db-maintenance.cjs prod-to-preprod",
     "db:prod-to-preprod:plan": "node scripts/db-maintenance.cjs prod-to-preprod --plan",
-    "db:test:maintenance": "node --test scripts/tests/db-maintenance.test.cjs",
+    "db:demo:football": "node scripts/demo/seed-football.cjs",
+    "db:demo:football:preprod": "node scripts/demo/seed-football.cjs --target=preprod",
+    "db:test:demo": "node --test scripts/demo/seed-football.test.cjs",
+    "db:test:maintenance": "node --test scripts/tests/db-maintenance.test.cjs scripts/demo/seed-football.test.cjs",
     "db:setup": "node scripts/configure-db-maintenance.cjs",
-    "db:setup:check": "node scripts/configure-db-maintenance.cjs --check"
+    "db:setup:check": "node scripts/configure-db-maintenance.cjs --check",
+    "db:copie-prod-preprod-sans-anonymisation": "node scripts/db-maintenance.cjs prod-to-preprod-raw --execute --preprod-isolated",
+    "db:copie-prod-preprod-avec-anonymisation": "node scripts/db-maintenance.cjs prod-to-preprod-anonymized --execute --preprod-isolated",
+    "db:copie-prod-preprod-sans-anonymisation:plan": "node scripts/db-maintenance.cjs prod-to-preprod-raw --plan",
+    "db:copie-prod-preprod-avec-anonymisation:plan": "node scripts/db-maintenance.cjs prod-to-preprod-anonymized --plan"
   },
   "dependencies": {
     "@angular/animations": "20.3.29",

@@ -69,6 +69,7 @@
         ],
         "styles": [
           "apps/assolutions-front/src/styles.css",
+          "apps/assolutions-front/src/seo/as-ui.css",
           "apps/assolutions-front/src/light-theme.css",
           "apps/assolutions-front/src/ma-seance-overlay.css",
           "apps/assolutions-front/src/preprod-bugfixes.css",
@@ -188,6 +189,7 @@
         ],
         "styles": [
           "apps/assolutions-front/src/styles.css",
+          "apps/assolutions-front/src/seo/as-ui.css",
           "apps/assolutions-front/src/light-theme.css",
           "apps/assolutions-front/src/ma-seance-overlay.css",
           "apps/assolutions-front/src/preprod-bugfixes.css",

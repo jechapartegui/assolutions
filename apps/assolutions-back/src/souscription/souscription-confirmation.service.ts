@@ -17,6 +17,8 @@ export class SouscriptionConfirmationService {
       accountId,
     );
 
+    if (['MANUAL_PENDING', 'MANUAL_CANCELLED'].includes(latest.souscription.helloasso_payment_state ?? '')) return latest;
+
     for (let attempt = 0; attempt < 11; attempt += 1) {
       if (
         latest.paiement_confirme ||

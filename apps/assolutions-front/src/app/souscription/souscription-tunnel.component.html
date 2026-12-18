@@ -22,11 +22,13 @@
       <h1 class="title is-4">
         {{ returnConfirmed
           ? 'Inscription confirmée'
+          : manualPending ? 'Dossier en attente d’encaissement'
           : returnSubscription?.statut === 'EN_ATTENTE_PAIEMENT'
             ? 'Confirmation du paiement en cours'
             : 'Paiement refusé ou annulé' }}
       </h1>
       <p>{{ returnMessage }}</p>
+      <p *ngIf="manualPending && context?.contact_paiement"><a [href]="'mailto:'+context?.contact_paiement">{{context?.contact_paiement}}</a></p>
       <p *ngIf="returnSubscription" class="return-total" i18n>
         Dossier #{{ returnSubscription.id }} · {{ formatMoney(returnSubscription.montant_total_centimes) }}
       </p>
@@ -36,7 +38,7 @@
           class="button is-warning is-light"
           type="button"
           [disabled]="loading"
-          (click)="ngOnInit()"
+          (click)="refreshReturn()"
           i18n
         >
           Vérifier à nouveau
@@ -362,12 +364,17 @@
           </section>
 
           <div class="columns is-multiline mt-2">
-            <div class="column is-5"><label class="label" i18n>Paiement</label><div class="select is-fullwidth"><select [(ngModel)]="installments"><option *ngFor="let count of [1,2,3,4,5,6,7,8,9,10,11,12].slice(0, maxInstallments)" [ngValue]="count">{{ count === 1 ? 'En une fois' : 'En ' + count + ' fois' }}</option></select></div></div>
+            <div class="column is-5" *ngIf="!manualPayment || isAdminMode"><label class="label" i18n>Paiement</label><div class="select is-fullwidth"><select [(ngModel)]="installments"><option *ngFor="let count of [1,2,3,4,5,6,7,8,9,10,11,12].slice(0, maxInstallments)" [ngValue]="count">{{ count === 1 ? 'En une fois' : 'En ' + count + ' fois' }}</option></select></div></div>
             <div class="column is-7"><label class="label" i18n>Code promotionnel</label><div class="field has-addons"><div class="control is-expanded"><input class="input" [(ngModel)]="promoCode" /></div><div class="control"><button class="button is-light" type="button" (click)="validatePromo()" i18n>Appliquer</button></div></div><p class="help is-success" *ngIf="promoMessage">{{ promoMessage }}</p><p class="help is-danger" *ngIf="promoError">{{ promoError }}</p></div>
           </div>
 
           <div class="totals mt-4"><div><span i18n>Total initial</span><strong>{{ formatMoney(initialTotal) }}</strong></div><div *ngIf="promoDiscount"><span i18n>Remise</span><strong>- {{ formatMoney(promoDiscount) }}</strong></div><div class="total-final"><span i18n>À payer</span><strong>{{ formatMoney(finalTotal) }}</strong></div></div>
 
+          <div class="notification is-info is-light mt-4" *ngIf="manualPayment && !isAdminMode && finalTotal > 0">
+            <strong i18n="@@payment.offline">Paiement auprès de votre association</strong>
+            <p i18n="@@payment.offlineInstructions">Transmettez votre dossier, puis convenez du règlement (virement, chèque ou autre) avec le club. Aucune somme n’est débitée par AsSolutions. Le club validera votre inscription après réception du paiement.</p>
+            <p *ngIf="context?.contact_paiement"><a [href]="'mailto:'+context?.contact_paiement">{{context?.contact_paiement}}</a></p>
+          </div>
           <div class="notification is-warning is-light mt-4" *ngIf="isAdminMode">
             <strong i18n>Validation administrative</strong>
             <p i18n>Le bouton ci-dessous crée l’inscription et les groupes sans passer par HelloAsso. Il enregistre l’état MANUAL_PAID.</p>
@@ -381,7 +388,8 @@
       <footer class="subscription-footer">
         <button class="button is-light" type="button" [disabled]="step === 1 || loading" (click)="previous()" i18n>Précédent</button>
         <button *ngIf="step < 5" class="button is-primary" type="button" [disabled]="!canContinue() || loading" (click)="next()" i18n>Continuer</button>
-        <button *ngIf="step === 5 && !isAdminMode" class="button is-primary" type="button" [disabled]="!canContinue() || loading" (click)="pay()" i18n>Payer {{ formatMoney(finalTotal) }}</button>
+        <button *ngIf="step === 5 && !isAdminMode && !(manualPayment && finalTotal > 0)" class="button is-primary" type="button" [disabled]="!canContinue() || loading" (click)="pay()" i18n>Payer {{ formatMoney(finalTotal) }}</button>
+        <button *ngIf="step === 5 && !isAdminMode && manualPayment && finalTotal > 0" class="button is-primary" type="button" [disabled]="!canContinue() || loading" (click)="pay()" i18n="@@payment.submitOffline">Transmettre le dossier</button>
       </footer>
     </section>
   </ng-template>

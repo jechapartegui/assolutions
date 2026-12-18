@@ -261,6 +261,12 @@ export class SouscriptionController {
     return result;
   }
 
+  @UseGuards(ProjectAdminGuard)
+  @Post('admin/:id/annuler-manuel')
+  cancelManualAdmin(@Param('id', ParseIntPipe) id: number, @ProjectId() projectId: number) {
+    return this.service.cancelManualAdmin(id, projectId);
+  }
+
   @Post(':id/confirmer')
   async confirm(
     @Param('id', ParseIntPipe) id: number,
@@ -293,8 +299,10 @@ export class SouscriptionController {
     const normalizedPayload = await this.webhookResolver.normalize(payload);
     await this.capacity.assertWebhookCapacity(normalizedPayload);
     const result = await this.service.handleHelloAssoWebhook(normalizedPayload);
-    await this.finance.ensureFromWebhook(normalizedPayload);
-    await this.notifications.sendFromWebhook(normalizedPayload);
+    if (!('ignored' in result && result.ignored)) {
+      await this.finance.ensureFromWebhook(normalizedPayload);
+      await this.notifications.sendFromWebhook(normalizedPayload);
+    }
     return result;
   }
 

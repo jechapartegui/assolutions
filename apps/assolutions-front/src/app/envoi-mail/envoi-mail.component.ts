@@ -6,6 +6,7 @@ import { GeneratedMailVm, MailStep } from '../../vm/mail-composer.vm';
 import { Seance_VM } from '@shared/index';
 import { ContratProfApiService } from '../../services/contrat-prof-api.service';
 import { PersonneApiService } from '../../services/personne-api.service';
+import { Calendrier } from '../../services/calendrier-api.service';
 
 type GroupOption = {
   id: number;
@@ -21,6 +22,11 @@ type GroupOption = {
 export class EnvoiMailComponent implements OnInit {
   public contractProfessors: AdherentListItem_VM[] = [];
   public oneMailPerAccount = false;
+  calendars: Calendrier[] = [];
+  selectedCalendarId: number | null = null;
+  calendarsLoading = false;
+  calendarError = '';
+  private calendarRequest = 0;
   private readonly baseAdherentIds = new Set<number>();
 
   constructor(
@@ -99,7 +105,42 @@ export class EnvoiMailComponent implements OnInit {
 
   selectType(type: any): void {
     this.oneMailPerAccount = false;
+    this.calendarRequest++;
+    this.selectedCalendarId = null;
+    this.calendarError = '';
+    this.calendars = [];
+    this.calendarsLoading = false;
     this.mailStore.selectType(type);
+    if (type === 'serie_seance') void this.loadCalendars();
+  }
+
+  async loadCalendars(): Promise<void> {
+    const request = ++this.calendarRequest;
+    this.calendarsLoading = true;
+    this.calendarError = '';
+    try {
+      const calendars = await this.mailStore.listChampionshipCalendars();
+      if (request === this.calendarRequest) this.calendars = calendars;
+    } catch {
+      if (request === this.calendarRequest) this.calendarError = 'Impossible de charger les calendriers.';
+    } finally {
+      if (request === this.calendarRequest) this.calendarsLoading = false;
+    }
+  }
+
+  async selectCalendar(id: number | null): Promise<void> {
+    if (this.vm.loading) return;
+    this.selectedCalendarId = id;
+    this.calendarError = '';
+    this.mailStore.clearChampionshipCalendar();
+    const calendar = this.calendars.find(c => Number(c.id) === Number(id));
+    if (!calendar) return;
+    try {
+      await this.mailStore.selectChampionshipCalendar(calendar);
+    } catch (error: any) {
+      this.calendarError = error?.message ?? 'Impossible de charger les séances du calendrier.';
+      this.selectedCalendarId = null;
+    }
   }
 
   goStep(step: MailStep): void {
@@ -125,15 +166,6 @@ export class EnvoiMailComponent implements OnInit {
       generated: [],
       sendInfo: '',
     });
-  }
-
-  addSerieSeance(): void {
-    if (!this.vm.selectedSeance) return;
-    this.mailStore.addSeance(this.vm.selectedSeance);
-  }
-
-  removeSerieSeance(seance: Seance_VM): void {
-    this.mailStore.removeSeance(seance.id);
   }
 
   addAll(): void {
@@ -303,23 +335,7 @@ export class EnvoiMailComponent implements OnInit {
   }
 
   canValidateParams(): boolean {
-    if (!this.vm.mailType) return false;
-
-    if (this.vm.mailType === 'vide' || this.vm.mailType === 'bienvenue') {
-      return true;
-    }
-
-    if (!this.vm.dateDebut || !this.vm.dateFin) return false;
-
-    if (this.vm.mailType === 'annulation' || this.vm.mailType === 'convocation') {
-      return !!this.vm.selectedSeance;
-    }
-
-    if (this.vm.mailType === 'serie_seance') {
-      return this.vm.serieSeances.length > 0;
-    }
-
-    return true;
+    return this.mailStore.canGoAudience() && !this.calendarsLoading;
   }
 
   private applyOneMailPerAccount(): void {

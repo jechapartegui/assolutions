@@ -40,10 +40,17 @@
       <div class="cours-table-wrapper is-hidden-touch">
         <table class="table is-fullwidth is-hoverable cours-table">
           <thead><tr><th *ngIf="isAdmin && vm.multiSelectMode"></th><th (click)="sort('nom')" class="is-clickable" i18n>Nom</th><th (click)="sort('jour')" class="is-clickable" i18n>Jour</th><th i18n>Heure</th><th i18n>Durée</th><th i18n>Responsable</th><th (click)="sort('lieu')" class="is-clickable" i18n>Lieu</th><th i18n>Groupes</th><th i18n>Action</th></tr></thead>
-          <tbody><tr *ngFor="let cours of getFilteredCours()">
+          <tbody><tr *ngFor="let cours of getFilteredCours()" [class.inline-editable]="isAdmin && !vm.multiSelectMode && !inline" (click)="beginInline(cours)">
             <td *ngIf="isAdmin && vm.multiSelectMode"><input type="checkbox" [checked]="isSelected(cours.id)" (change)="toggleSelection(cours.id)" /></td>
-            <td><button class="cours-name-button" type="button" (click)="open(cours)">{{ cours.nom }}</button></td><td>{{ getJourLabel(cours.jour_semaine) }}</td><td>{{ cours.heure }}</td><td i18n>{{ cours.duree }} min</td><td>{{ getProfesseurLabel(cours) }}</td><td>{{ getLieuLabel(cours) }}</td><td><div class="tags is-small"><span class="tag is-info is-light" *ngFor="let gr of cours.groupes">{{ gr.nom }}</span></div></td><td><button class="button is-small is-light" type="button" (click)="open(cours)"><span class="icon"><i class="fas fa-pen"></i></span></button></td>
-          </tr></tbody>
+<ng-container *ngIf="isAdmin && inline?.id === cours.id; else displayRow"><ng-container *ngIf="inline as d">
+<td><input class="input is-small inline-field" type="text" [(ngModel)]="d.nom" [disabled]="inlineSaving" aria-label="Nom" i18n-aria-label  /><p *ngIf="inlineError" class="help is-danger" role="alert">{{ inlineError }}</p></td><td>{{ getJourLabel(cours.jour_semaine) }}</td><td><input class="input is-small inline-field" type="time" [(ngModel)]="d.heure" [disabled]="inlineSaving" aria-label="Heure" i18n-aria-label  /></td><td><input class="input is-small inline-field" type="number" [(ngModel)]="d.duree" [disabled]="inlineSaving" aria-label="Durée en minutes" i18n-aria-label min="0" step="1" /></td><td>{{ getProfesseurLabel(cours) }}</td><td><div class="select is-small inline-field"><select [(ngModel)]="d.lieu" [disabled]="inlineSaving" aria-label="Lieu" i18n-aria-label><option *ngFor="let l of vm.refs.listeLieu" [ngValue]="l.key">{{ l.value }}</option></select></div></td><td><div class="tags is-small"><span class="tag is-info is-light" *ngFor="let gr of cours.groupes">{{ gr.nom }}</span></div></td><td><div class="inline-row-actions">
+<button class="button is-small is-success" type="button" [disabled]="!inlineValid || inlineSaving" (click)="$event.stopPropagation(); saveInline()" title="Enregistrer" i18n-title aria-label="Enregistrer" i18n-aria-label><i class="fas fa-check"></i></button>
+<button class="button is-small is-light" type="button" [disabled]="inlineSaving" (click)="$event.stopPropagation(); cancelInline()" title="Annuler" i18n-title aria-label="Annuler" i18n-aria-label><i class="fas fa-xmark"></i></button>
+</div></td>
+</ng-container></ng-container><ng-template #displayRow>
+            <td><button class="cours-name-button" type="button" (click)="$event.stopPropagation(); isAdmin && !vm.multiSelectMode ? beginInline(cours) : open(cours)">{{ cours.nom }}</button></td><td>{{ getJourLabel(cours.jour_semaine) }}</td><td>{{ cours.heure }}</td><td i18n>{{ cours.duree }} min</td><td>{{ getProfesseurLabel(cours) }}</td><td>{{ getLieuLabel(cours) }}</td><td><div class="tags is-small"><span class="tag is-info is-light" *ngFor="let gr of cours.groupes">{{ gr.nom }}</span></div></td><td><button class="button is-small is-light" type="button" (click)="$event.stopPropagation(); open(cours)"><span class="icon"><i class="fas fa-pen"></i></span></button></td>
+          </ng-template>
+</tr></tbody>
         </table>
       </div>
 

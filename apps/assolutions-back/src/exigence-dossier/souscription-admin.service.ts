@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { DataSource, In } from 'typeorm';
 
 import { InscriptionSaisonEntity } from '../inscription_saison/inscription_saison.entity';
@@ -46,6 +46,7 @@ export class SouscriptionAdminService {
       });
       if (!subscription) throw new NotFoundException('Souscription introuvable');
       if (subscription.statut === 'FINALISEE') return;
+      if (subscription.statut !== 'BROUILLON' && !(subscription.statut === 'EN_ATTENTE_PAIEMENT' && subscription.helloasso_payment_state === 'MANUAL_PENDING')) throw new BadRequestException('Ce dossier ne peut pas être validé manuellement dans son état actuel.');
 
       const lines = await lineRepo.find({
         where: { souscription_id: subscription.id },

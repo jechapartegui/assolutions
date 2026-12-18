@@ -115,6 +115,9 @@
                 [ngModel]="dateNaissanceValue"
                 (ngModelChange)="setDateNaissanceValue($event)"
                i18n-placeholder/>
+              <input class="input mt-1" type="date" min="1900-01-01" [max]="todayDateInput"
+                aria-label="Choisir la date de naissance" i18n-aria-label
+                [ngModel]="birthDateInput" (ngModelChange)="setBirthDateInput($event)" />
               <p *ngIf="!rDateNaissance.key" class="help is-danger">
                 {{ rDateNaissance.value }}
               </p>

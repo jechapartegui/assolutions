@@ -1,7 +1,7 @@
 <div class="admin-page" *ngIf="store.isLoggedIn() && store.hasProjet() && store.isProf()">
-  <section class="admin-hero">
+  <section class="admin-hero as-hero">
     <div>
-      <p class="admin-kicker" i18n>Administration</p>
+      <p class="admin-kicker as-kicker" i18n>Administration</p>
       <h1 class="title is-4 mb-1" i18n>Centre de pilotage</h1>
       <p class="has-text-grey is-size-7" i18n>
         Choisis la saison à consulter. La saison active reste la destination des nouvelles inscriptions et réinscriptions.
@@ -36,8 +36,52 @@
     </div>
   </section>
 
+  <section class="as-panel setup-panel" *ngIf="store.isAdmin()">
+    <header class="setup-heading">
+      <div><p class="as-kicker" i18n="@@setup.headingKicker">Configuration du club</p><h2 class="title is-6 mb-1" i18n="@@setup.heading">Préparer et faire vivre mon association</h2><p class="as-muted" i18n="@@setup.subtitle">Les prérequis sont vérifiés sur la saison active. Configurez les éléments manquants dans les écrans habituels, sans assistant séparé. Les indicateurs ne remplacent pas la vérification des tarifs, des dossiers et des droits.</p></div>
+      <button *ngIf="readiness" type="button" class="button is-small is-light" (click)="setupExpanded=!setupExpanded"><i class="fa-solid" [ngClass]="setupExpanded?'fa-chevron-up':'fa-chevron-down'" aria-hidden="true"></i><span class="ml-2" i18n="@@setup.details">Détails</span></button>
+    </header>
+    <progress *ngIf="readinessLoading" class="progress is-small is-primary" max="100"></progress>
+    <div *ngIf="readinessError" class="notification is-warning is-light">{{readinessError}} <button class="button is-small" type="button" (click)="loadReadiness()" i18n="@@setup.refresh">Actualiser</button></div>
+    <ng-container *ngIf="readiness as r">
+      <div class="setup-summary">
+        <span class="tag" [class.is-success]="r.complete" [class.is-warning]="!r.complete" i18n="@@setup.progress">{{r.required_done}} / {{r.required_total}} bases configurées</span>
+        <span class="tag is-success is-light" *ngIf="registrationReady" i18n="@@setup.registrationReady">Inscriptions : prérequis renseignés</span>
+        <span class="tag is-warning is-light" *ngIf="!registrationReady" i18n="@@setup.registrationPending">Inscriptions : configuration à vérifier</span>
+      </div>
+      <div *ngIf="setupExpanded" class="setup-grid mt-3">
+        <button type="button" class="as-tile setup-tile" *ngFor="let item of setupItems" (click)="openSetup(item)" [disabled]="item.season && !r.steps.saison">
+          <span class="as-tile-icon" [class.setup-pending]="!r.steps[item.key]"><i class="fa-solid" [ngClass]="r.steps[item.key]?'fa-check':item.optional?'fa-circle-info':'fa-circle-exclamation'" aria-hidden="true"></i></span>
+          <span class="tile-content"><strong class="tile-label">{{item.label}}</strong><span class="tile-hint">{{item.hint}}</span><small *ngIf="!r.steps[item.key] && item.optional" class="as-muted" i18n="@@setup.optional">Selon vos besoins</small></span><i class="fa-solid fa-chevron-right tile-arrow" aria-hidden="true"></i>
+        </button>
+        <div class="setup-actions">
+          <button *ngIf="!r.steps.mails" type="button" class="button is-small is-primary is-light" (click)="fillMailDefaults()" [class.is-loading]="savingDefaults" [disabled]="savingDefaults" i18n="@@setup.fillMail">Charger les modèles de mails manquants</button>
+          <a class="button is-small is-light" routerLink="/exigences-dossier" *ngIf="r.steps.saison" i18n="@@setup.requirements">Vérifier les exigences du dossier</a>
+          <a class="button is-small is-light" routerLink="/saison" *ngIf="r.steps.saison && !r.inscriptions_ouvertes" i18n="@@setup.openSeason">Configurer l’ouverture des inscriptions</a>
+        </div>
+      </div>
+      <div class="setup-grid mt-3">
+        <article class="setup-info">
+          <h3 class="title is-6 mb-2" i18n="@@setup.shareTitle">Lien de création de compte</h3>
+          <p class="as-muted mb-2" *ngIf="r.project?.public" i18n="@@setup.shareReady">À transmettre aux futurs adhérents pour créer un compte dans votre projet.</p>
+          <p class="as-muted mb-2" *ngIf="!r.project?.public" i18n="@@setup.sharePrivate">Le projet est privé : ce lien ne sera utilisable qu’après publication du projet dans ses paramètres.</p>
+          <div class="field has-addons"><div class="control is-expanded"><input class="input is-small" readonly [value]="accountUrl" #accountLink (focus)="accountLink.select()" aria-label="Lien de création de compte" i18n-aria-label="@@setup.shareLabel"></div><div class="control"><button type="button" class="button is-small is-primary is-light" (click)="copyAccountUrl()" i18n="@@setup.copy">Copier</button></div></div>
+          <span class="help is-success" *ngIf="copied" i18n="@@setup.copied">Lien copié.</span>
+          <a class="button is-small is-light" routerLink="/admin-projet" i18n="@@setup.projectVisibility">Visibilité du projet</a>
+        </article>
+        <article class="setup-info">
+          <h3 class="title is-6 mb-2" i18n="@@setup.paymentTitle">Paiements et encaissements</h3>
+          <span *ngIf="r.paiement==='HELLOASSO'" class="tag is-success is-light" i18n="@@setup.online">HelloAsso configuré pour ce projet</span>
+          <span *ngIf="r.paiement==='MANUEL'" class="tag is-info is-light" i18n="@@setup.manual">Paiement hors plateforme</span>
+          <p class="as-muted mt-2" *ngIf="r.paiement==='MANUEL'" i18n="@@setup.manualHelp">Virement, chèque ou autre moyen convenu avec le club : le dossier reste en attente jusqu’à validation de l’encaissement dans le suivi des inscriptions.</p>
+          <p class="as-muted mt-2" i18n="@@setup.onlineHelp">Configurez le compte HelloAsso de votre association depuis les paramètres du projet. Les identifiants ne sont jamais partagés entre clubs.</p>
+          <div class="buttons mt-2"><a class="button is-small is-light" routerLink="/suivi-inscriptions" i18n="@@setup.paymentTracking">Suivi des paiements</a><a class="button is-small is-light" routerLink="/compte-bancaire" i18n="@@setup.bankSettings">Comptes bancaires</a><a class="button is-small is-light" routerLink="/admin-projet" [queryParams]="{tab:'payment'}" i18n="@@setup.paymentContact">Configurer les paiements</a></div>
+        </article>
+      </div>
+    </ng-container>
+  </section>
   <section class="admin-grid">
-    <article class="admin-section" *ngFor="let section of sections">
+    <article class="admin-section as-panel" *ngFor="let section of sections">
       <header class="section-header">
         <div>
           <h2 class="title is-6 mb-1">{{ section.title }}</h2>
@@ -50,13 +94,14 @@
       <div class="tiles-grid">
         <button
           type="button"
-          class="admin-tile"
+          class="admin-tile as-tile"
           *ngFor="let tile of section.tiles"
-          [class.is-disabled]="tile.disabled"
+          [class.is-disabled]="isTileDisabled(tile)"
+          [disabled]="isTileDisabled(tile)"
           (click)="open(tile)"
           [attr.aria-label]="tile.label"
         >
-          <span class="tile-icon">
+          <span class="tile-icon as-tile-icon">
             <i class="fa-solid" [ngClass]="tile.icon"></i>
           </span>
 
@@ -65,7 +110,7 @@
             <span class="tile-hint" *ngIf="tile.hint">{{ tile.hint }}</span>
           </span>
 
-          <span class="tile-arrow" *ngIf="!tile.disabled">
+          <span class="tile-arrow" *ngIf="!isTileDisabled(tile)">
             <i class="fa-solid fa-chevron-right"></i>
           </span>
         </button>

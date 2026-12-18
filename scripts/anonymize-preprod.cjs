@@ -107,6 +107,7 @@ async function execute(label, table, requiredColumns, sql, params = []) {
     return;
   }
 
+  console.log('- RUN  '+label);
   const result = await client.query(sql, params);
   touched.add(table);
   console.log(`- OK   ${label}: ${result.rowCount ?? 0} ligne(s)`);
@@ -237,12 +238,12 @@ async function main() {
       `,
     );
 
-    await execute(
-      'contacts',
-      'contact',
+    for (const contactTable of ['contacts','contact']) await execute(
+      'contacts ('+contactTable+')',
+      contactTable,
       ['id', 'contact_type', 'contact_value'],
       `
-        UPDATE contact
+        UPDATE "${contactTable}"
         SET contact_value = CASE
               WHEN UPPER(contact_type) LIKE '%MAIL%'
                 THEN 'preprod.contact.' || id || '@example.invalid'
@@ -255,14 +256,23 @@ async function main() {
       `,
     );
 
+    await execute(
+      'représentants légaux',
+      'representant_legal',
+      ['id','nom','prenom','email','telephone'],
+      `UPDATE representant_legal SET nom='Representant-'||id,prenom='Test-'||id,email='preprod.rl.'||id||'@example.invalid',telephone='+331'||LPAD((id%100000000)::text,8,'0')`,
+    );
+
     if (await tableHas('project', ['id'])) {
       const columns = await getColumns('project');
       const updates = [];
-      if (columns.has('login')) updates.push(`login = 'preprod-project-' || id`);
+      if (columns.has('login')) updates.push(`login = 'preprod.project.' || id || '@example.invalid'`);
       if (columns.has('password')) updates.push(`password = 'DISABLED_PREPROD'`);
       if (columns.has('activation_token')) updates.push('activation_token = NULL');
       if (columns.has('contact')) updates.push('contact = NULL');
       if (columns.has('adresse')) updates.push('adresse = NULL');
+      if (columns.has('paiement_mode')) updates.push("paiement_mode = 'MANUEL'");
+      for(const field of ['helloasso_organization_slug','helloasso_client_id','helloasso_client_secret_enc','helloasso_verified_at'])if(columns.has(field))updates.push(field+' = NULL');
       if (updates.length) {
         const result = await client.query(`UPDATE project SET ${updates.join(', ')}`);
         touched.add('project');
@@ -401,6 +411,8 @@ async function main() {
       `,
     );
 
+    const check = await client.query("SELECT count(*)::int AS n FROM public.compte WHERE login IS NULL OR login NOT LIKE 'preprod.compte.%@example.invalid'");
+    if(check.rows[0].n!==0)throw new Error('Contrôle des comptes anonymisés en échec');
     await printResidualSensitiveColumns();
 
     const adminRows = await client.query(`
@@ -433,6 +445,7 @@ main()
   .catch((error) => {
     console.error('\n[ERREUR] Anonymisation annulée, transaction rollback.');
     console.error(error instanceof Error ? error.message : error);
+    if(error?.code)console.error('SQLSTATE='+error.code+' table='+(error.table??'-')+' colonne='+(error.column??'-')+' contrainte='+(error.constraint??'-'));
     process.exitCode = 1;
   })
   .finally(async () => {

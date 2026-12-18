@@ -113,11 +113,11 @@
 
           <div class="field">
             <label class="label" i18n>Heure de début</label>
-            <input class="input" type="time" [(ngModel)]="seance.heure_debut" (ngModelChange)="onDureeChange()" />
+            <input class="input" type="time" [ngModel]="seance.heure_debut" (ngModelChange)="seance.heure_debut = $event; onDureeChange()" />
           </div>
           <div class="field">
             <label class="label" i18n>Durée (minutes)</label>
-            <input class="input" type="number" min="0" [(ngModel)]="seance.duree_seance" (ngModelChange)="onDureeChange()" />
+            <input class="input" type="number" min="0" [ngModel]="seance.duree_seance" (ngModelChange)="seance.duree_seance = $event; onDureeChange()" />
           </div>
           <div class="field">
             <label class="label" i18n>Heure de fin</label>

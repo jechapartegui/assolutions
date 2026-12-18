@@ -6,6 +6,7 @@ import { HelloAssoService } from '../helloasso/helloasso.service';
 import { LienGroupeEntity } from '../lien_groupe/lien_groupe.entity';
 import { TarifInscriptionEntity } from '../tarif_inscription/tarif_inscription.entity';
 import { SaveSouscriptionDto } from './souscription.dto';
+import { resolveWebhookSubscription } from './souscription-webhook-resolver.service';
 import { SouscriptionEntity } from './souscription.entity';
 import { SouscriptionPersonneEntity } from './souscription-personne.entity';
 import { SouscriptionPersonneGroupeEntity } from './souscription-personne-groupe.entity';
@@ -95,9 +96,7 @@ export class SouscriptionCapacityService {
     const checkoutId = this.helloAsso.extractCheckoutIntentId(payload);
     if (!checkoutId) return;
 
-    const subscription = await this.dataSource.getRepository(SouscriptionEntity).findOne({
-      where: { helloasso_checkout_intent_id: Number(checkoutId) },
-    });
+    const subscription = await resolveWebhookSubscription(this.dataSource.getRepository(SouscriptionEntity),this.helloAsso,payload);
     if (!subscription) return;
 
     await this.assertSubscriptionCapacity(subscription.id);

@@ -74,11 +74,34 @@ export interface AdminProjectElevation {
   expiresAt: number;
 }
 
+export interface ProjectPaymentSettings {
+  mode:'MANUEL'|'HELLOASSO';
+  organizationSlug:string;
+  clientId:string;
+  secretConfigured:boolean;
+  legacy:boolean;
+  verifiedAt:string|null;
+  environment:'sandbox'|'production';
+}
+export interface ProjectPaymentUpdate {
+  mode:'MANUEL'|'HELLOASSO';
+  organizationSlug?:string;
+  clientId?:string;
+  clientSecret?:string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class AdminProjectApiService {
   private readonly base = '/admin-project';
 
   constructor(private readonly api: ApiClientService) {}
+
+  payment():Promise<ProjectPaymentSettings>{
+    return this.api.GET<ProjectPaymentSettings>(`${this.base}/payment`);
+  }
+  savePayment(dto:ProjectPaymentUpdate):Promise<ProjectPaymentSettings>{
+    return this.api.POST<ProjectPaymentSettings>(`${this.base}/payment`,dto);
+  }
 
   overview(): Promise<AdminProjectOverview> {
     return this.api.GET<AdminProjectOverview>(`${this.base}/overview`);

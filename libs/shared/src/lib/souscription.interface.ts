@@ -62,6 +62,9 @@ export interface SouscriptionPersonneContexte {
 }
 
 export interface SouscriptionContexte {
+  mode_paiement?: 'HELLOASSO' | 'MANUEL';
+  contact_paiement?: string | null;
+  dossier_paiement_manuel?: number | null;
   saison: {
     id: number;
     nom: string;

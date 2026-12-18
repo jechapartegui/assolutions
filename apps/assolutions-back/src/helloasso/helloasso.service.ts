@@ -1,8 +1,11 @@
 import {
   Injectable,
+  BadRequestException,
   InternalServerErrorException,
   Logger,
 } from '@nestjs/common';
+import { EntityManager } from 'typeorm';
+import { HelloAssoCredentials, ProjectPaymentService } from './project-payment-mode';
 
 type HelloAssoTokenResponse = {
   access_token: string;
@@ -35,12 +38,15 @@ export type HelloAssoCheckoutResponse = {
 @Injectable()
 export class HelloAssoService {
   private readonly logger = new Logger(HelloAssoService.name);
-  private cachedToken: { value: string; expiresAt: number } | null = null;
+  constructor(private readonly payments: ProjectPaymentService) {}
 
   async createCheckout(
+    projectId: number,
     request: HelloAssoCheckoutRequest,
+    manager?: EntityManager,
   ): Promise<HelloAssoCheckoutResponse> {
-    const token = await this.getAccessToken();
+    const config = await this.payments.credentials(projectId,true,manager);
+    const token = await this.getAccessToken(config);
     const frontUrl = this.getFrontUrl();
     const installments = Math.max(1, Math.trunc(request.installments || 1));
     const totalAmount = Math.round(request.totalAmount);
@@ -66,7 +72,7 @@ export class HelloAssoService {
     // présent dans le type de notification reçu.
     const subscriptionId = this.subscriptionIdFromReturnPath(request.returnPath);
     if (subscriptionId) {
-      payload.metadata = { souscription_id: subscriptionId };
+      payload.metadata = { souscription_id: subscriptionId, project_id: projectId };
     }
 
     if (installments > 1) {
@@ -85,7 +91,7 @@ export class HelloAssoService {
 
     const response = await this.request(
       'POST',
-      this.checkoutCollectionUrl(),
+      this.checkoutCollectionUrl(config.organizationSlug),
       token,
       payload,
     );
@@ -100,11 +106,12 @@ export class HelloAssoService {
     return { id, redirectUrl };
   }
 
-  async getCheckoutIntent(id: number): Promise<unknown> {
-    const token = await this.getAccessToken();
+  async getCheckoutIntent(projectId: number, id: number): Promise<unknown> {
+    const config = await this.payments.credentials(projectId,false);
+    const token = await this.getAccessToken(config);
     return this.request(
       'GET',
-      `${this.checkoutCollectionUrl()}/${Number(id)}`,
+      `${this.checkoutCollectionUrl(config.organizationSlug)}/${Number(id)}`,
       token,
     );
   }
@@ -151,6 +158,14 @@ export class HelloAssoService {
   }
 
   extractSubscriptionId(payload: unknown): number | null {
+    // HelloAsso peut restituer metadata comme chaîne JSON ou objet.
+    const raw=payload as any;
+    for(const candidate of [raw?.metadata,raw?.data?.metadata,raw?.data?.order?.metadata,raw?.order?.metadata]){
+      let meta=candidate;
+      if(typeof candidate==='string'){try{meta=JSON.parse(candidate);}catch{continue;}}
+      const sid=Number(meta?.souscription_id ?? meta?.subscription_id);
+      if(Number.isSafeInteger(sid)&&sid>0)return sid;
+    }
     const found = this.findNumericValue(
       payload,
       new Set([
@@ -163,15 +178,15 @@ export class HelloAssoService {
     return found && found > 0 ? found : null;
   }
 
-  private async getAccessToken(): Promise<string> {
-    const now = Date.now();
-    if (this.cachedToken && this.cachedToken.expiresAt > now + 30_000) {
-      return this.cachedToken.value;
-    }
+  async verifyCredentials(config:HelloAssoCredentials):Promise<void> {
+    const token=await this.getAccessToken(config);
+    const organizations=await this.request('GET',this.apiBaseUrl()+'/users/me/organizations',token);
+    if(!Array.isArray(organizations) || !organizations.some((org:any)=>org?.organizationSlug===config.organizationSlug)) throw new BadRequestException('Ces identifiants ne donnent pas accès à cette organisation HelloAsso.');
+  }
 
-    const clientId = process.env.HELLOASSO_CLIENT_ID;
-    const clientSecret = process.env.HELLOASSO_CLIENT_SECRET;
-    const oauthUrl = this.oauthTokenUrl();
+  private async getAccessToken(config:HelloAssoCredentials): Promise<string> {
+    const {clientId,clientSecret}=config;
+    const oauthUrl=this.oauthTokenUrl();
 
     if (!clientId || !clientSecret) {
       throw new InternalServerErrorException(
@@ -190,6 +205,7 @@ export class HelloAssoService {
         'Content-Type': 'application/x-www-form-urlencoded',
       },
       body,
+      signal: AbortSignal.timeout(15000),
     });
     const responseText = await response.text();
     if (!response.ok) {
@@ -212,10 +228,6 @@ export class HelloAssoService {
       );
     }
 
-    this.cachedToken = {
-      value: data.access_token,
-      expiresAt: now + Math.max(60, Number(data.expires_in ?? 300)) * 1000,
-    };
     return data.access_token;
   }
 
@@ -233,6 +245,7 @@ export class HelloAssoService {
         ...(method === 'POST' ? { 'Content-Type': 'application/json' } : {}),
       },
       ...(method === 'POST' ? { body: JSON.stringify(body ?? {}) } : {}),
+      signal: AbortSignal.timeout(15000),
     });
 
     const text = await response.text();
@@ -297,14 +310,8 @@ export class HelloAssoService {
       : 'https://api.helloasso-sandbox.com/oauth2/token';
   }
 
-  private checkoutCollectionUrl(): string {
-    const organizationSlug = process.env.HELLOASSO_ORGANIZATION_SLUG;
-    if (!organizationSlug) {
-      throw new InternalServerErrorException(
-        'Configuration HelloAsso manquante : HELLOASSO_ORGANIZATION_SLUG',
-      );
-    }
-    return `${this.apiBaseUrl()}/organizations/${organizationSlug}/checkout-intents`;
+  private checkoutCollectionUrl(organizationSlug:string): string {
+    return `${this.apiBaseUrl()}/organizations/${encodeURIComponent(organizationSlug)}/checkout-intents`;
   }
 
   private getFrontUrl(): string {

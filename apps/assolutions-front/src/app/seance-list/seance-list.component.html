@@ -55,22 +55,36 @@
       <div class="seance-table-wrapper is-hidden-touch">
         <table class="table is-fullwidth is-hoverable seance-table">
           <thead><tr><th *ngIf="isAdmin && vm.multiSelectMode"></th><th (click)="sort('nom')" class="is-clickable" i18n>Nom</th><th (click)="sort('cours')" class="is-clickable" i18n>Cours / Type</th><th (click)="sort('date')" class="is-clickable" i18n>Date</th><th i18n>Heure / Durée</th><th i18n>Professeurs</th><th (click)="sort('lieu')" class="is-clickable" i18n>Lieu</th><th i18n>Groupes</th><th i18n>Statut</th><th i18n>Action</th></tr></thead>
-          <tbody><tr *ngFor="let seance of getFilteredSeances()">
+          <tbody><tr *ngFor="let seance of getFilteredSeances()" [class.inline-editable]="isAdmin && !vm.multiSelectMode && !inline" (click)="beginInline(seance)">
             <td *ngIf="isAdmin && vm.multiSelectMode"><label class="checkbox"><input type="checkbox" [checked]="isSelected(seance.id)" (change)="toggleSelection(seance.id)" /></label></td>
-            <td><button class="seance-name-button" type="button" (click)="open(seance)">{{ seance.nom }}</button></td>
+<ng-container *ngIf="isAdmin && inline?.id === seance.id; else displayRow"><ng-container *ngIf="inline as d">
+<td><input class="input is-small inline-field" type="text" [(ngModel)]="d.nom" [disabled]="inlineSaving" aria-label="Nom" i18n-aria-label  /><p *ngIf="inlineError" class="help is-danger" role="alert">{{ inlineError }}</p></td>
+<td><span *ngIf="d.typeLocked">{{ getTypeLabel(seance) }}</span><div *ngIf="!d.typeLocked" class="select is-small inline-field"><select [(ngModel)]="d.type" [disabled]="inlineSaving" aria-label="Type" i18n-aria-label><ng-container *ngFor="let t of seanceTypes"><option *ngIf="t.value !== 'ENTRAINEMENT'" [ngValue]="t.value">{{ t.label }}</option></ng-container></select></div></td>
+<td><input class="input is-small inline-field" type="date" [(ngModel)]="d.date" [disabled]="inlineSaving" aria-label="Date" i18n-aria-label  /></td>
+<td><div class="inline-stack"><input class="input is-small inline-field" type="time" [(ngModel)]="d.heure" [disabled]="inlineSaving" aria-label="Heure de début" i18n-aria-label  /><input class="input is-small inline-field" type="number" [(ngModel)]="d.duree" [disabled]="inlineSaving" aria-label="Durée en minutes" i18n-aria-label min="0" step="1" /><span class="is-size-7" i18n>Fin : {{ calculerHeureFin(d.heure, d.duree) || '—' }}</span></div></td>
+<td><div class="tags is-small"><span class="tag is-success" *ngFor="let prof of seance.seanceProfesseurs">{{ prof.prenom }} {{ prof.nom }}</span></div></td>
+<td><div class="select is-small inline-field"><select [(ngModel)]="d.lieu" [disabled]="inlineSaving" aria-label="Lieu" i18n-aria-label><option *ngFor="let l of vm.refs.listeLieu" [ngValue]="l.key">{{ l.value }}</option></select></div></td>
+<td><div class="tags is-small"><span class="tag is-info is-light" *ngFor="let gr of seance.groupes">{{ gr.nom }}</span></div></td>
+<td><span class="tag" [ngClass]="getStatutClass(seance)">{{ seance.statut }}</span></td><td><div class="inline-row-actions">
+<button class="button is-small is-success" type="button" [disabled]="!inlineValid || inlineSaving" (click)="$event.stopPropagation(); saveInline()" title="Enregistrer" i18n-title aria-label="Enregistrer" i18n-aria-label><i class="fas fa-check"></i></button>
+<button class="button is-small is-light" type="button" [disabled]="inlineSaving" (click)="$event.stopPropagation(); cancelInline()" title="Annuler" i18n-title aria-label="Annuler" i18n-aria-label><i class="fas fa-xmark"></i></button>
+</div></td>
+</ng-container></ng-container><ng-template #displayRow>
+            <td><button class="seance-name-button" type="button" (click)="$event.stopPropagation(); isAdmin && !vm.multiSelectMode ? beginInline(seance) : open(seance)">{{ seance.nom }}</button></td>
             <td>{{ getTypeLabel(seance) }}</td>
             <td>{{ seance.date_seance | date:'dd/MM/yyyy' }}</td>
             <td>{{ seance.heure_debut }} - {{ calculerHeureFin(seance.heure_debut, seance.duree_seance) }}</td>
             <td><div class="tags is-small"><span class="tag is-success" *ngFor="let prof of seance.seanceProfesseurs">{{ prof.prenom }} {{ prof.nom }}</span></div></td>
             <td>
-              <button *ngIf="seance.lieu_nom" type="button" class="button is-ghost is-small px-0" [appCopyLieuAddress]="seance.lieu_id" i18n-title title="Cliquer pour copier l'adresse">
+              <button *ngIf="seance.lieu_nom" type="button" class="button is-ghost is-small px-0" (click)="$event.stopPropagation()" [appCopyLieuAddress]="seance.lieu_id" i18n-title title="Cliquer pour copier l'adresse">
                 {{ seance.lieu_nom }}
               </button>
             </td>
             <td><div class="tags is-small"><span class="tag is-info is-light" *ngFor="let gr of seance.groupes">{{ gr.nom }}</span></div></td>
             <td><span class="tag" [ngClass]="getStatutClass(seance)">{{ seance.statut }}</span></td>
-            <td><button class="button is-small is-light" type="button" (click)="open(seance)"><span class="icon"><i class="fas fa-pen"></i></span></button></td>
-          </tr></tbody>
+            <td><button class="button is-small is-light" type="button" (click)="$event.stopPropagation(); open(seance)"><span class="icon"><i class="fas fa-pen"></i></span></button></td>
+          </ng-template>
+</tr></tbody>
         </table>
       </div>
 
