@@ -91,6 +91,12 @@ Toutes ces issues sont fermées avec l'état **completed**.
 |---:|---|---:|---|
 | 130 | Centre de contrôle Super Admin et exécution contrôlée SQL PREPROD/PROD | GH #130 | Open |
 
+## Fix 132 — en développement
+
+| Fix | Objet fonctionnel | Issue | État |
+|---:|---|---:|---|
+| 132 | Référencement naturel de la vitrine publique (pages thématiques, sitemap, indexation PROD/PREPROD) | GH #132 | Open |
+
 ## Règle de livraison à partir du Fix 77
 
 1. **Fix N = issue GitHub #N** ;

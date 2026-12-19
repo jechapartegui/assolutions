@@ -53,6 +53,9 @@ jobs:
       - name: Test Super Admin security and safety helpers
         run: npm run db:test:super-admin
 
+      - name: Test public SEO publishing
+        run: node --test scripts/tests/public-seo.test.cjs
+
       - name: Build frontend preprod
         run: npm run build:front:preprod
 
