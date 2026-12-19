@@ -48,7 +48,7 @@
     "start:super-admin:local": "node scripts/super-admin-local.cjs start",
     "db:super-admin:local:otp": "node scripts/super-admin-local.cjs otp",
     "db:super-admin:script": "node scripts/super-admin-run-sql.cjs",
-    "db:test:super-admin": "node --test scripts/tests/super-admin.test.cjs scripts/tests/super-admin-local.test.cjs"
+    "db:test:super-admin": "node --test scripts/tests/super-admin.test.cjs scripts/tests/super-admin-local.test.cjs scripts/tests/super-admin-ui.test.cjs"
   },
   "dependencies": {
     "@angular/animations": "20.3.29",

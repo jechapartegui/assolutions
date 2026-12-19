@@ -2,10 +2,23 @@
   display: block;
   color: #182335;
   background: #f4f6f9;
-  min-height: 100vh;
+  /* The application shell locks html/body scrolling. Own our viewport. */
+  box-sizing: border-box;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: scroll;
+  scrollbar-gutter: stable;
+  scrollbar-width: auto;
+  scrollbar-color: #8291a5 #e4e9ef;
   font: 14px/1.5 system-ui, sans-serif;
 }
 .sa {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
   padding: 18px 24px;
   max-width: 1800px;
   margin: auto;
@@ -50,6 +63,9 @@ p {
   background: #fff;
   border: 1px solid #cbd5e1;
   border-radius: 5px;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
   padding: 14px;
   margin: 12px 0;
 }
@@ -117,7 +133,10 @@ label textarea {
   margin-top: 5px;
 }
 textarea {
+  box-sizing: border-box;
   width: 100%;
+  max-width: 100%;
+  overflow: auto;
   font-family: ui-monospace, monospace;
   resize: vertical;
   white-space: pre;
@@ -126,9 +145,40 @@ input[type='checkbox'] {
   width: auto;
 }
 .scroll {
-  overflow: auto;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
   max-height: 58vh;
+  max-height: 58dvh;
+  overflow-x: auto;
+  overflow-y: scroll;
+  scrollbar-gutter: stable;
+  scrollbar-width: auto;
+  scrollbar-color: #8291a5 #e4e9ef;
   border: 1px solid #e2e8f0;
+}
+.dataset {
+  min-width: 0;
+}
+.dataset-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 10px 0 6px;
+}
+.table-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+#sa-data-table[hidden] {
+  display: none !important;
+}
+.data-scroll:focus-visible {
+  outline: 2px solid #174e94;
+  outline-offset: 2px;
 }
 table {
   width: 100%;
@@ -187,6 +237,13 @@ th {
   background: #fffaf0;
   padding: 12px;
   margin-top: 12px;
+}
+.edit h3 {
+  margin-top: 0;
+}
+.editor-focused textarea {
+  min-height: 240px;
+  min-height: clamp(240px, 52dvh, 640px);
 }
 .favorite {
   display: inline-flex;

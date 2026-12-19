@@ -98,5 +98,8 @@
   "8225405825438051116": "EXPLAIN plan",
   "5241955863427691841": "Type {$INTERPOLATION} {$TAG_INPUT}",
   "6347073617339012689": "New TOTP code {$TAG_INPUT}",
-  "164050992731760247": "Confirm and COMMIT"
+  "164050992731760247": "Confirm and COMMIT",
+  "saShowDataTable": "Show data table",
+  "saHideDataTable": "Collapse data table",
+  "saSelectedRows": "Selected: {$INTERPOLATION}"
 }

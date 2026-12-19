@@ -228,63 +228,84 @@
           Supprimer sélection
         </button>
       </div>
-      <div class="scroll" *ngIf="table">
-        <table>
-          <thead>
-            <tr>
-              <th>
-                <input
-                  type="checkbox"
-                  aria-label="Tout sélectionner"
-                  [checked]="rows.length > 0 && selected.size === rows.length"
-                  (change)="selectAll($any($event.target).checked)"
-                 i18n-aria-label/>
-              </th>
-              <th *ngFor="let c of columns">
-                <button class="link" (click)="setSort(c.name)">
-                  {{ c.name }}
-                  {{ sort === c.name ? (direction === 'asc' ? '↑' : '↓') : '' }}
-                </button>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let row of rows; index as i">
-              <td>
-                <input
-                  type="checkbox"
-                  [attr.aria-label]="'Sélectionner ligne ' + (i + 1)"
-                  [checked]="selected.has(i)"
-                  (change)="toggle(i, $any($event.target).checked)"
-                />
-              </td>
-              <td *ngFor="let c of columns" [title]="display(row[c.name])">
-                {{ display(row[c.name]) }}
-              </td>
-            </tr>
-          </tbody>
-        </table>
+      <div class="dataset" *ngIf="table">
+        <div class="dataset-toolbar">
+          <button
+            type="button"
+            class="table-toggle"
+            (click)="toggleDataTable()"
+            [attr.aria-expanded]="!tableCollapsed"
+            aria-controls="sa-data-table"
+          >
+            <span aria-hidden="true">{{ tableCollapsed ? '▸' : '▾' }}</span>
+            <span *ngIf="tableCollapsed" i18n="@@saShowDataTable">Afficher le tableau</span>
+            <span *ngIf="!tableCollapsed" i18n="@@saHideDataTable">Réduire le tableau</span>
+          </button>
+          <span i18n="@@saSelectedRows">Sélection : {{ selected.size }}</span>
+        </div>
+        <div id="sa-data-table" [hidden]="tableCollapsed">
+          <div class="scroll data-scroll" tabindex="0">
+            <table>
+              <thead>
+                <tr>
+                  <th>
+                    <input
+                      type="checkbox"
+                      aria-label="Tout sélectionner"
+                      [checked]="rows.length > 0 && selected.size === rows.length"
+                      [disabled]="editing || busy"
+                      (change)="selectAll($any($event.target).checked)"
+                     i18n-aria-label/>
+                  </th>
+                  <th *ngFor="let c of columns">
+                    <button class="link" [disabled]="editing || busy" (click)="setSort(c.name)">
+                      {{ c.name }}
+                      {{ sort === c.name ? (direction === 'asc' ? '↑' : '↓') : '' }}
+                    </button>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let row of rows; index as i">
+                  <td>
+                    <input
+                      type="checkbox"
+                      [attr.aria-label]="'Sélectionner ligne ' + (i + 1)"
+                      [checked]="selected.has(i)"
+                      [disabled]="editing || busy"
+                      (change)="toggle(i, $any($event.target).checked)"
+                    />
+                  </td>
+                  <td *ngFor="let c of columns" [title]="display(row[c.name])">
+                    {{ display(row[c.name]) }}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="actions">
+            <button
+              [disabled]="page === 0 || busy || editing"
+              (click)="page = page - 1; browse()"
+             i18n>
+              Précédent</button
+            ><span i18n>Page {{ page + 1 }} · {{ rows.length }} lignes</span
+            ><button [disabled]="!more || busy || editing" (click)="page = page + 1; browse()" i18n>
+              Suivant</button
+            ><select
+              aria-label="Lignes par page"
+              [(ngModel)]="limit"
+              [disabled]="editing || busy"
+              (change)="browse(true)"
+             i18n-aria-label>
+              <option [ngValue]="25">25</option>
+              <option [ngValue]="50">50</option>
+              <option [ngValue]="100">100</option>
+            </select>
+          </div>
+        </div>
       </div>
-      <div class="actions" *ngIf="table">
-        <button
-          [disabled]="page === 0 || busy"
-          (click)="page = page - 1; browse()"
-         i18n>
-          Précédent</button
-        ><span i18n>Page {{ page + 1 }} · {{ rows.length }} lignes</span
-        ><button [disabled]="!more || busy" (click)="page = page + 1; browse()" i18n>
-          Suivant</button
-        ><select
-          aria-label="Lignes par page"
-          [(ngModel)]="limit"
-          (change)="browse(true)"
-         i18n-aria-label>
-          <option [ngValue]="25">25</option>
-          <option [ngValue]="50">50</option>
-          <option [ngValue]="100">100</option>
-        </select>
-      </div>
-      <section class="edit" *ngIf="editing">
+      <section class="edit" *ngIf="editing" [class.editor-focused]="tableCollapsed">
         <h3>{{ operation }} · {{ table }}</h3>
         <p i18n>
           Écriture directe : les services métier ne sont pas exécutés. Les
@@ -293,11 +314,11 @@
         </p>
         <label *ngIf="operation !== 'delete'"
            i18n>Valeurs JSON (objet ou, pour une création, tableau de 100 objets
-          maximum)<textarea rows="10" [(ngModel)]="values"></textarea></label
+          maximum)<textarea rows="10" spellcheck="false" [(ngModel)]="values"></textarea></label
         ><button [disabled]="busy" (click)="prepareCrud()" i18n>
           Prévisualiser le plan
         </button>
-        <button (click)="editing = false; cancelPreview()" i18n>Annuler</button>
+        <button (click)="cancelEdit()" i18n>Annuler</button>
       </section>
     </section>
     <section class="panel" *ngIf="tab === 'sql'">

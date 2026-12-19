@@ -47,6 +47,7 @@ export class SuperAdminComponent implements OnDestroy {
   operation = 'update';
   values = '{}';
   editing = false;
+  tableCollapsed = false;
   sql = 'SELECT id, nom, actif FROM public.project ORDER BY id';
   script = '[\n  "UPDATE public.seance SET nom = nom WHERE seance_id = -1"\n]';
   favoriteName = '';
@@ -137,6 +138,7 @@ export class SuperAdminComponent implements OnDestroy {
     this.tables = [];
     this.selected.clear();
     this.editing = false;
+    this.tableCollapsed = false;
     this.values = '{}';
     this.sql = 'SELECT id, nom, actif FROM public.project ORDER BY id';
     this.script = '[]';
@@ -161,6 +163,7 @@ export class SuperAdminComponent implements OnDestroy {
   open(tab: string) {
     this.cancelPreview();
     this.editing = false;
+    this.tableCollapsed = false;
     void this.run(() => this.load(tab));
   }
   private async load(tab: string) {
@@ -193,6 +196,7 @@ export class SuperAdminComponent implements OnDestroy {
     this.search = '';
     this.cancelPreview();
     this.editing = false;
+    this.tableCollapsed = false;
     void this.run(async () => {
       this.tab = 'explorer';
       this.tables = await this.api('tables');
@@ -208,6 +212,7 @@ export class SuperAdminComponent implements OnDestroy {
   private async browseNow() {
     if (!this.table) return;
     this.selected.clear();
+    this.tableCollapsed = false;
     const q = {
       table: this.table,
       page: String(this.page),
@@ -233,16 +238,29 @@ export class SuperAdminComponent implements OnDestroy {
     this.browse(true);
   }
   toggle(row: number, checked: boolean) {
+    if (this.editing) return;
     if (checked) this.selected.add(row);
     else this.selected.delete(row);
   }
   selectAll(checked: boolean) {
+    if (this.editing) return;
     this.selected.clear();
     if (checked) this.rows.forEach((_, i) => this.selected.add(i));
+  }
+  toggleDataTable() {
+    // Change the layout only: keep selections, editor contents and preview.
+    this.tableCollapsed = !this.tableCollapsed;
+  }
+  cancelEdit() {
+    this.editing = false;
+    this.tableCollapsed = false;
+    this.cancelPreview();
   }
   edit(operation: string) {
     this.operation = operation;
     this.editing = true;
+    // Keep the grid visible for a delete; collapse it for a focused JSON edit.
+    this.tableCollapsed = operation !== 'delete';
     this.cancelPreview();
     this.values = '{}';
     if (operation === 'update' && this.selected.size === 1) {
@@ -341,6 +359,7 @@ export class SuperAdminComponent implements OnDestroy {
       });
       this.cancelPreview();
       this.editing = false;
+      this.tableCollapsed = false;
       this.notice = `Transaction confirmée : ${r.affected} ligne(s) directement modifiée(s).`;
       if (this.tab === 'explorer') await this.browseNow();
     });
