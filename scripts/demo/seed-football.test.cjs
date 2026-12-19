@@ -25,6 +25,8 @@ test('la CLI choisit LOCAL et interdit la cible prod', () => {
 test('LOCAL correspond à la connexion applicative locale sans SSL imposé', () => {
   assert.equal(config.database,'assolutions-db'); assert.equal(config.host,'localhost'); assert.equal(config.ssl,false);
   assert.equal(validateTarget('local',{...env,DATABASE_URL:uri('[::1]','assolutions_test')}).host,'::1');
+  assert.equal(validateTarget('local',{...env,DATABASE_URL:uri('localhost','assolutions_db')}).database,'assolutions_db');
+  assert.match(seed,/base IN \('assolutions-db','assolutions_db'\)/);
 });
 test('une base locale distante, ambiguë ou de même nom que la prod est refusée', () => {
   assert.throws(() => validateTarget('local',{...env,DATABASE_URL:uri(PREPROD,'assolutions_db_preprod')}), /loopback/);
@@ -141,4 +143,22 @@ test('tous les blocs DO du seed conservent leurs délimiteurs PostgreSQL complet
   assert.ok(opens.every(line => line === 'DO $$'));
   assert.ok(closes.every(line => line === 'END $$;'));
   assert.equal([...seed.matchAll(/^DO \$\$\r?\n[\s\S]*?^END \$\$;/gm)].length, 4);
+});
+
+test('un échec SQL remonte la ligne approximative sans perdre le rollback',async()=>{
+  const client=fakeClient();
+  const original=client.query.bind(client);
+  client.query=async(sql,args)=>{
+    if(sql===seedBody(seed)){
+      const error=Object.assign(new Error('syntax error'),{code:'42601',position:String(sql.indexOf('SET LOCAL lock_timeout')+1)});
+      throw error;
+    }
+    return original(sql,args);
+  };
+  await assert.rejects(install(client,options,config,seed,verify),error=>{
+    assert.equal(error.code,'42601');
+    assert.equal(error.seedLine,12);
+    return true;
+  });
+  assert.equal(client.calls.at(-1).sql,'ROLLBACK');
 });

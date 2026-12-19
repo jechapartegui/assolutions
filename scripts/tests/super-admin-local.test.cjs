@@ -8,6 +8,8 @@ const security = require('../../dist/apps/assolutions-back/apps/assolutions-back
 test('recette locale: aucune URL distante ni base production, pas de paramètres de redirection', () => {
   for (const value of [
     'postgres://owner:x@localhost:5432/assolutions-db?schema=public',
+    'postgres://owner:x@localhost:5432/assolutions_db?schema=public',
+    'postgres://owner:x@LOCALHOST.:5432/assolutions_db',
     'postgres://owner:x@127.0.0.1:5432/assolutions_test',
     'postgres://owner:x@[::1]:5432/assolutions-local?sslmode=disable',
   ]) {
@@ -95,5 +97,41 @@ test('auth locale refuse une paire de connexions distantes même si leurs bases 
     for (const [key, value] of Object.entries(saved))
       if (value === undefined) delete process.env[key];
       else process.env[key] = value;
+  }
+});
+
+test('diagnostic local précis sans impression du mot de passe ni de l’URL complète', () => {
+  const cases = [
+    [
+      'postgres://owner:NE_PAS_AFFICHER@remote.example.invalid/assolutions_test',
+      /hôte .* non local/,
+    ],
+    [
+      'postgres://owner:NE_PAS_AFFICHER@localhost/assolutions',
+      /identifiée comme PROD\/PREPROD/,
+    ],
+    [
+      'postgres://owner:NE_PAS_AFFICHER@localhost/ma_base',
+      /nom de base .* non reconnu/,
+    ],
+    [
+      'postgres://owner@localhost/assolutions_db',
+      /mot de passe PostgreSQL absent/,
+    ],
+    [
+      'postgres://owner:NE_PAS_AFFICHER@localhost/assolutions_db?host=remote.example.invalid',
+      /paramètre de connexion non autorisé/,
+    ],
+  ];
+  for (const [value, reason] of cases) {
+    assert.throws(
+      () => local.localUrl(value, '.env.local → DATABASE_URL'),
+      (error) => {
+        assert.match(error.message, reason);
+        assert.match(error.message, /\.env\.local/);
+        assert.doesNotMatch(error.message, /NE_PAS_AFFICHER|postgres:\/\//);
+        return true;
+      }
+    );
   }
 });

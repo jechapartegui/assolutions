@@ -20,30 +20,51 @@ const reject = (message) => {
   throw new Error(message);
 };
 
-function localUrl(raw) {
-  let u;
+function localUrl(raw, source = 'DATABASE_URL') {
+  const refusal = (reason) => reject(`Recette LOCAL — ${source} : ${reason}`);
+  let u, database;
+  if (!raw || typeof raw !== 'string') refusal('URL manquante.');
   try {
     u = new URL(raw);
+    database = decodeURIComponent(u.pathname.slice(1));
   } catch {
-    reject('DATABASE_URL locale invalide.');
+    refusal(
+      'URL PostgreSQL invalide. Vérifier la syntaxe et encoder les caractères spéciaux du mot de passe.'
+    );
   }
-  const database = decodeURIComponent(u.pathname.slice(1));
+  if (!['postgres:', 'postgresql:'].includes(u.protocol))
+    refusal('protocole attendu : postgres:// ou postgresql://.');
+  const host = u.hostname.toLowerCase().replace(/\.$/, '');
+  if (!['localhost', '127.0.0.1', '[::1]'].includes(host))
+    refusal(
+      `hôte "${
+        host || '(absent)'
+      }" non local. DATABASE_URL doit viser localhost/127.0.0.1/::1, pas Render.`
+    );
+  if (!u.username || !u.password)
+    refusal('nom utilisateur ou mot de passe PostgreSQL absent dans l’URL.');
+  if (u.hash)
+    refusal(
+      'fragment # inattendu dans l’URL. Les caractères spéciaux du mot de passe doivent être encodés.'
+    );
+  if (!/^[a-zA-Z0-9_-]+$/.test(database))
+    refusal('nom de base absent ou invalide.');
   if (
-    !['postgres:', 'postgresql:'].includes(u.protocol) ||
-    !['localhost', '127.0.0.1', '[::1]'].includes(u.hostname) ||
-    !u.username ||
-    !u.password ||
-    u.hash ||
-    !/^[a-zA-Z0-9_-]+$/.test(database) ||
     /(?:^|[-_])(?:prod|production|preprod|preproduction)(?:$|[-_])/i.test(
       database
     ) ||
-    (database !== 'assolutions-db' && !marker.test(database))
-  ) {
-    reject(
-      'Recette LOCAL : seule une base de développement sur localhost/127.0.0.1/::1 est autorisée.'
+    database.toLowerCase() === 'assolutions'
+  )
+    refusal(
+      `base "${database}" identifiée comme PROD/PREPROD ou ambiguë : utiliser une base de recette locale distincte.`
     );
-  }
+  if (
+    !['assolutions-db', 'assolutions_db'].includes(database.toLowerCase()) &&
+    !marker.test(database)
+  )
+    refusal(
+      `nom de base "${database}" non reconnu comme recette : utiliser assolutions-db, assolutions_db ou un nom marqué local/dev/test/demo.`
+    );
   for (const [k, v] of u.searchParams)
     if (
       !(
@@ -52,7 +73,10 @@ function localUrl(raw) {
       ) ||
       u.searchParams.getAll(k).length !== 1
     )
-      reject('Paramètre de connexion non autorisé en recette LOCAL.');
+      refusal(
+        'paramètre de connexion non autorisé (seuls schema=public et sslmode=disable sont acceptés).'
+      );
+  u.hostname = host;
   u.search = '';
   return { url: u, database };
 }
@@ -66,11 +90,14 @@ function readLocal() {
     reject(
       'Le fichier .env.local doit déclarer APP_ENV=local et NODE_ENV=development.'
     );
-  const result = localUrl(settings.DATABASE_URL);
+  const result = localUrl(settings.DATABASE_URL, '.env.local → DATABASE_URL');
   // Never accidentally inherit a different target from the launching terminal.
   if (
     process.env.DATABASE_URL &&
-    localUrl(process.env.DATABASE_URL).url.toString() !== result.url.toString()
+    localUrl(
+      process.env.DATABASE_URL,
+      'DATABASE_URL du terminal'
+    ).url.toString() !== result.url.toString()
   )
     reject(
       'DATABASE_URL du terminal différente de .env.local : fermer ce terminal et relancer.'
@@ -80,7 +107,10 @@ function readLocal() {
 function readSecrets(target) {
   if (!fs.existsSync(secretsFile)) return null;
   const secrets = parse(fs.readFileSync(secretsFile));
-  const restricted = localUrl(secrets.SUPER_ADMIN_DATABASE_URL);
+  const restricted = localUrl(
+    secrets.SUPER_ADMIN_DATABASE_URL,
+    'fichier de recette → SUPER_ADMIN_DATABASE_URL'
+  );
   if (
     restricted.url.hostname !== target.url.hostname ||
     (restricted.url.port || '5432') !== (target.url.port || '5432') ||

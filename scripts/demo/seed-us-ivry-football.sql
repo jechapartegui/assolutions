@@ -25,7 +25,7 @@ BEGIN
  IF base = 'assolutions' OR base ~ '(^|[-_])(prod|production)($|[-_])' THEN
    RAISE EXCEPTION 'Installation interdite en PROD : %', current_database();
  END IF;
- IF NOT (cible = 'local' AND base = 'assolutions-db')
+ IF NOT (cible = 'local' AND base IN ('assolutions-db','assolutions_db'))
    AND base !~ '(^|[-_])(local|dev|development|test|testing|recette|demo|sandbox|staging|uat|preprod|preproduction|nonprod)($|[-_])' THEN
    RAISE EXCEPTION 'Nom de base non explicitement autorisé pour la démo : %', current_database();
  END IF;

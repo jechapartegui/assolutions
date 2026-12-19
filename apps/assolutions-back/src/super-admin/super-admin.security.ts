@@ -90,7 +90,9 @@ export function isLocalDatabase(value: string): boolean {
     const database = decodeURIComponent(u.pathname.slice(1));
     return (
       ['postgres:', 'postgresql:'].includes(u.protocol) &&
-      ['localhost', '127.0.0.1', '[::1]'].includes(u.hostname) &&
+      ['localhost', '127.0.0.1', '[::1]'].includes(
+        u.hostname.toLowerCase().replace(/\.$/, '')
+      ) &&
       !!u.username &&
       !!u.password &&
       !u.hash &&
@@ -98,7 +100,7 @@ export function isLocalDatabase(value: string): boolean {
       !/(?:^|[-_])(?:prod|production|preprod|preproduction)(?:$|[-_])/i.test(
         database
       ) &&
-      (database === 'assolutions-db' ||
+      (['assolutions-db', 'assolutions_db'].includes(database.toLowerCase()) ||
         /(?:^|[-_])(?:local|dev|development|test|recette|demo|sandbox)(?:$|[-_])/i.test(
           database
         )) &&
@@ -123,8 +125,9 @@ export function sameDatabase(
     // Same exact host, port and database, distinct user. Only accept standard postgres URLs.
     const renderHost = (h: string) =>
       /^(dpg-[a-z0-9]+-a)(?:\.[a-z0-9-]+-postgres\.render\.com)?$/.exec(h)?.[1];
+    const normalizeHost = (h: string) => h.toLowerCase().replace(/\.$/, '');
     const sameHost =
-      a.hostname === b.hostname ||
+      normalizeHost(a.hostname) === normalizeHost(b.hostname) ||
       (!!renderHost(a.hostname) &&
         renderHost(a.hostname) === renderHost(b.hostname));
     return (
