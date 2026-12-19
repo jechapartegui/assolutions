@@ -137,3 +137,87 @@ test('diagnostic local précis sans impression du mot de passe ni de l’URL com
     );
   }
 });
+
+test('bootstrap par administrateur : droits privés strictement nécessaires au back, sans rôle privilégié', () => {
+  const grants = local.appGrants('app"locale');
+  assert.equal(grants.length, 5);
+  assert.ok(grants.every((sql) => sql.endsWith('TO "app""locale"')));
+  assert.ok(
+    grants.every(
+      (sql) => sql.startsWith('GRANT ') && sql.includes('super_admin')
+    )
+  );
+  assert.match(grants[1], /GRANT SELECT, INSERT ON TABLE super_admin.audit/);
+  assert.match(
+    grants[3],
+    /GRANT SELECT, INSERT, UPDATE ON TABLE super_admin.auth_state/
+  );
+  assert.match(
+    grants[4],
+    /GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE super_admin.favorite/
+  );
+  assert.ok(
+    grants.every(
+      (sql) =>
+        !/(CREATEROLE|SUPERUSER|ALL PRIVILEGES|WITH GRANT OPTION)/.test(sql)
+    )
+  );
+  assert.throws(() => local.appGrants('assolutions_superadmin'));
+});
+test('bootstrap admin : création et grants dans la même transaction, sans élever le compte applicatif', async () => {
+  const calls = [];
+  const db = {
+    async query(sql) {
+      calls.push(sql);
+    },
+  };
+  const credentials = { restricted: { password: 'a'.repeat(64) } };
+  await local.applySetup(db, credentials, 'app_locale', true);
+  assert.equal(calls[0], 'BEGIN');
+  assert.match(
+    calls[1],
+    /^CREATE ROLE assolutions_superadmin LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE/
+  );
+  assert.match(calls[2], /CREATE SCHEMA IF NOT EXISTS super_admin/);
+  assert.match(
+    calls[3],
+    /target_role constant text := 'assolutions_superadmin'/
+  );
+  assert.deepEqual(calls.slice(4, 9), local.appGrants('app_locale'));
+  assert.equal(calls.at(-1), 'COMMIT');
+  assert.ok(calls.every((sql) => !/^ALTER ROLE/.test(sql)));
+});
+test('le code 42501 identifie la phase et la transaction est annulée', async () => {
+  for (const [index, stage] of [
+    [2, 'création du rôle technique PostgreSQL'],
+    [3, 'création du schéma privé'],
+    [4, 'attribution des droits sur les tables applicatives'],
+    [5, 'droits du back sur le schéma privé (aucun droit administrateur)'],
+  ]) {
+    const calls = [];
+    const db = {
+      async query(sql) {
+        calls.push(sql);
+        if (calls.length === index)
+          throw Object.assign(new Error('permission denied'), {
+            code: '42501',
+          });
+      },
+    };
+    await assert.rejects(
+      local.applySetup(
+        db,
+        { restricted: { password: 'a'.repeat(64) } },
+        'app_locale',
+        true
+      ),
+      (error) => {
+        assert.equal(error.code, '42501');
+        assert.equal(error.setupStage, stage);
+        return true;
+      }
+    );
+    assert.equal(calls.at(-1), 'ROLLBACK');
+    assert.ok(!calls.includes('COMMIT'));
+  }
+});

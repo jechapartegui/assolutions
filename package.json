@@ -44,6 +44,7 @@
     "db:super-admin": "node scripts/super-admin-setup.cjs",
     "db:super-admin:local:check": "node scripts/super-admin-local.cjs check",
     "db:super-admin:local:setup": "node scripts/super-admin-local.cjs setup",
+    "db:super-admin:local:setup-admin": "node scripts/super-admin-local.cjs setup-admin",
     "start:super-admin:local": "node scripts/super-admin-local.cjs start",
     "db:super-admin:local:otp": "node scripts/super-admin-local.cjs otp",
     "db:super-admin:script": "node scripts/super-admin-run-sql.cjs",

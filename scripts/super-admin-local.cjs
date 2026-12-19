@@ -6,6 +6,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { spawn } = require('node:child_process');
 const readline = require('node:readline/promises');
+const { Writable } = require('node:stream');
 const { parse } = require('dotenv');
 const { Client } = require('pg');
 
@@ -194,20 +195,34 @@ function migrationBody(sql) {
     reject('Enveloppe transactionnelle de migration inattendue.');
   return sql.replace(start, '$1').replace(/\r?\nCOMMIT;\s*$/, '\n');
 }
-function clientFor(url) {
+function clientFor(url, credentials) {
   return new Client({
-    connectionString: url.toString(),
+    ...(credentials
+      ? {
+          // The operator cannot enter a host, port or database for the admin connection.
+          // Reuse the already validated local target and do not save these credentials.
+          host: url.hostname.replace(/^\[|\]$/g, ''),
+          port: Number(url.port || '5432'),
+          database: decodeURIComponent(url.pathname.slice(1)),
+          user: credentials.user,
+          password: credentials.password,
+        }
+      : { connectionString: url.toString() }),
     ssl: false,
     connectionTimeoutMillis: 5000,
     application_name: 'assolutions-super-admin-local-setup',
   });
 }
-async function inspect(target) {
-  const db = clientFor(target.url);
+async function inspect(target, credentials) {
+  const db = clientFor(target.url, credentials);
   try {
     await db.connect();
     const row = (
       await db.query(`SELECT current_database() AS database,
+      current_user AS connected_role,
+      (SELECT rolsuper FROM pg_roles WHERE rolname=current_user) AS is_superuser,
+      (SELECT rolsuper OR rolcreaterole FROM pg_roles WHERE rolname=current_user) AS can_create_role,
+      has_database_privilege(current_user,current_database(),'CREATE') AS can_create_schema,
       host(inet_server_addr()) AS server_address,
       EXISTS(SELECT 1 FROM pg_roles WHERE rolname='assolutions_superadmin') AS role_exists,
       to_regclass('super_admin.audit') IS NOT NULL AS migration_done,
@@ -265,7 +280,99 @@ async function verifyRestricted(secrets) {
     await db.end().catch(() => {});
   }
 }
-async function setup(target, db, row, secrets) {
+// Use the same hidden input method as the existing database maintenance setup.
+async function promptLocalAdmin() {
+  const rl = readline.createInterface({
+    input: process.stdin,
+    output: process.stdout,
+  });
+  let user;
+  try {
+    user =
+      (
+        await rl.question(
+          'Compte PostgreSQL administrateur LOCAL [postgres] : '
+        )
+      ).trim() || 'postgres';
+  } finally {
+    rl.close();
+  }
+  process.stdout.write(
+    'Mot de passe PostgreSQL LOCAL (saisie masquée, non enregistré) : '
+  );
+  const muted = new Writable({
+    write(_chunk, _encoding, done) {
+      done();
+    },
+  });
+  const hidden = readline.createInterface({
+    input: process.stdin,
+    output: muted,
+    terminal: true,
+  });
+  try {
+    const password = await hidden.question('');
+    if (!password) reject('Mot de passe administrateur local requis.');
+    return { user, password };
+  } finally {
+    hidden.close();
+    process.stdout.write('\n');
+  }
+}
+function appGrants(appRole) {
+  // current_user comes from PostgreSQL, not from a typed SQL fragment.
+  if (!appRole || appRole === role)
+    reject('Le compte applicatif doit être distinct du rôle Super Admin.');
+  const ident = '"' + appRole.replace(/"/g, '""') + '"';
+  return [
+    `GRANT USAGE ON SCHEMA super_admin TO ${ident}`,
+    `GRANT SELECT, INSERT ON TABLE super_admin.audit TO ${ident}`,
+    `GRANT USAGE ON SEQUENCE super_admin.audit_id_seq TO ${ident}`,
+    `GRANT SELECT, INSERT, UPDATE ON TABLE super_admin.auth_state TO ${ident}`,
+    `GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE super_admin.favorite TO ${ident}`,
+  ];
+}
+async function applySetup(db, c, appRole, adminBootstrap) {
+  let stage = 'ouverture de la transaction';
+  await db.query('BEGIN');
+  try {
+    if (c) {
+      stage = 'création du rôle technique PostgreSQL';
+      await db.query(
+        `CREATE ROLE ${role} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD '${c.restricted.password}'`
+      );
+    }
+    for (const [file, label] of [
+      ['20261218_super_admin.sql', 'création du schéma privé'],
+      [
+        '20261218_super_admin_grants.sql',
+        'attribution des droits sur les tables applicatives',
+      ],
+    ]) {
+      stage = label;
+      await db.query(
+        migrationBody(
+          fs.readFileSync(path.join(root, 'database/migrations', file), 'utf8')
+        )
+      );
+    }
+    if (adminBootstrap) {
+      stage = 'droits du back sur le schéma privé (aucun droit administrateur)';
+      for (const sql of appGrants(appRole)) await db.query(sql);
+    }
+    stage = 'actualisation des sessions locales';
+    await db.query(
+      "UPDATE super_admin.auth_state SET maintenance=false,generation=generation+1 WHERE environment='local'"
+    );
+    stage = 'validation de la transaction';
+    await db.query('COMMIT');
+  } catch (e) {
+    await db.query('ROLLBACK').catch(() => {});
+    e.setupStage = stage;
+    throw e;
+  }
+}
+async function setup(target, db, row, secrets, adminBootstrap = false) {
   if (!row.app_schema)
     reject(
       'La base locale AsSolutions doit déjà être initialisée (table public.project absente).'
@@ -279,30 +386,40 @@ async function setup(target, db, row, secrets) {
       'Rôle et fichier local incohérents : ne pas écraser le rôle existant. Vérifier la configuration locale.'
     );
   if (secrets) await verifyRestricted(secrets);
+  if (
+    !adminBootstrap &&
+    ((!secrets && !row.can_create_role) ||
+      (!row.migration_done && !row.can_create_schema))
+  ) {
+    reject(
+      `Le compte applicatif "${row.connected_role}" n’a pas les droits de création requis. Utiliser npm run db:super-admin:local:setup-admin (administrateur PostgreSQL local, temporaire).`
+    );
+  }
   await confirm();
   const c = secrets ? null : makeCredentials(target);
-  await db.query('BEGIN');
+  let installer = db;
   try {
-    if (c)
-      await db.query(
-        `CREATE ROLE ${role} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD '${c.restricted.password}'`
+    if (adminBootstrap) {
+      console.log(
+        'Connexion administrateur temporaire à la même base LOCAL uniquement. Aucun secret administrateur ne sera enregistré.'
       );
-    for (const file of [
-      '20261218_super_admin.sql',
-      '20261218_super_admin_grants.sql',
-    ])
-      await db.query(
-        migrationBody(
-          fs.readFileSync(path.join(root, 'database/migrations', file), 'utf8')
-        )
-      );
-    await db.query(
-      "UPDATE super_admin.auth_state SET maintenance=false,generation=generation+1 WHERE environment='local'"
-    );
-    await db.query('COMMIT');
-  } catch (e) {
-    await db.query('ROLLBACK').catch(() => {});
-    throw e;
+      const checked = await inspect(target, await promptLocalAdmin());
+      installer = checked.db;
+      if (!checked.row.is_superuser)
+        reject(
+          'Le compte administrateur doit être un super-utilisateur PostgreSQL de cette instance locale (souvent postgres).'
+        );
+      if (
+        checked.row.role_exists !== row.role_exists ||
+        checked.row.migration_done !== row.migration_done ||
+        !checked.row.app_schema ||
+        checked.row.public_create
+      )
+        reject('L’état de la base locale a changé : relancer le contrôle.');
+    }
+    await applySetup(installer, c, row.connected_role, adminBootstrap);
+  } finally {
+    if (installer !== db) await installer.end().catch(() => {});
   }
   if (c) {
     fs.writeFileSync(
@@ -372,8 +489,13 @@ function launch() {
 }
 async function main(args = process.argv.slice(2)) {
   const [action] = args;
-  if (args.length !== 1 || !['check', 'setup', 'start', 'otp'].includes(action))
-    reject('Usage : node scripts/super-admin-local.cjs check|setup|start|otp');
+  if (
+    args.length !== 1 ||
+    !['check', 'setup', 'setup-admin', 'start', 'otp'].includes(action)
+  )
+    reject(
+      'Usage : node scripts/super-admin-local.cjs check|setup|setup-admin|start|otp'
+    );
   const target = readLocal();
   const secrets = readSecrets(target);
   if (action === 'otp') {
@@ -399,9 +521,12 @@ async function main(args = process.argv.slice(2)) {
         row.role_exists
       }, fichier de recette=${!!secrets} ; CREATE pour PUBLIC=${
         row.public_create
-      }`
+      } ; rôle applicatif=${row.connected_role}, création de rôles=${
+        row.can_create_role
+      }, création de schéma=${row.can_create_schema}`
     );
-    if (action === 'setup') await setup(target, db, row, secrets);
+    if (['setup', 'setup-admin'].includes(action))
+      await setup(target, db, row, secrets, action === 'setup-admin');
     if (action === 'start') {
       if (
         !row.app_schema ||
@@ -422,8 +547,22 @@ if (require.main === module)
   main().catch((e) => {
     console.error(
       'Recette Super Admin LOCAL refusée : ' +
-        (e.code ? 'SQLSTATE / code ' + e.code : e.message)
+        (e.code
+          ? 'SQLSTATE / code ' +
+            e.code +
+            (e.setupStage ? ' — étape : ' + e.setupStage : '') +
+            (e.code === '42501'
+              ? ' — droits PostgreSQL insuffisants. Utiliser le lanceur local setup-admin avec un administrateur PostgreSQL.'
+              : '')
+          : e.message)
     );
     process.exitCode = 1;
   });
-module.exports = { localUrl, codeAt, migrationBody, makeCredentials };
+module.exports = {
+  localUrl,
+  codeAt,
+  migrationBody,
+  makeCredentials,
+  appGrants,
+  applySetup,
+};
