@@ -59,11 +59,13 @@ function localUrl(raw, source = 'DATABASE_URL') {
       `base "${database}" identifiée comme PROD/PREPROD ou ambiguë : utiliser une base de recette locale distincte.`
     );
   if (
-    !['assolutions-db', 'assolutions_db'].includes(database.toLowerCase()) &&
+    !['assolution-db', 'assolutions-db', 'assolutions_db'].includes(
+      database.toLowerCase()
+    ) &&
     !marker.test(database)
   )
     refusal(
-      `nom de base "${database}" non reconnu comme recette : utiliser assolutions-db, assolutions_db ou un nom marqué local/dev/test/demo.`
+      `nom de base "${database}" non reconnu comme recette : utiliser assolution-db, assolutions-db, assolutions_db ou un nom marqué local/dev/test/demo.`
     );
   for (const [k, v] of u.searchParams)
     if (

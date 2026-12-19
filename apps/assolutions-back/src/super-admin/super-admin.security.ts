@@ -100,7 +100,9 @@ export function isLocalDatabase(value: string): boolean {
       !/(?:^|[-_])(?:prod|production|preprod|preproduction)(?:$|[-_])/i.test(
         database
       ) &&
-      (['assolutions-db', 'assolutions_db'].includes(database.toLowerCase()) ||
+      (['assolution-db', 'assolutions-db', 'assolutions_db'].includes(
+        database.toLowerCase()
+      ) ||
         /(?:^|[-_])(?:local|dev|development|test|recette|demo|sandbox)(?:$|[-_])/i.test(
           database
         )) &&

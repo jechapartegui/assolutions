@@ -12,7 +12,7 @@ Les espaces distants envisagés : `https://preprod.assolutions.club/super-admin`
 
 ## Recette sur le PC développeur (LOCAL uniquement, avant PREPROD)
 
-Préparer la base AsSolutions locale habituelle. Le contrôle affiche le motif précis d’un refus (hôte, nom de base, identifiants absents ou paramètres) sans afficher le mot de passe ni l’URL complète. Le fichier `apps/assolutions-back/.env.local` doit avoir `APP_ENV=local`, `NODE_ENV=development` et une `DATABASE_URL` vers `localhost`, `127.0.0.1` ou `::1` (par exemple la base `assolutions-db` ou `assolutions_db`). Aucune connexion Render n'est utilisée. Les noms PROD/PREPROD et les paramètres de redirection sont refusés ; la base réellement connectée est contrôlée.
+Préparer la base AsSolutions locale habituelle. Le contrôle affiche le motif précis d’un refus (hôte, nom de base, identifiants absents ou paramètres) sans afficher le mot de passe ni l’URL complète. Le fichier `apps/assolutions-back/.env.local` doit avoir `APP_ENV=local`, `NODE_ENV=development` et une `DATABASE_URL` vers `localhost`, `127.0.0.1` ou `::1` (par exemple la base `assolution-db`, `assolutions-db` ou `assolutions_db`). Aucune connexion Render n'est utilisée. Les noms PROD/PREPROD et les paramètres de redirection sont refusés ; la base réellement connectée est contrôlée.
 
 Depuis la racine du dépôt, sur PowerShell :
 

@@ -26,7 +26,9 @@ test('LOCAL correspond à la connexion applicative locale sans SSL imposé', () 
   assert.equal(config.database,'assolutions-db'); assert.equal(config.host,'localhost'); assert.equal(config.ssl,false);
   assert.equal(validateTarget('local',{...env,DATABASE_URL:uri('[::1]','assolutions_test')}).host,'::1');
   assert.equal(validateTarget('local',{...env,DATABASE_URL:uri('localhost','assolutions_db')}).database,'assolutions_db');
-  assert.match(seed,/base IN \('assolutions-db','assolutions_db'\)/);
+  assert.equal(validateTarget('local',{...env,DATABASE_URL:uri('localhost','assolution-db')}).database,'assolution-db');
+  assert.throws(()=>validateTarget('local',{...env,DATABASE_URL:uri('remote.example.invalid','assolution-db')}),/loopback/);
+  assert.match(seed,/base IN \('assolution-db','assolutions-db','assolutions_db'\)/);
 });
 test('une base locale distante, ambiguë ou de même nom que la prod est refusée', () => {
   assert.throws(() => validateTarget('local',{...env,DATABASE_URL:uri(PREPROD,'assolutions_db_preprod')}), /loopback/);

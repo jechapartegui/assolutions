@@ -8,7 +8,7 @@ Prérequis : dépôt à jour, `npm ci` effectué, base PostgreSQL AsSolutions d�
 
 ### LOCAL (par défaut)
 
-Le lanceur lit `DATABASE_URL` dans `apps/assolutions-back/.env.local`, comme la configuration applicative locale. Cette URL doit viser `localhost`, `127.0.0.1` ou `::1`, et une base explicitement non-production (ex. `assolutions-db` (nom fourni dans `.env.local.example`), `assolutions_db` ou `assolutions_test`).
+Le lanceur lit `DATABASE_URL` dans `apps/assolutions-back/.env.local`, comme la configuration applicative locale. Cette URL doit viser `localhost`, `127.0.0.1` ou `::1`, et une base explicitement non-production (ex. `assolution-db`, `assolutions-db` (nom fourni dans `.env.local.example`), `assolutions_db` ou `assolutions_test`).
 
 ```powershell
 npm run db:demo:football
@@ -86,6 +86,6 @@ Informations publiques utilisées pour la couleur, le nom et les adresses du clu
 
 **Ne jamais lancer cette démo en PROD.** Le code peut être fusionné dans toutes les branches, mais aucun `start`, `build`, déploiement, CI ou migration de démarrage n'exécute le seed. Les tests de CI sont des tests unitaires sans base de données.
 
-Le lanceur refuse les environnements applicatifs `APP_ENV=prod/production` (ou `APP_ENV_LABEL` équivalent), la base Render PROD connue, son hôte connu, les noms de base portant un marqueur `prod`/`production`, ainsi que les destinations `DATABASE_PROD` et `PROD_EXPECTED_*` configurées localement. `NODE_ENV=production` est également refusé sans un `APP_ENV` non-production explicite, car la PREPROD fonctionne elle-même avec `NODE_ENV=production`. Le SQL refuse à son tour la base PROD connue (`assolutions`) et les noms ambigus, même si la destination a été déclarée au lanceur. Une base locale portant le même nom que la production est volontairement refusée : utiliser le nom de l'exemple local `assolutions-db`, `assolutions_db` ou un nom marqué non-production.
+Le lanceur refuse les environnements applicatifs `APP_ENV=prod/production` (ou `APP_ENV_LABEL` équivalent), la base Render PROD connue, son hôte connu, les noms de base portant un marqueur `prod`/`production`, ainsi que les destinations `DATABASE_PROD` et `PROD_EXPECTED_*` configurées localement. `NODE_ENV=production` est également refusé sans un `APP_ENV` non-production explicite, car la PREPROD fonctionne elle-même avec `NODE_ENV=production`. Le SQL refuse à son tour la base PROD connue (`assolutions`) et les noms ambigus, même si la destination a été déclarée au lanceur. Une base locale portant le même nom que la production est volontairement refusée : utiliser le nom `assolution-db`, celui de l'exemple local `assolutions-db`, `assolutions_db` ou un nom marqué non-production.
 
 Les identifiants de connexion restent uniquement dans `.env.local` ; aucune URL complète ou mot de passe de connexion n'est affiché. Les garde-fous protègent des erreurs de sélection de cible, pas d'une modification intentionnelle du code. Si l'infrastructure PROD change, maintenir le contrôle de son identité et `DATABASE_PROD` / `PROD_EXPECTED_*` à jour.

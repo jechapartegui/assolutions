@@ -8,6 +8,7 @@ const security = require('../../dist/apps/assolutions-back/apps/assolutions-back
 test('recette locale: aucune URL distante ni base production, pas de paramètres de redirection', () => {
   for (const value of [
     'postgres://owner:x@localhost:5432/assolutions-db?schema=public',
+    'postgres://owner:x@localhost:5432/assolution-db?schema=public',
     'postgres://owner:x@localhost:5432/assolutions_db?schema=public',
     'postgres://owner:x@LOCALHOST.:5432/assolutions_db',
     'postgres://owner:x@127.0.0.1:5432/assolutions_test',
@@ -19,6 +20,7 @@ test('recette locale: aucune URL distante ni base production, pas de paramètres
   for (const value of [
     'postgres://owner:x@dpg-example-a.frankfurt-postgres.render.com/assolutions',
     'postgres://owner:x@remote.example.invalid/assolutions_test',
+    'postgres://owner:x@remote.example.invalid/assolution-db',
     'postgres://owner:x@localhost/assolutions',
     'postgres://owner:x@localhost/assolutions_db_preprod',
     'postgres://owner:x@localhost/assolutions_test?host=remote.example.invalid',
@@ -87,9 +89,9 @@ test('auth locale refuse une paire de connexions distantes même si leurs bases 
     Object.assign(process.env, env);
     const auth = new SuperAdminAuthService({});
     assert.equal(auth.enabled(), false);
-    process.env.DATABASE_URL = 'postgres://owner:x@localhost/assolutions-db';
+    process.env.DATABASE_URL = 'postgres://owner:x@localhost/assolution-db';
     process.env.SUPER_ADMIN_DATABASE_URL =
-      'postgres://assolutions_superadmin:y@localhost/assolutions-db';
+      'postgres://assolutions_superadmin:y@localhost/assolution-db';
     assert.equal(auth.enabled(), true);
     process.env.NODE_ENV = 'production';
     assert.equal(auth.enabled(), false);

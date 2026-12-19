@@ -99,7 +99,7 @@ function validateTarget(target, env, runtime = {}) {
   }
   if (target === 'local') {
     if (!local) fail('LOCAL doit utiliser un hôte loopback (localhost, 127.0.0.1 ou ::1).');
-    if (!['assolutions-db','assolutions_db'].includes(db) && !NONPROD_MARKER.test(db)) fail('Nom de base locale ambigu : utiliser assolutions-db, assolutions_db ou un nom explicitement non-production (ex. assolutions_test).');
+    if (!['assolution-db','assolutions-db','assolutions_db'].includes(db) && !NONPROD_MARKER.test(db)) fail('Nom de base locale ambigu : utiliser assolution-db, assolutions-db, assolutions_db ou un nom explicitement non-production (ex. assolutions_test).');
   } else {
     if (!NONPROD_MARKER.test(db)) fail('Nom de base ambigu : marqueur non-production obligatoire (preprod, test, dev, recette, demo, etc.).');
     if (target === 'preprod') {
