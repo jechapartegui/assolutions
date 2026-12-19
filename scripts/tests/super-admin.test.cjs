@@ -119,3 +119,164 @@ test('privileges et copie de base découplés du journal privé', () => {
   assert.match(cron, /--exclude-schema=super_admin/);
   assert.match(cron, /maintenance=true,generation=/);
 });
+
+const { withLocalSuperAdminRecipe } = require(dir +
+  'super-admin-local-config.js');
+const localSettings = {
+  APP_ENV: 'local',
+  NODE_ENV: 'development',
+  DATABASE_URL: 'postgres://app:x@localhost:5433/assolution-db',
+  MAIL_SANDBOX: 'true',
+  GOOGLE_CALENDAR_ENABLED: 'true',
+};
+const localRecipe = {
+  SUPER_ADMIN_PASSWORD_HASH: `scrypt$131072$8$1$${'a'.repeat(32)}$${'b'.repeat(
+    64
+  )}`,
+  SUPER_ADMIN_TOTP_SECRET: 'A'.repeat(32),
+  SUPER_ADMIN_DATABASE_URL:
+    'postgres://assolutions_superadmin:y@localhost:5433/assolution-db',
+};
+test('npm start : recette existante chargée automatiquement sur la base locale, sans autres réglages', () => {
+  const result = withLocalSuperAdminRecipe(localSettings, () => ({
+    ...localRecipe,
+    DATABASE_URL: 'postgres://x:y@remote/prod',
+    APP_ENV: 'prod',
+    GOOGLE_CALENDAR_ENABLED: 'false',
+    SUPER_ADMIN_EXTERNAL_ACTIONS_ENABLED: 'true',
+  }));
+  assert.deepEqual(result, {
+    ...localSettings,
+    ...localRecipe,
+    SUPER_ADMIN_ENABLED: 'true',
+    SUPER_ADMIN_TARGET: 'local',
+    SUPER_ADMIN_WRITE_ENABLED: 'true',
+    SUPER_ADMIN_DB_TLS: 'false',
+    SUPER_ADMIN_EXTERNAL_ACTIONS_ENABLED: 'false',
+  });
+});
+test('recette locale jamais lue en PROD/PREPROD ou avec un environnement/base incompatible ou désactivation explicite', () => {
+  for (const override of [
+    { APP_ENV: 'preprod' },
+    { APP_ENV: 'production' },
+    { NODE_ENV: 'production' },
+    { DATABASE_URL: 'postgres://app:x@remote/assolution-db' },
+    { DATABASE_URL: 'postgres://app:x@localhost:5433/assolutions_db_prod' },
+    { SUPER_ADMIN_ENABLED: 'false' },
+    { SUPER_ADMIN_TARGET: 'prod' },
+  ]) {
+    const settings = { ...localSettings, ...override };
+    assert.equal(
+      withLocalSuperAdminRecipe(settings, () =>
+        assert.fail('lecture interdite')
+      ),
+      settings
+    );
+  }
+});
+test('configuration locale absente ou invalide : pas d’activation automatique', () => {
+  for (const recipe of [
+    undefined,
+    {},
+    {
+      ...localRecipe,
+      SUPER_ADMIN_DATABASE_URL:
+        'postgres://assolutions_superadmin:y@localhost:5432/assolution-db',
+    },
+    {
+      ...localRecipe,
+      SUPER_ADMIN_DATABASE_URL:
+        'postgres://other:y@localhost:5433/assolution-db',
+    },
+    { ...localRecipe, SUPER_ADMIN_PASSWORD_HASH: 'plaintext' },
+    { ...localRecipe, SUPER_ADMIN_TOTP_SECRET: 'invalide' },
+  ])
+    assert.equal(
+      withLocalSuperAdminRecipe(localSettings, () => recipe),
+      localSettings
+    );
+  assert.equal(
+    withLocalSuperAdminRecipe(localSettings, () => {
+      throw Error('unreadable');
+    }),
+    localSettings
+  );
+});
+test('les valeurs explicitement fournies gardent la priorité', () => {
+  const settings = {
+    ...localSettings,
+    SUPER_ADMIN_WRITE_ENABLED: 'false',
+    SUPER_ADMIN_DB_TLS: 'true',
+  };
+  const result = withLocalSuperAdminRecipe(settings, () => localRecipe);
+  assert.equal(result.SUPER_ADMIN_ENABLED, 'true');
+  assert.equal(result.SUPER_ADMIN_WRITE_ENABLED, 'false');
+  assert.equal(result.SUPER_ADMIN_DB_TLS, 'true');
+  const different = {
+    ...settings,
+    SUPER_ADMIN_DATABASE_URL:
+      'postgres://assolutions_superadmin:y@remote/assolution-db',
+  };
+  assert.equal(
+    withLocalSuperAdminRecipe(different, () => localRecipe),
+    different
+  );
+});
+
+test('démarrage Nest : charge réellement le fichier de recette dans process.env et active le service auth', () => {
+  const os = require('node:os');
+  const { spawnSync } = require('node:child_process');
+  const folder = fs.mkdtempSync(
+    path.join(os.tmpdir(), 'assolutions-sa-config-')
+  );
+  try {
+    fs.writeFileSync(
+      path.join(folder, '.env.local'),
+      Object.entries(localSettings)
+        .map(([k, v]) => `${k}=${v}`)
+        .join('\n')
+    );
+    fs.writeFileSync(
+      path.join(folder, '.env.super-admin.local'),
+      Object.entries(localRecipe)
+        .map(([k, v]) => `${k}=${v}`)
+        .join('\n')
+    );
+    const env = Object.fromEntries(
+      Object.entries(process.env).filter(
+        ([k]) => !k.startsWith('SUPER_ADMIN_') && !(k in localSettings)
+      )
+    );
+    const script = `
+      const assert = require('node:assert/strict');
+      const { ConfigModule } = require(${JSON.stringify(
+        require.resolve('@nestjs/config')
+      )});
+      const { withLocalSuperAdminRecipe } = require(${JSON.stringify(
+        require.resolve(dir + 'super-admin-local-config.js')
+      )});
+      const { SuperAdminAuthService } = require(${JSON.stringify(
+        require.resolve(dir + 'super-admin-auth.service.js')
+      )});
+      (async () => {
+        await ConfigModule.forRoot({envFilePath: '.env.local', validate: withLocalSuperAdminRecipe});
+        const auth = new SuperAdminAuthService({});
+        assert.equal(auth.enabled(), true);
+        assert.equal(auth.writeEnabled, true);
+        assert.equal(process.env.SUPER_ADMIN_EXTERNAL_ACTIONS_ENABLED, 'false');
+        assert.equal(process.env.GOOGLE_CALENDAR_ENABLED, 'true');
+      })().catch(() => { process.exitCode = 1; });
+    `;
+    const result = spawnSync(process.execPath, ['-e', script], {
+      cwd: folder,
+      env,
+    });
+    assert.equal(
+      result.status,
+      0,
+      'le démarrage Nest doit activer le service avec les fichiers locaux'
+    );
+  } finally {
+    fs.rmSync(folder, { recursive: true, force: true });
+  }
+});

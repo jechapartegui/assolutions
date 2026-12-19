@@ -43,6 +43,7 @@ import { CalendrierModule } from '../calendrier/calendrier.module';
 import { SeanceProfesseurModule } from '../seance_professeur/seance_professeur.module';
 import { SouscriptionModule } from '../souscription/souscription.module';
 import { StockModule } from '../stock/stock.module';
+import { withLocalSuperAdminRecipe } from '../super-admin/super-admin-local-config';
 import { SuperAdminModule } from '../super-admin/super-admin.module';
 import { isLocalDatabase } from '../super-admin/super-admin.security';
 import { TarifInscriptionModule } from '../tarif_inscription/tarif_inscription.module';
@@ -81,18 +82,13 @@ if (
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: [
-        ...(localSuperAdminRecipe
-          ? [
-              join(
-                process.cwd(),
-                'apps/assolutions-back/.env.super-admin.local'
-              ),
-              join(process.cwd(), '.env.super-admin.local'),
-            ]
-          : []),
         join(process.cwd(), `apps/assolutions-back/${environmentFile}`),
         join(process.cwd(), environmentFile),
       ],
+      validate: (settings) =>
+        environmentFile === '.env.local'
+          ? withLocalSuperAdminRecipe(settings)
+          : settings,
     }),
     TypeOrmModule.forRootAsync({
       inject: [ConfigService],
