@@ -83,6 +83,36 @@ export function environmentLabel(
     ? 'local'
     : null;
 }
+// The LOCAL recipe may never point its owner or dedicated role at a remote DB.
+export function isLocalDatabase(value: string): boolean {
+  try {
+    const u = new URL(value);
+    const database = decodeURIComponent(u.pathname.slice(1));
+    return (
+      ['postgres:', 'postgresql:'].includes(u.protocol) &&
+      ['localhost', '127.0.0.1', '[::1]'].includes(u.hostname) &&
+      !!u.username &&
+      !!u.password &&
+      !u.hash &&
+      /^[a-zA-Z0-9_-]+$/.test(database) &&
+      !/(?:^|[-_])(?:prod|production|preprod|preproduction)(?:$|[-_])/i.test(
+        database
+      ) &&
+      (database === 'assolutions-db' ||
+        /(?:^|[-_])(?:local|dev|development|test|recette|demo|sandbox)(?:$|[-_])/i.test(
+          database
+        )) &&
+      [...u.searchParams].every(
+        ([key, val]) =>
+          ((key === 'schema' && val === 'public') ||
+            (key === 'sslmode' && val === 'disable')) &&
+          u.searchParams.getAll(key).length === 1
+      )
+    );
+  } catch {
+    return false;
+  }
+}
 export function sameDatabase(
   applicationUrl: string,
   restrictedUrl: string

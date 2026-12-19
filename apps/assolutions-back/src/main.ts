@@ -256,7 +256,11 @@ async function bootstrap() {
   logger.log(`DATABASE_URL defined = ${databaseUrlDefined ? 'yes' : 'no'}`);
   logger.log(`Loaded entities: ${dataSource.entityMetadatas.length}`);
 
-  await app.listen(port);
+  if (appEnv === 'local' && process.env.SUPER_ADMIN_ENABLED === 'true') {
+    await app.listen(port, 'localhost');
+  } else {
+    await app.listen(port);
+  }
   logger.log(`Application is running on port ${port}`);
 }
 

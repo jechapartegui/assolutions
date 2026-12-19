@@ -11,6 +11,7 @@ import { DataSource } from 'typeorm';
 import {
   digest,
   environmentLabel,
+  isLocalDatabase,
   passwordFormat,
   randomToken,
   sameDatabase,
@@ -32,6 +33,10 @@ export class SuperAdminAuthService {
       process.env.SUPER_ADMIN_ENABLED === 'true' &&
       !!this.environment &&
       process.env.SUPER_ADMIN_TARGET === this.environment &&
+      (this.environment !== 'local' ||
+        (process.env.NODE_ENV !== 'production' &&
+          isLocalDatabase(process.env.DATABASE_URL || '') &&
+          isLocalDatabase(process.env.SUPER_ADMIN_DATABASE_URL || ''))) &&
       passwordFormat.test(process.env.SUPER_ADMIN_PASSWORD_HASH || '') &&
       /^[A-Z2-7]{32,64}$/.test(process.env.SUPER_ADMIN_TOTP_SECRET || '') &&
       sameDatabase(
