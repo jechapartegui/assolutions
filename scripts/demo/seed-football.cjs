@@ -159,6 +159,9 @@ async function main(args = process.argv.slice(2)) {
   const client = new Client({...config, application_name: 'assolutions-demo-football', connectionTimeoutMillis: 10000});
   try {
     await client.connect();
+    client.on('notice', notice => {
+      if (notice.message.startsWith('Séquence ') && notice.message.includes('réalignée : prochain ID')) console.log(notice.message);
+    });
     const row = await install(client, options, config, fs.readFileSync(SEED_FILE, 'utf8'), fs.readFileSync(VERIFY_FILE, 'utf8'));
     console.table([row]);
     console.log(options.dryRun ? 'SIMULATION OK — transaction annulée.' : 'INSTALLATION OK — club créé et vérifié.');
@@ -166,7 +169,8 @@ async function main(args = process.argv.slice(2)) {
 }
 if (require.main === module) main().catch(error => {
   // Les erreurs de validation ne contiennent aucun secret/URL complète ; éviter toute stack ou dump de connexion.
-  console.error('Démo Football : ' + String(error.message || 'échec'));
+  const contexte = [error.code && `SQLSTATE=${error.code}`, error.table && `table=${error.table}`, error.constraint && `contrainte=${error.constraint}`].filter(Boolean).join(' · ');
+  console.error('Démo Football : ' + String(error.message || 'échec') + (contexte ? ` [${contexte}]` : ''));
   process.exitCode = 1;
 });
 module.exports = {cli, readEnv, parseUrl, validateTarget, seedBody, checkVerification, install};
