@@ -12,6 +12,7 @@ import { ConfigService } from '@nestjs/config';
 import { json, Request, Response, urlencoded } from 'express';
 import { DataSource } from 'typeorm';
 import { AppModule } from './app/app.module';
+import { SuperAdminAuthService } from './super-admin/super-admin-auth.service';
 
 @Catch(HttpException)
 export class HttpExceptionFilter implements ExceptionFilter {
@@ -220,6 +221,13 @@ async function bootstrap() {
   });
 
   installRateLimit(app, {
+    name: 'super-admin-auth',
+    max: 10,
+    windowMs: 15 * 60 * 1000,
+    match: (req) => /^\/api\/super-admin\/(login|execute)\/?$/.test(String(req.path ?? '')),
+  });
+
+  installRateLimit(app, {
     name: 'auth',
     max: 20,
     windowMs: 15 * 60 * 1000,
@@ -249,7 +257,19 @@ async function bootstrap() {
   logger.log(`DATABASE_URL defined = ${databaseUrlDefined ? 'yes' : 'no'}`);
   logger.log(`Loaded entities: ${dataSource.entityMetadatas.length}`);
 
-  await app.listen(port);
+  if (appEnv === 'local') {
+    const configured = app.get(SuperAdminAuthService).enabled();
+    logger.log(
+      configured
+        ? 'Super Admin LOCAL : configuré (/super-admin)'
+        : 'Super Admin LOCAL : désactivé — npm run db:super-admin:local:check'
+    );
+  }
+  if (appEnv === 'local' && process.env.SUPER_ADMIN_ENABLED === 'true') {
+    await app.listen(port, 'localhost');
+  } else {
+    await app.listen(port);
+  }
   logger.log(`Application is running on port ${port}`);
 }
 
