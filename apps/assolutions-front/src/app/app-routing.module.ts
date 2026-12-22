@@ -45,6 +45,7 @@ const ADMIN_ONLY = { auth: { modes: ['ADMIN'] as AppMode[] } };
 const LOGGED_ANY = { auth: {} };
 
 const routes: Routes = [
+  { path: 'super-admin', loadComponent: () => import('./super-admin/super-admin.component').then(m => m.SuperAdminComponent) },
   { path: '', redirectTo: 'menu', pathMatch: 'full' },
   { path: 'public', component: PublicLandingComponent },
   { path: 'demarrer', component: PublicLandingComponent },

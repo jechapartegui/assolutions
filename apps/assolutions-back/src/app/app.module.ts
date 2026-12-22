@@ -43,6 +43,9 @@ import { CalendrierModule } from '../calendrier/calendrier.module';
 import { SeanceProfesseurModule } from '../seance_professeur/seance_professeur.module';
 import { SouscriptionModule } from '../souscription/souscription.module';
 import { StockModule } from '../stock/stock.module';
+import { withLocalSuperAdminRecipe } from '../super-admin/super-admin-local-config';
+import { SuperAdminModule } from '../super-admin/super-admin.module';
+import { isLocalDatabase } from '../super-admin/super-admin.security';
 import { TarifInscriptionModule } from '../tarif_inscription/tarif_inscription.module';
 import { AdhesionModule } from './adhesion/adhesion.module';
 import { MesSeancesModule } from './mes_seances/mes_seances.module';
@@ -66,6 +69,13 @@ function resolveEnvironmentFile(): string {
 }
 
 const environmentFile = resolveEnvironmentFile();
+const localSuperAdminRecipe = process.env.SUPER_ADMIN_LOCAL_RECIPE === 'true';
+if (
+  localSuperAdminRecipe &&
+  (process.env.APP_ENV !== 'local' || process.env.NODE_ENV === 'production')
+) {
+  throw new Error('La recette Super Admin est réservée à APP_ENV=local.');
+}
 
 @Module({
   imports: [
@@ -75,6 +85,10 @@ const environmentFile = resolveEnvironmentFile();
         join(process.cwd(), `apps/assolutions-back/${environmentFile}`),
         join(process.cwd(), environmentFile),
       ],
+      validate: (settings) =>
+        environmentFile === '.env.local'
+          ? withLocalSuperAdminRecipe(settings)
+          : settings,
     }),
     TypeOrmModule.forRootAsync({
       inject: [ConfigService],
@@ -82,6 +96,14 @@ const environmentFile = resolveEnvironmentFile();
         const isProd =
           (cfg.get<string>('NODE_ENV') || '').toLowerCase() === 'production';
         const useUrl = !!cfg.get<string>('DATABASE_URL');
+        if (
+          localSuperAdminRecipe &&
+          !isLocalDatabase(cfg.get<string>('DATABASE_URL') || '')
+        ) {
+          throw new Error(
+            'La recette Super Admin exige une base PostgreSQL physiquement locale.'
+          );
+        }
         const syncEnv = (cfg.get('DB_SYNCHRONIZE') ?? '')
           .toString()
           .toLowerCase();
@@ -175,6 +197,7 @@ const environmentFile = resolveEnvironmentFile();
     CalendrierModule,
     SeanceProfesseurModule,
     StockModule,
+    SuperAdminModule,
   ],
   providers: [
     {

@@ -223,7 +223,7 @@ export class AppComponent implements OnInit, OnDestroy {
     const inPublicSegment = /(^|\/)public(\/|$|\?)/.test(url);
     const embedParam = url.includes('embed=1');
     const onboardingPage = /(^|\/)demarrer(\/|$|\?)/.test(url);
-    return hasPublicSuffix || inPublicSegment || onboardingPage || embedParam;
+    return /^\/super-admin(?:[/?#]|$)/.test(url) || hasPublicSuffix || inPublicSegment || onboardingPage || embedParam;
   }
 
   isact(): void { this.isactive = !this.isactive; }

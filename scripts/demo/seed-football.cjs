@@ -99,7 +99,7 @@ function validateTarget(target, env, runtime = {}) {
   }
   if (target === 'local') {
     if (!local) fail('LOCAL doit utiliser un hôte loopback (localhost, 127.0.0.1 ou ::1).');
-    if (db !== 'assolutions-db' && !NONPROD_MARKER.test(db)) fail('Nom de base locale ambigu : utiliser assolutions-db ou un nom explicitement non-production (ex. assolutions_test).');
+    if (!['assolution-db','assolutions-db','assolutions_db'].includes(db) && !NONPROD_MARKER.test(db)) fail('Nom de base locale ambigu : utiliser assolution-db, assolutions-db, assolutions_db ou un nom explicitement non-production (ex. assolutions_test).');
   } else {
     if (!NONPROD_MARKER.test(db)) fail('Nom de base ambigu : marqueur non-production obligatoire (preprod, test, dev, recette, demo, etc.).');
     if (target === 'preprod') {
@@ -137,7 +137,18 @@ async function install(client, options, config, seed, verify) {
     const server = await client.query('SELECT current_database() AS database');
     if (server.rows.length !== 1 || server.rows[0].database !== config.database || normalize(server.rows[0].database) === KNOWN_PROD_DB) fail('La base réellement connectée ne correspond pas à la destination autorisée.');
     await client.query("SELECT set_config('assolutions.demo_target',$1,true), set_config('assolutions.demo_expected_database',$2,true)", [options.target, config.database]);
-    await client.query(body);
+    try {
+      await client.query(body);
+    } catch (error) {
+      // PostgreSQL reports character position in the submitted text, not the file.
+      // No SQL text, parameters, or connection credentials in diagnostics.
+      const pos = Number(error.position);
+      if (Number.isInteger(pos) && pos >= 1 && pos <= body.length) {
+        const offset = body.slice(0, pos - 1);
+        error.seedLine = offset.split('\n').length + 1; // outer BEGIN removed
+      }
+      throw error;
+    }
     const row = checkVerification(await client.query(verify));
     await client.query(options.dryRun ? 'ROLLBACK' : 'COMMIT');
     return row;
@@ -159,6 +170,9 @@ async function main(args = process.argv.slice(2)) {
   const client = new Client({...config, application_name: 'assolutions-demo-football', connectionTimeoutMillis: 10000});
   try {
     await client.connect();
+    client.on('notice', notice => {
+      if (notice.message.startsWith('Séquence ') && notice.message.includes('réalignée : prochain ID')) console.log(notice.message);
+    });
     const row = await install(client, options, config, fs.readFileSync(SEED_FILE, 'utf8'), fs.readFileSync(VERIFY_FILE, 'utf8'));
     console.table([row]);
     console.log(options.dryRun ? 'SIMULATION OK — transaction annulée.' : 'INSTALLATION OK — club créé et vérifié.');
@@ -166,7 +180,8 @@ async function main(args = process.argv.slice(2)) {
 }
 if (require.main === module) main().catch(error => {
   // Les erreurs de validation ne contiennent aucun secret/URL complète ; éviter toute stack ou dump de connexion.
-  console.error('Démo Football : ' + String(error.message || 'échec'));
+  const contexte = [error.code && `SQLSTATE=${error.code}`, error.table && `table=${error.table}`, error.constraint && `contrainte=${error.constraint}`, error.seedLine && `ligne SQL ~${error.seedLine}`].filter(Boolean).join(' · ');
+  console.error('Démo Football : ' + String(error.message || 'échec') + (contexte ? ` [${contexte}]` : ''));
   process.exitCode = 1;
 });
 module.exports = {cli, readEnv, parseUrl, validateTarget, seedBody, checkVerification, install};
