@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-SCRIPT_VERSION="2026-09-27-05"
+SCRIPT_VERSION="2026-12-18-01"
 
 # Rafraîchit la base de préproduction à partir d'une copie logique complète de
 # la production.
@@ -108,6 +108,7 @@ pg_dump "$PROD_DATABASE_URL" \
   --format=custom \
   --no-owner \
   --no-privileges \
+  --exclude-schema=super_admin \
   --file="$DUMP_FILE"
 
 if [[ ! -s "$DUMP_FILE" ]]; then
@@ -127,6 +128,12 @@ for expected in "TABLE public personne" "TABLE DATA public personne" "TABLE publ
 done
 
 echo "==> Archive de production validée"
+# Invalidate pending Super Admin sessions/operation tickets before the refresh.
+# If refresh fails, maintenance stays on until an operator verifies the target.
+SA_READY="$(sql_scalar "$PREPROD_DATABASE_URL" "SELECT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='assolutions_superadmin') AND to_regclass('super_admin.auth_state') IS NOT NULL;")"
+if [[ "$SA_READY" == "t" ]]; then
+  psql "$PREPROD_DATABASE_URL" -X --set=ON_ERROR_STOP=1 --command="INSERT INTO super_admin.auth_state(environment,maintenance) VALUES('preprod',true) ON CONFLICT(environment) DO UPDATE SET maintenance=true,generation=super_admin.auth_state.generation+1;"
+fi
 
 # Fix 99 : la table document peut contenir les fichiers eux-mêmes dans file_data
 # (BYTEA). Avec --single-transaction, l'ancienne PREPROD peut conserver beaucoup
@@ -230,4 +237,10 @@ case "$ANONYMIZE_FLAG" in
     ;;
 esac
 
+# The isolated role survives refresh, but table grants are recreated only after
+# anonymization and restore. Do not copy production auth/audit/favorites.
+if [[ "$(sql_scalar "$PREPROD_DATABASE_URL" "SELECT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='assolutions_superadmin') AND to_regclass('super_admin.audit') IS NOT NULL;")" == "t" ]]; then
+  psql "$PREPROD_DATABASE_URL" -X --set=ON_ERROR_STOP=1 --file=/app/database/migrations/20261218_super_admin_grants.sql
+  psql "$PREPROD_DATABASE_URL" -X --set=ON_ERROR_STOP=1 --command="UPDATE super_admin.auth_state SET maintenance=false WHERE environment='preprod';"
+fi
 echo "==> Rafraîchissement PROD -> PREPROD terminé avec succès"

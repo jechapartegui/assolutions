@@ -121,10 +121,10 @@ function major(database) {
   if (!Number.isFinite(value) || value < 10000) fail('Version PostgreSQL invalide.');
   return Math.floor(value / 10000);
 }
-function archive(database, filename) {
+function archive(database, filename, excludeSuperAdmin = false) {
   console.log('Export ' + database.label + ' : ' + filename);
   pg('pg_dump', database, ['--format=custom','--compress=9','--no-owner','--no-privileges',
-    '--exclude-extension=pg_stat_statements','--file=' + filename]);
+    '--exclude-extension=pg_stat_statements', ...(excludeSuperAdmin ? ['--exclude-schema=super_admin'] : []),'--file=' + filename]);
   if (!fs.existsSync(filename) || fs.statSync(filename).size < 100) fail('Dump absent ou vide.');
   pg('pg_restore', database, ['--list',filename], {withoutDb:true, quiet:true});
   if (process.platform !== 'win32') fs.chmodSync(filename, 0o600);
@@ -139,6 +139,12 @@ function archive(database, filename) {
 }
 // Restore SQL and schema reset are executed in the SAME PostgreSQL transaction.
 // The TOC public schema entry is omitted, since we explicitly recreate public.
+function superAdminMaintenance(database, enabled) {
+  const command = enabled
+    ? "DO $sa$ BEGIN IF to_regclass('super_admin.auth_state') IS NOT NULL THEN INSERT INTO super_admin.auth_state(environment,maintenance) VALUES('preprod',true) ON CONFLICT(environment) DO UPDATE SET maintenance=true,generation=super_admin.auth_state.generation+1; END IF; END $sa$;"
+    : "DO $sa$ BEGIN IF to_regclass('super_admin.auth_state') IS NOT NULL THEN UPDATE super_admin.auth_state SET maintenance=false WHERE environment='preprod'; END IF; END $sa$;";
+  pg('psql',database,['-X','-v','ON_ERROR_STOP=1','-c',command]);
+}
 function restore(database, file, isolate = false) {
   if (database.label !== 'PREPROD') fail('Restauration refusée : destination non PREPROD.');
   const work=fs.mkdtempSync(path.join(path.dirname(file),'.restore-'));
@@ -151,7 +157,11 @@ function restore(database, file, isolate = false) {
     if(process.platform!=='win32')fs.chmodSync(sql,0o600);
     const args=['-X','-q','-v','ON_ERROR_STOP=1','--single-transaction','-c','DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public;','-f',sql];
     if(isolate)args.push('-f',path.join(__dirname,'neutralize-preprod-integrations.sql'));
+    superAdminMaintenance(database,true);
     pg('psql',database,args);
+    // Restoring public drops the limited role grants; refresh locally using db:super-admin -- preprod --refresh-grants.
+    // Fail closed until grants have been reviewed/reapplied.
+
   } finally {fs.rmSync(work,{recursive:true,force:true});}
 }
 function directory(dir) {
@@ -200,8 +210,8 @@ async function main() {
   const ppVersion = major(preprod);
   if (ppVersion < prodVersion) fail('PREPROD PostgreSQL ' + ppVersion + ' < PROD ' + prodVersion);
   const ppFile = path.join(dir,'assolutions-preprod-avant-' + DATE + '.dump');
-  archive(prod,prodFile);
-  archive(preprod,ppFile);
+  archive(prod,prodFile,true);
+  archive(preprod,ppFile,true);
   try {
     restore(preprod,prodFile,true);
     console.log('Restauration terminée ; intégrations de paiement et SMTP neutralisées.');

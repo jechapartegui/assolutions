@@ -31,6 +31,8 @@
     "db:prod-to-preprod:plan": "node scripts/db-maintenance.cjs prod-to-preprod --plan",
     "db:demo:football": "node scripts/demo/seed-football.cjs",
     "db:demo:football:preprod": "node scripts/demo/seed-football.cjs --target=preprod",
+    "db:demo:football:dry-run": "node scripts/demo/seed-football.cjs --dry-run",
+    "db:demo:football:preprod:dry-run": "node scripts/demo/seed-football.cjs --target=preprod --dry-run",
     "db:test:demo": "node --test scripts/demo/seed-football.test.cjs",
     "db:test:maintenance": "node --test scripts/tests/db-maintenance.test.cjs scripts/demo/seed-football.test.cjs",
     "db:setup": "node scripts/configure-db-maintenance.cjs",
@@ -38,7 +40,15 @@
     "db:copie-prod-preprod-sans-anonymisation": "node scripts/db-maintenance.cjs prod-to-preprod-raw --execute --preprod-isolated",
     "db:copie-prod-preprod-avec-anonymisation": "node scripts/db-maintenance.cjs prod-to-preprod-anonymized --execute --preprod-isolated",
     "db:copie-prod-preprod-sans-anonymisation:plan": "node scripts/db-maintenance.cjs prod-to-preprod-raw --plan",
-    "db:copie-prod-preprod-avec-anonymisation:plan": "node scripts/db-maintenance.cjs prod-to-preprod-anonymized --plan"
+    "db:copie-prod-preprod-avec-anonymisation:plan": "node scripts/db-maintenance.cjs prod-to-preprod-anonymized --plan",
+    "db:super-admin": "node scripts/super-admin-setup.cjs",
+    "db:super-admin:local:check": "node scripts/super-admin-local.cjs check",
+    "db:super-admin:local:setup": "node scripts/super-admin-local.cjs setup",
+    "db:super-admin:local:setup-admin": "node scripts/super-admin-local.cjs setup-admin",
+    "start:super-admin:local": "node scripts/super-admin-local.cjs start",
+    "db:super-admin:local:otp": "node scripts/super-admin-local.cjs otp",
+    "db:super-admin:script": "node scripts/super-admin-run-sql.cjs",
+    "db:test:super-admin": "node --test scripts/tests/super-admin.test.cjs scripts/tests/super-admin-local.test.cjs scripts/tests/super-admin-ui.test.cjs"
   },
   "dependencies": {
     "@angular/animations": "20.3.29",

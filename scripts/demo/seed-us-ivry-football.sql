@@ -25,7 +25,7 @@ BEGIN
  IF base = 'assolutions' OR base ~ '(^|[-_])(prod|production)($|[-_])' THEN
    RAISE EXCEPTION 'Installation interdite en PROD : %', current_database();
  END IF;
- IF NOT (cible = 'local' AND base = 'assolutions-db')
+ IF NOT (cible = 'local' AND base IN ('assolution-db','assolutions-db','assolutions_db'))
    AND base !~ '(^|[-_])(local|dev|development|test|testing|recette|demo|sandbox|staging|uat|preprod|preproduction|nonprod)($|[-_])' THEN
    RAISE EXCEPTION 'Nom de base non explicitement autorisé pour la démo : %', current_database();
  END IF;
@@ -41,6 +41,79 @@ BEGIN
  IF (SELECT count(DISTINCT code) FROM public.classe_comptable WHERE project_id IS NULL AND actif AND lang='fr' AND code IN ('701','604','641','601','651/6582','741','707','624/625','616','613'))<>10 THEN
     RAISE EXCEPTION 'Plan comptable de référence incomplet : appliquer les migrations AsSolutions avant le seed.';
  END IF;
+END $$;
+-- Après une copie/restauration ou un import d'identifiants explicites, les séquences
+-- peuvent être en retard. Ne réparer que les 32 séquences utilisées par cette démo.
+-- La garde hors PROD et le contrôle de doublon ci-dessus restent obligatoires.
+-- ALTER SEQUENCE RESTART est transactionnel, contrairement à setval.
+DO $$
+DECLARE
+ cible_seq record;
+ seq regclass;
+ seq_increment bigint;
+ seq_cache bigint;
+ seq_cycle boolean;
+ maximum bigint;
+ valeur bigint;
+ appelee boolean;
+BEGIN
+ FOR cible_seq IN SELECT * FROM (VALUES
+    ('budget_ligne','id'),
+    ('budget_scenario','id'),
+    ('calendrier','id'),
+    ('compte','id'),
+    ('compte_bancaire','id'),
+    ('contacts','id'),
+    ('contrat_prof','id'),
+    ('cours','id'),
+    ('cours_professeur','id'),
+    ('cra','id'),
+    ('cra_ligne','id'),
+    ('dossier_personne_saison','id'),
+    ('flux_financier','id'),
+    ('groupe_tarif_inscription','id'),
+    ('groupes','id'),
+    ('inscription_saison','id'),
+    ('lien_groupe','id'),
+    ('lieu','id'),
+    ('login_project','id'),
+    ('operation','id'),
+    ('personne','id'),
+    ('preuve_medicale','id'),
+    ('project','id'),
+    ('representant_legal','id'),
+    ('saison','id'),
+    ('seance','seance_id'),
+    ('seance_professeur','id'),
+    ('souscription','id'),
+    ('souscription_evenement','id'),
+    ('souscription_personne','id'),
+    ('souscription_personne_groupe','id'),
+    ('tarif_inscription','id')
+ ) AS v(table_name,column_name) ORDER BY table_name,column_name
+ LOOP
+   seq := pg_get_serial_sequence(format('public.%I',cible_seq.table_name),cible_seq.column_name)::regclass;
+   IF seq IS NULL THEN
+     RAISE EXCEPTION 'Séquence absente : %.%',cible_seq.table_name,cible_seq.column_name;
+   END IF;
+   SELECT seqincrement,seqcache,seqcycle INTO seq_increment,seq_cache,seq_cycle
+   FROM pg_sequence WHERE seqrelid=seq;
+   IF seq_increment IS DISTINCT FROM 1 OR seq_cache IS DISTINCT FROM 1 OR seq_cycle IS DISTINCT FROM false THEN
+     RAISE EXCEPTION 'Séquence non standard : % (incrément/cache/cycle)',seq;
+   END IF;
+   EXECUTE format('SELECT max(%I)::bigint FROM public.%I',cible_seq.column_name,cible_seq.table_name) INTO maximum;
+   EXECUTE format('SELECT last_value, is_called FROM %s',seq) INTO valeur,appelee;
+   IF maximum IS NOT NULL AND maximum >= valeur + (CASE WHEN appelee THEN 1 ELSE 0 END) THEN
+     -- Bloquer uniquement les écritures sur la table à réparer et relire son état.
+     EXECUTE format('LOCK TABLE public.%I IN SHARE ROW EXCLUSIVE MODE',cible_seq.table_name);
+     EXECUTE format('SELECT max(%I)::bigint FROM public.%I',cible_seq.column_name,cible_seq.table_name) INTO maximum;
+     EXECUTE format('SELECT last_value, is_called FROM %s',seq) INTO valeur,appelee;
+     IF maximum IS NOT NULL AND maximum >= valeur + (CASE WHEN appelee THEN 1 ELSE 0 END) THEN
+       EXECUTE format('ALTER SEQUENCE %s RESTART WITH %s',seq,maximum+1);
+       RAISE NOTICE 'Séquence % réalignée : prochain ID %',seq,maximum+1;
+     END IF;
+   END IF;
+ END LOOP;
 END $$;
 CREATE TEMP TABLE seed_context ON COMMIT DROP AS
 WITH d AS (SELECT CURRENT_DATE AS today), y AS (

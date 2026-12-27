@@ -8,7 +8,7 @@ Prérequis : dépôt à jour, `npm ci` effectué, base PostgreSQL AsSolutions d�
 
 ### LOCAL (par défaut)
 
-Le lanceur lit `DATABASE_URL` dans `apps/assolutions-back/.env.local`, comme la configuration applicative locale. Cette URL doit viser `localhost`, `127.0.0.1` ou `::1`, et une base explicitement non-production (ex. `assolutions-db`, nom fourni dans `.env.local.example`, ou `assolutions_test`).
+Le lanceur lit `DATABASE_URL` dans `apps/assolutions-back/.env.local`, comme la configuration applicative locale. Cette URL doit viser `localhost`, `127.0.0.1` ou `::1`, et une base explicitement non-production (ex. `assolution-db`, `assolutions-db` (nom fourni dans `.env.local.example`), `assolutions_db` ou `assolutions_test`).
 
 ```powershell
 npm run db:demo:football
@@ -40,20 +40,22 @@ npm run db:demo:football -- --target=nonprod
 
 ### Plan, simulation et vérification
 
+Sous PowerShell, préférer les commandes `:dry-run` dédiées pour éviter toute perte de l'argument lors du passage par npm. Vérifier que le terminal annonce `Simulation SQL : ROLLBACK final` avant de poursuivre.
+
 ```powershell
 # Contrôle de la configuration, sans connexion ni modification
 npm run db:demo:football -- --plan
 npm run db:demo:football:preprod -- --plan
 
 # Exécute les SQL et les contrôles, puis annule la transaction
-npm run db:demo:football -- --dry-run
-npm run db:demo:football:preprod -- --dry-run
+npm run db:demo:football:dry-run
+npm run db:demo:football:preprod:dry-run
 
 # Tests unitaires du lanceur (aucune connexion à PostgreSQL)
 npm run db:test:demo
 ```
 
-Le lanceur vérifie la destination avant toute connexion, vérifie le nom de la base réellement connectée, puis exécute `seed-us-ivry-football.sql` et `verify-us-ivry-football.sql` **dans une seule transaction** grâce au pilote `pg` déjà présent. Le bilan doit contenir 1 000 adhérents, 40 équipes, 80 cours, 3 524 séances, 643 comptes, un budget et aucun calendrier non local ni référence HelloAsso. Le projet est validé privé/en paiement manuel et son administrateur est contrôlé. Si le seed ou la vérification échoue, `ROLLBACK` automatique, sans création partielle. En mode `--dry-run`, les séquences PostgreSQL peuvent néanmoins avancer.
+Le lanceur vérifie la destination avant toute connexion, vérifie le nom de la base réellement connectée, puis exécute `seed-us-ivry-football.sql` et `verify-us-ivry-football.sql` **dans une seule transaction** grâce au pilote `pg` déjà présent. Le bilan doit contenir 1 000 adhérents, 40 équipes, 80 cours, 3 524 séances, 643 comptes, un budget et aucun calendrier non local ni référence HelloAsso. Le projet est validé privé/en paiement manuel et son administrateur est contrôlé. Si le seed ou la vérification échoue, `ROLLBACK` automatique, sans création partielle. En mode `--dry-run`, les séquences PostgreSQL peuvent néanmoins avancer. Avant la génération, le seed vérifie les 32 séquences utilisées par la démo : si le prochain identifiant est déjà pris, il réaligne uniquement la séquence concernée au-dessus du maximum existant, dans la transaction. Aucune valeur n'est remise à zéro et aucune donnée existante n'est modifiée. Une séquence non standard est signalée au lieu d'être modifiée.
 
 Il ne faut plus ouvrir le seed à la main : il exige les paramètres de destination transmis par le lanceur dans la transaction. Le fichier `verify-us-ivry-football.sql` reste utilisable séparément en lecture seule après installation. Une deuxième installation sur la même base est bloquée, sans suppression ni doublon. Une restauration de la base peut nécessiter de relancer la commande si la démo est absente. Si la connexion se perd pendant le COMMIT, vérifier l'état avec le SQL de contrôle avant de réessayer.
 
@@ -84,6 +86,6 @@ Informations publiques utilisées pour la couleur, le nom et les adresses du clu
 
 **Ne jamais lancer cette démo en PROD.** Le code peut être fusionné dans toutes les branches, mais aucun `start`, `build`, déploiement, CI ou migration de démarrage n'exécute le seed. Les tests de CI sont des tests unitaires sans base de données.
 
-Le lanceur refuse les environnements applicatifs `APP_ENV=prod/production` (ou `APP_ENV_LABEL` équivalent), la base Render PROD connue, son hôte connu, les noms de base portant un marqueur `prod`/`production`, ainsi que les destinations `DATABASE_PROD` et `PROD_EXPECTED_*` configurées localement. `NODE_ENV=production` est également refusé sans un `APP_ENV` non-production explicite, car la PREPROD fonctionne elle-même avec `NODE_ENV=production`. Le SQL refuse à son tour la base PROD connue (`assolutions`) et les noms ambigus, même si la destination a été déclarée au lanceur. Une base locale portant le même nom que la production est volontairement refusée : utiliser le nom de l'exemple local `assolutions-db` ou un nom marqué non-production.
+Le lanceur refuse les environnements applicatifs `APP_ENV=prod/production` (ou `APP_ENV_LABEL` équivalent), la base Render PROD connue, son hôte connu, les noms de base portant un marqueur `prod`/`production`, ainsi que les destinations `DATABASE_PROD` et `PROD_EXPECTED_*` configurées localement. `NODE_ENV=production` est également refusé sans un `APP_ENV` non-production explicite, car la PREPROD fonctionne elle-même avec `NODE_ENV=production`. Le SQL refuse à son tour la base PROD connue (`assolutions`) et les noms ambigus, même si la destination a été déclarée au lanceur. Une base locale portant le même nom que la production est volontairement refusée : utiliser le nom `assolution-db`, celui de l'exemple local `assolutions-db`, `assolutions_db` ou un nom marqué non-production.
 
 Les identifiants de connexion restent uniquement dans `.env.local` ; aucune URL complète ou mot de passe de connexion n'est affiché. Les garde-fous protègent des erreurs de sélection de cible, pas d'une modification intentionnelle du code. Si l'infrastructure PROD change, maintenir le contrôle de son identité et `DATABASE_PROD` / `PROD_EXPECTED_*` à jour.
