@@ -109,15 +109,17 @@
               <input
                 id="personBirthDate"
                 autocomplete="bday"
-                class="input"
+                class="input birth-date-input"
                 [class.is-danger]="!rDateNaissance.key"
-                type="text"
-                inputmode="numeric"
-                placeholder="JJ/MM/AAAA"
-                [ngModel]="dateNaissanceValue"
-                (ngModelChange)="setDateNaissanceValue($event)"
-               i18n-placeholder/>
-              <p *ngIf="!rDateNaissance.key" class="help is-danger">
+                [attr.aria-invalid]="!rDateNaissance.key"
+                [attr.aria-describedby]="!rDateNaissance.key ? 'personBirthDateError' : null"
+                type="date"
+                min="1900-01-01"
+                [max]="todayDateInput"
+                [ngModel]="birthDateInput"
+                (ngModelChange)="setBirthDateInput($event)"
+                required />
+              <p id="personBirthDateError" *ngIf="!rDateNaissance.key" class="help is-danger">
                 {{ rDateNaissance.value }}
               </p>
             </div>

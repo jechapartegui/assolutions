@@ -14,6 +14,9 @@ import { ValidationItem } from '@shared/lib/autres.interface';
 import { ItemContact } from '@shared/lib/personne.interface';
 import {
   Adresse,
+  birthDateInputValue,
+  dateInputValue,
+  parseBirthDate,
   Compte,
   Groupe,
   InscriptionSaison,
@@ -326,34 +329,28 @@ export class AdherentEditorComponent implements OnInit, OnChanges, OnDestroy {
   // Date de naissance
   // ---------------------------------------------------------------------------
 
-  get dateNaissanceValue(): string {
+  get birthDateInput(): string {
     return this.dateNaissanceText;
   }
 
-  setDateNaissanceValue(value: string): void {
+  get todayDateInput(): string {
+    return dateInputValue(new Date());
+  }
+
+  setBirthDateInput(value: string): void {
     const adherent = this.adherent;
     if (!adherent) return;
 
     this.userEditedBirthDate = true;
-    const text = value ?? '';
-    // A numeric mobile keyboard may not offer '/', so also accept DDMMYYYY.
-    this.dateNaissanceText = /^\d{8}$/.test(text)
-      ? text.replace(/^(\d{2})(\d{2})(\d{4})$/, '$1/$2/$3')
-      : text;
-
-    const parsed = this.parseBirthDate(this.dateNaissanceText);
-    if (parsed) {
-      adherent.date_naissance = parsed;
-    } else if (!this.dateNaissanceText.trim()) {
-      adherent.date_naissance = null as any;
-    }
-
+    // Native date controls report a locale-independent civil day (YYYY-MM-DD).
+    this.dateNaissanceText = value ?? '';
+    adherent.date_naissance = parseBirthDate(this.dateNaissanceText) as any;
     this.checkall();
   }
 
   private syncDateTextFromModel(): void {
     if (this.userEditedBirthDate) return;
-    this.dateNaissanceText = this.formatDateFr(this.adherent?.date_naissance);
+    this.dateNaissanceText = birthDateInputValue(this.adherent?.date_naissance);
   }
 
   private clearProbablyDefaultBirthDate(adherent: AdherentDetail_VM): void {
@@ -374,82 +371,8 @@ export class AdherentEditorComponent implements OnInit, OnChanges, OnDestroy {
     }
   }
 
-  private parseBirthDate(value: string): Date | null {
-    const clean = (value ?? '').trim();
-    if (!clean) return null;
-
-    let day: number;
-    let month: number;
-    let year: number;
-
-    const fr = clean.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);
-    const iso = clean.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
-
-    if (fr) {
-      day = Number(fr[1]);
-      month = Number(fr[2]);
-      year = Number(fr[3]);
-    } else if (iso) {
-      year = Number(iso[1]);
-      month = Number(iso[2]);
-      day = Number(iso[3]);
-    } else {
-      return null;
-    }
-
-    if (!this.isValidDateParts(year, month, day)) return null;
-
-    // Midi local : évite les glissements de date liés à UTC/minuit.
-    return new Date(year, month - 1, day, 12, 0, 0, 0);
-  }
-
-  private isValidDateParts(year: number, month: number, day: number): boolean {
-    if (!Number.isInteger(year) || !Number.isInteger(month) || !Number.isInteger(day)) {
-      return false;
-    }
-
-    const currentYear = new Date().getFullYear();
-    if (year < 1900 || year > currentYear) return false;
-    if (month < 1 || month > 12) return false;
-    if (day < 1 || day > 31) return false;
-
-    const d = new Date(year, month - 1, day, 12, 0, 0, 0);
-    const todayEnd = new Date();
-    todayEnd.setHours(23, 59, 59, 999);
-    return (
-      d.getFullYear() === year &&
-      d.getMonth() === month - 1 &&
-      d.getDate() === day &&
-      d <= todayEnd
-    );
-  }
-
-  private formatDateFr(value: Date | string | null | undefined): string {
-    if (!value) return '';
-
-    if (typeof value === 'string') {
-      const iso = value.match(/^(\d{4})-(\d{2})-(\d{2})/);
-      if (iso) return `${iso[3]}/${iso[2]}/${iso[1]}`;
-
-      const fr = value.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);
-      if (fr) return `${fr[1].padStart(2, '0')}/${fr[2].padStart(2, '0')}/${fr[3]}`;
-
-      const parsed = new Date(value);
-      if (Number.isNaN(parsed.getTime())) return '';
-      return this.formatDateFr(parsed);
-    }
-
-    if (!(value instanceof Date) || Number.isNaN(value.getTime())) return '';
-
-    const day = `${value.getDate()}`.padStart(2, '0');
-    const month = `${value.getMonth() + 1}`.padStart(2, '0');
-    const year = value.getFullYear();
-
-    return `${day}/${month}/${year}`;
-  }
-
   get dateNaissanceLabel(): string {
-    return this.formatDateFr(this.adherent?.date_naissance) || 'Non renseignée';
+    return this.birthDateInput ? this.birthDateInput.split('-').reverse().join('/') : 'Non renseignée';
   }
 
   // ---------------------------------------------------------------------------
@@ -1197,10 +1120,10 @@ export class AdherentEditorComponent implements OnInit, OnChanges, OnDestroy {
       this.rPrenom = { key: false, value: $localize`Le prénom doit faire au moins 2 caractères.` };
     }
 
-    if (!this.parseBirthDate(this.dateNaissanceText)) {
+    if (!parseBirthDate(this.dateNaissanceText)) {
       this.rDateNaissance = {
         key: false,
-        value: $localize`La date de naissance est obligatoire au format JJ/MM/AAAA.`,
+        value: $localize`:@@person.birthDate.invalid:Sélectionnez une date de naissance valide, entre 1900 et aujourd’hui.`,
       };
     }
 
@@ -1286,7 +1209,7 @@ export class AdherentEditorComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   get isMineur(): boolean {
-    const birth = this.parseBirthDate(this.dateNaissanceText);
+    const birth = parseBirthDate(this.dateNaissanceText);
     if (!birth) return false;
     const today = new Date();
     let age = today.getFullYear() - birth.getFullYear();
