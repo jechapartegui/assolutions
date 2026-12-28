@@ -1,54 +1,39 @@
 <div class="adherent-editor-card" *ngIf="currentVm?.editAdherent as adherent">
   <header class="adherent-editor-header">
-    <div class="adherent-editor-title">
-      <p class="title is-5 mb-1">
-        {{ adherent.id === 0 ? 'Créer une personne' : 'Éditer une personne' }}
-      </p>
-
-      <p class="subtitle is-6 mb-0">
-        {{ adherent.libelle || 'Nouvelle personne' }}
-      </p>
-
-      <div class="adherent-editor-summary">
-        <span i18n>Date de naissance : {{ dateNaissanceLabel }}</span>
-        <span> · {{ statutInscriptionLabel }}</span>
-        <span *ngIf="adherent.archive" i18n> · Archivé</span>
+    <div class="profile-heading">
+      <div class="profile-avatar" aria-hidden="true">
+        <img *ngIf="photoPreview" [src]="photoPreview" alt="" />
+        <span *ngIf="!photoPreview">{{ profileInitials }}</span>
+      </div>
+      <div class="adherent-editor-title">
+        <p class="profile-kind" i18n="@@profile.personRecord">Fiche personne</p>
+        <h1 class="profile-name" *ngIf="adherent.id > 0; else newPerson">{{ profileName }}</h1>
+        <ng-template #newPerson><h1 class="profile-name" i18n="@@profile.newPerson">Nouvelle personne</h1></ng-template>
+        <div class="status-stack profile-status">
+          <span class="status-pill" [class.status-pill--success]="hasSaisonActive">{{ statutInscriptionLabel }}</span>
+          <span class="status-pill status-pill--muted" *ngIf="adherent.archive" i18n="@@profile.archived">Archivé</span>
+        </div>
       </div>
     </div>
 
-    <div class="buttons is-flex-wrap-wrap adherent-editor-actions">
-      <button class="button is-light" type="button" (click)="back.emit()" i18n>
-        Retour
+    <div class="adherent-editor-actions">
+      <button class="button is-light editor-action-back" type="button" (click)="back.emit()">
+        <span class="icon" aria-hidden="true"><i class="fas fa-arrow-left"></i></span>
+        <span i18n>Retour</span>
       </button>
-
-      <button
-        *ngIf="adherent.id > 0"
-        class="button"
-        [class.is-warning]="!adherent.archive"
-        [class.is-light]="adherent.archive"
-        type="button"
-        (click)="toggleArchive()"
-      >
-        {{ archiveActionLabel }}
+      <button *ngIf="adherent.id > 0" class="button is-light editor-action-secondary"
+        type="button" (click)="toggleArchive()" [attr.aria-label]="archiveActionLabel" [title]="archiveActionLabel">
+        <span class="icon" aria-hidden="true"><i class="fas" [class.fa-box-archive]="!adherent.archive" [class.fa-box-open]="adherent.archive"></i></span>
+        <span class="action-text">{{ archiveActionLabel }}</span>
       </button>
-
-      <button
-        class="button is-success"
-        type="button"
-        [class.is-loading]="loading"
-        [disabled]="loading"
-        (click)="save()"
-       i18n>
-        Sauvegarder
+      <button *ngIf="isAdmin && adherent.id > 0" class="button is-danger is-light editor-action-secondary"
+        type="button" (click)="deleteAdherent()" aria-label="Supprimer" i18n-aria-label title="Supprimer" i18n-title>
+        <span class="icon" aria-hidden="true"><i class="fas fa-trash"></i></span>
+        <span class="action-text" i18n>Supprimer</span>
       </button>
-
-      <button
-        *ngIf="isAdmin && adherent.id > 0"
-        class="button is-danger is-light"
-        type="button"
-        (click)="deleteAdherent()"
-       i18n>
-        Supprimer
+      <button class="button is-success editor-save" type="button" [class.is-loading]="loading" [disabled]="loading" (click)="save()">
+        <span class="icon" aria-hidden="true"><i class="fas fa-check"></i></span>
+        <span i18n>Sauvegarder</span>
       </button>
     </div>
   </header>
@@ -135,18 +120,7 @@
               </div>
             </div>
 
-            <div class="field">
-              <label class="label" i18n>Statut</label>
-              <div class="status-stack">
-                <span class="status-pill" [class.status-pill--success]="hasSaisonActive">
-                  {{ statutInscriptionLabel }}
-                </span>
 
-                <span class="status-pill" [class.status-pill--muted]="!adherent.archive">
-                  {{ adherent.archive ? 'Archivé' : 'Actif' }}
-                </span>
-              </div>
-            </div>
           </div>
         </section>
 
@@ -219,8 +193,7 @@
             </div>
 
             <div class="field" *ngIf="usesConnectedCompteAutomatically()">
-              <label class="label" i18n>Compte associé</label>
-              <p class="notification is-info is-light mb-0" i18n>
+              <p class="associated-account-note" i18n>
                 Cette personne sera automatiquement rattachée à votre compte connecté.
               </p>
             </div>
@@ -237,7 +210,7 @@
                 Récupérez l’adresse ou les contacts d’une autre personne rattachée au même compte.
               </p>
             </div>
-            <span class="editor-box-badge" i18n>Même compte</span>
+            
           </div>
 
           <p class="notification is-light mb-0" *ngIf="loadingPersonnesCompte" i18n>
@@ -407,53 +380,6 @@
           </div>
         </section>
 
-        <section class="box editor-box" *ngIf="isMineur">
-          <div class="editor-box-title-row">
-            <div>
-              <h3 class="subtitle is-6 has-text-primary mb-0" i18n>Représentant légal *</h3>
-              <p class="help mb-0" i18n>Au moins un représentant est obligatoire pour un mineur. Deux maximum.</p>
-            </div>
-          </div>
-
-          <div class="editor-stack">
-            <div class="box mb-3" *ngFor="let r of representantsLegaux; let i = index">
-              <div class="is-flex is-justify-content-space-between is-align-items-center mb-3">
-                <strong i18n>Représentant {{ i + 1 }}</strong>
-                <button class="button is-small is-light" type="button" (click)="removeRepresentantLegal(i)" i18n>Retirer</button>
-              </div>
-              <div class="editor-fields editor-fields--two">
-                <div class="field">
-                  <label class="label" i18n>Nom *</label>
-                  <input class="input" [(ngModel)]="r.nom" (ngModelChange)="checkall()" />
-                </div>
-                <div class="field">
-                  <label class="label" i18n>Prénom *</label>
-                  <input class="input" [(ngModel)]="r.prenom" (ngModelChange)="checkall()" />
-                </div>
-                <div class="field">
-                  <label class="label" i18n>Email *</label>
-                  <input class="input" type="email" [(ngModel)]="r.email" (ngModelChange)="checkall()" />
-                </div>
-                <div class="field">
-                  <label class="label" i18n>Téléphone *</label>
-                  <input class="input" type="tel" [(ngModel)]="r.telephone" (ngModelChange)="checkall()" />
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <button
-            *ngIf="representantsLegaux.length < 2"
-            class="button is-primary is-light"
-            type="button"
-            (click)="addRepresentantLegal()"
-            i18n
-          >
-            Ajouter un représentant légal
-          </button>
-          <p *ngIf="!rRepresentant.key" class="help is-danger mt-2">{{ rRepresentant.value }}</p>
-        </section>
-
         <section class="box editor-box">
           <div class="editor-box-title-row">
             <div>
@@ -530,6 +456,53 @@
           <p *ngIf="!rAdresse.key" class="help is-danger mt-2">{{ rAdresse.value }}</p>
         </section>
 
+        <section class="box editor-box" *ngIf="isMineur">
+          <div class="editor-box-title-row">
+            <div>
+              <h3 class="subtitle is-6 has-text-primary mb-0" i18n>Représentant légal *</h3>
+              <p class="help mb-0" i18n>Au moins un représentant est obligatoire pour un mineur. Deux maximum.</p>
+            </div>
+          </div>
+
+          <div class="editor-stack">
+            <div class="box mb-3" *ngFor="let r of representantsLegaux; let i = index">
+              <div class="is-flex is-justify-content-space-between is-align-items-center mb-3">
+                <strong i18n>Représentant {{ i + 1 }}</strong>
+                <button class="button is-small is-light" type="button" (click)="removeRepresentantLegal(i)" i18n>Retirer</button>
+              </div>
+              <div class="editor-fields editor-fields--two">
+                <div class="field">
+                  <label class="label" i18n>Nom *</label>
+                  <input class="input" [(ngModel)]="r.nom" (ngModelChange)="checkall()" />
+                </div>
+                <div class="field">
+                  <label class="label" i18n>Prénom *</label>
+                  <input class="input" [(ngModel)]="r.prenom" (ngModelChange)="checkall()" />
+                </div>
+                <div class="field">
+                  <label class="label" i18n>Email *</label>
+                  <input class="input" type="email" [(ngModel)]="r.email" (ngModelChange)="checkall()" />
+                </div>
+                <div class="field">
+                  <label class="label" i18n>Téléphone *</label>
+                  <input class="input" type="tel" [(ngModel)]="r.telephone" (ngModelChange)="checkall()" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <button
+            *ngIf="representantsLegaux.length < 2"
+            class="button is-primary is-light"
+            type="button"
+            (click)="addRepresentantLegal()"
+            i18n
+          >
+            Ajouter un représentant légal
+          </button>
+          <p *ngIf="!rRepresentant.key" class="help is-danger mt-2">{{ rRepresentant.value }}</p>
+        </section>
+
         <section class="box editor-box">
           <h3 class="subtitle is-6 has-text-primary mb-4" i18n>Contact à prévenir</h3>
 
@@ -592,7 +565,7 @@
                   </span>
 
                   <span class="status-pill status-pill--light" *ngIf="inscription.active">
-                    {{ inscription.active }}
+                    <span i18n="@@profile.activeRegistration">Inscription active</span>
                   </span>
                 </div>
               </div>
@@ -610,15 +583,8 @@
           <h3 class="subtitle is-6 has-text-primary mb-4" i18n>Photo</h3>
 
           <div class="photo-editor">
-            <div class="photo-preview" *ngIf="photoPreview; else noPhoto">
-              <img [src]="photoPreview" alt="Photo de la personne"  i18n-alt/>
-            </div>
-
-            <ng-template #noPhoto>
-              <div class="photo-empty"><span i18n>Aucune photo</span></div>
-            </ng-template>
-
-            <div class="buttons mt-3 mb-0">
+            <p class="help mb-0" *ngIf="!photoPreview" i18n>Aucune photo</p>
+            <div class="buttons mb-0">
               <label class="button is-primary is-light">
                 <span i18n>Choisir une photo</span>
                 <input type="file" accept="image/*" hidden (change)="onPhotoSelected($event)" />
@@ -660,27 +626,7 @@
           [objectId]="adherent.id"
         ></app-add-info-editor>
 
-        <section class="box editor-box">
-          <h3 class="subtitle is-6 has-text-primary mb-4" i18n>Résumé</h3>
 
-          <div class="content is-small">
-            <p><strong i18n>Libellé :</strong> {{ adherent.libelle || '-' }}</p>
-            <p><strong i18n>Date de naissance :</strong> {{ dateNaissanceLabel }}</p>
-            <p><strong i18n>Sexe :</strong> {{ getSexeLabel(adherent.sexe) || '-' }}</p>
-            <p><strong i18n>Statut :</strong> {{ statutInscriptionLabel }}</p>
-            <p><strong i18n>État :</strong> {{ adherent.archive ? 'Archivé' : 'Actif' }}</p>
-            <p><strong i18n>Email :</strong> {{ getEmailPrincipal || '-' }}</p>
-            <p><strong i18n>Téléphone :</strong> {{ getPhonePrincipal || '-' }}</p>
-            <p><strong i18n>Contacts principaux :</strong> {{ adherent.contact.length }}</p>
-            <p><strong i18n>Contacts à prévenir :</strong> {{ adherent.contact_prevenir.length }}</p>
-            <p><strong i18n>Inscriptions saison :</strong> {{ adherent.inscriptionsSaison.length }}</p>
-
-            <div *ngIf="activeSaisonId">
-              <p class="mb-1"><strong i18n>Groupes saison active :</strong></p>
-              <p>{{ getGroupesLabelForSaison() || 'Aucun groupe' }}</p>
-            </div>
-          </div>
-        </section>
       </div>
     </div>
   </div>

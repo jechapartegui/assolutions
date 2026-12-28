@@ -6,7 +6,7 @@
 }
 
 .adherent-shell {
-  height: calc(100vh - 60px);
+  height: calc(100dvh - 60px);
   min-height: 0;
   width: 100%;
   padding: 0.45rem;
@@ -29,7 +29,7 @@
 
 @media screen and (max-width: 1023px) {
   .adherent-shell {
-    height: calc(100vh - 60px);
+    height: calc(100dvh - var(--mobile-footer-h, 64px));
     padding-bottom: calc(0.45rem + env(safe-area-inset-bottom));
   }
 }
@@ -81,9 +81,11 @@
   height: 100%;
   min-height: 0;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   gap: 0.45rem;
 }
+
+.adherent-detail-layout.has-registration-bar { grid-template-rows: auto minmax(0, 1fr); }
 
 .adherent-detail-layout app-adherent-editor {
   display: block;
@@ -264,18 +266,6 @@
 }
 
 @media screen and (max-width: 480px) {
-  :host ::ng-deep app-adherent-editor .adherent-editor-actions {
-    bottom: calc(56px + env(safe-area-inset-bottom)) !important;
-    left: 0.25rem !important;
-    right: 0.25rem !important;
-    z-index: 80 !important;
-    border-radius: 12px 12px 0 0;
-  }
-
-  :host ::ng-deep app-adherent-editor .adherent-editor-body {
-    padding-bottom: calc(7.8rem + env(safe-area-inset-bottom)) !important;
-  }
-
   .registration-target-copy strong {
     font-size: 0.82rem;
   }
@@ -321,5 +311,6 @@
 }
 
 @media (max-width:767px) {
- .adherent-shell {height:calc(100dvh - var(--mobile-footer-h,64px) - 52px - var(--safe-bottom,0px)) !important;}
+ .adherent-shell { height: calc(100dvh - var(--mobile-footer-h, 64px) - var(--safe-bottom, 0px)) !important; }
+ :host-context(.is-admin-mode) .adherent-shell { height: calc(100dvh - var(--mobile-footer-h, 64px) - 52px - var(--safe-bottom, 0px)) !important; }
 }

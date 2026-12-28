@@ -371,8 +371,14 @@ export class AdherentEditorComponent implements OnInit, OnChanges, OnDestroy {
     }
   }
 
-  get dateNaissanceLabel(): string {
-    return this.birthDateInput ? this.birthDateInput.split('-').reverse().join('/') : 'Non renseignée';
+  get profileName(): string {
+    return [this.adherent?.prenom, this.adherent?.nom].filter(Boolean).join(' ').trim()
+      || this.adherent?.libelle || $localize`:@@profile.newPerson:Nouvelle personne`;
+  }
+
+  get profileInitials(): string {
+    return [this.adherent?.prenom, this.adherent?.nom]
+      .map(value => value?.trim().charAt(0) ?? '').join('').toUpperCase() || '–';
   }
 
   // ---------------------------------------------------------------------------

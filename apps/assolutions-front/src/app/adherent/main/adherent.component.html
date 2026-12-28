@@ -7,7 +7,7 @@
   </ng-container>
 
   <ng-container *ngIf="!vm.loading">
-    <section class="adherent-hero">
+    <section class="adherent-hero" *ngIf="!vm.editAdherent">
       <div class="adherent-hero-header">
         <div class="adherent-hero-title">
           <h1 class="title is-5 mb-0" i18n>Adhérents</h1>
@@ -61,7 +61,7 @@
         (createAdherent)="onCreate()"
       ></app-adherent-list>
 
-      <div class="adherent-detail-layout" *ngIf="vm.editAdherent">
+      <div class="adherent-detail-layout" [class.has-registration-bar]="canStartRegistration" *ngIf="vm.editAdherent">
         <section class="registration-target-bar" *ngIf="canStartRegistration">
           <div class="registration-target-copy">
             <span class="registration-target-icon">
