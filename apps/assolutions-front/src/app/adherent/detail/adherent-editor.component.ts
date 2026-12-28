@@ -33,6 +33,7 @@ import { ContactApiService, ContactDto } from 'apps/assolutions-front/src/servic
 import { combineLatest, Subscription } from 'rxjs';
 
 import { AppStore } from '../../app.store';
+import { FrenchAddressSuggestion, isFrenchProjectLanguage, searchFrenchAddresses } from '../../../services/french-address.service';
 import { AddInfoEditorComponent } from '../../add-info-editor/add-info-editor.component';
 
 type ContactType = 'EMAIL' | 'PHONE';
@@ -90,6 +91,13 @@ export class AdherentEditorComponent implements OnInit, OnChanges, OnDestroy {
   public copyContactPrevenir = true;
   public copyFeedback = '';
 
+  addressQuery = '';
+  addressSuggestions: FrenchAddressSuggestion[] = [];
+  addressSearchStatus: 'idle' | 'loading' | 'empty' | 'error' | 'results' = 'idle';
+  private addressTimer?: ReturnType<typeof setTimeout>;
+  private addressController?: AbortController;
+  private addressLastRequestAt = 0;
+
   private routeSubscription?: Subscription;
   private sourceLoadSequence = 0;
   private lastSourceCompteId: number | null = null;
@@ -141,6 +149,7 @@ export class AdherentEditorComponent implements OnInit, OnChanges, OnDestroy {
 
   ngOnDestroy(): void {
     this.routeSubscription?.unsubscribe();
+    this.clearAddressSearch();
   }
 
   private async initFromRouteIfNeeded(): Promise<void> {
@@ -201,6 +210,7 @@ export class AdherentEditorComponent implements OnInit, OnChanges, OnDestroy {
     const isNewRef = adherent !== this.lastAdherentRef;
     if (isNewRef) {
       this.lastAdherentRef = adherent;
+      this.clearAddressSearch();
       this.userEditedBirthDate = false;
       this.newCompteEmail = '';
       this.newComptePassword = '';
@@ -232,6 +242,68 @@ export class AdherentEditorComponent implements OnInit, OnChanges, OnDestroy {
     this.checkall();
   }
 
+
+  // Address autocomplete is optional, scoped to the project's actual language.
+  get canSearchFrenchAddresses(): boolean {
+    const selected = this.appstore.selectedProject();
+    const projects = this.appstore.projects();
+    const project = selected ?? (projects.length === 1 ? projects[0] : null);
+    return isFrenchProjectLanguage(project?.lang);
+  }
+
+  onAddressQueryChange(query: string): void {
+    this.clearAddressSearch();
+    this.addressQuery = query ?? '';
+    const value = this.addressQuery.trim();
+    const target = this.adherent;
+    if (!this.canSearchFrenchAddresses || !target || value.length < 4) return;
+
+    this.addressSearchStatus = 'loading';
+    const delay = Math.max(350, 1100 - (Date.now() - this.addressLastRequestAt));
+    this.addressTimer = setTimeout(() => {
+      this.addressLastRequestAt = Date.now();
+      const controller = new AbortController();
+      this.addressController = controller;
+      const timeout = setTimeout(() => controller.abort(), 6500);
+      void searchFrenchAddresses(value, controller.signal).then(suggestions => {
+        if (this.addressController !== controller || this.adherent !== target || !this.canSearchFrenchAddresses) return;
+        this.addressSuggestions = suggestions;
+        this.addressSearchStatus = suggestions.length ? 'results' : 'empty';
+      }).catch(() => {
+        if (this.addressController === controller && this.adherent === target && this.canSearchFrenchAddresses) {
+          this.addressSearchStatus = 'error';
+        }
+      }).finally(() => {
+        clearTimeout(timeout);
+        if (this.addressController === controller) this.addressController = undefined;
+      });
+    }, delay);
+  }
+
+  chooseFrenchAddress(suggestion: FrenchAddressSuggestion): void {
+    const adherent = this.adherent;
+    if (!adherent || !this.canSearchFrenchAddresses || !this.addressSuggestions.includes(suggestion)) return;
+    // Keep the existing address object/identifier and all other person fields.
+    Object.assign(adherent.adresse, {
+      Street: suggestion.street,
+      PostCode: suggestion.postCode,
+      City: suggestion.city,
+      Country: 'France',
+    });
+    this.clearAddressSearch();
+    this.checkall();
+  }
+
+  private clearAddressSearch(): void {
+    clearTimeout(this.addressTimer);
+    this.addressTimer = undefined;
+    const controller = this.addressController;
+    this.addressController = undefined;
+    controller?.abort();
+    this.addressQuery = '';
+    this.addressSuggestions = [];
+    this.addressSearchStatus = 'idle';
+  }
 
   private ensureAdresseObject(adherent: AdherentDetail_VM): void {
     const rawAdresse = this.parseJsonValue((adherent as any).adresse);

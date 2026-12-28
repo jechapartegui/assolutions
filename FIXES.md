@@ -97,12 +97,13 @@ Toutes ces issues sont fermées avec l'état **completed**.
 |---:|---|---:|---|
 | 132 | Référencement naturel de la vitrine publique (pages thématiques, sitemap, indexation PROD/PREPROD) | GH #132 | Open |
 
-## Fix 134 — en développement
+## Fix 134 à 136 — en développement
 
 | Fix | Objet fonctionnel | Issue | État |
 |---:|---|---:|---|
 | 134 | Annuaire public des projets et création de compte | GH #134 | Open |
 | 135 | Fiche personne : champ date de naissance unique | GH #135 | Open |
+| 136 | Fiche personne : recherche d’adresse française (BAN / IGN) | GH #136 | Open |
 
 ## Règle de livraison à partir du Fix 77
 

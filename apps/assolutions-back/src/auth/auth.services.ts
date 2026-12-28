@@ -113,6 +113,7 @@ export class AuthService {
       return {
         id: project.id,
         nom: project.nom,
+        lang: project.lang,
         rights: { adherent: true, prof: false, visible: true },
         saison_active: saisonActive,
       };
@@ -143,6 +144,7 @@ export class AuthService {
     const projectView: ProjetView = {
       id: pr.id,
       nom: pr.nom,
+      lang: pr.lang,
       rights: {
         adherent: true,
         prof: true,

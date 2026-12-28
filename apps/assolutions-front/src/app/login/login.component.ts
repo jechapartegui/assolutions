@@ -566,6 +566,7 @@ export class LoginComponent implements OnInit {
         const authProject = authProjectsById.get(Number(project.id));
         return {
           ...project,
+          lang: authProject?.lang ?? project.lang,
           saison_active: authProject?.saison_active
             ? { ...project.saison_active, ...authProject.saison_active }
             : project.saison_active,

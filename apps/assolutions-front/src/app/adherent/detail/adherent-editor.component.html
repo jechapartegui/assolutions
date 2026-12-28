@@ -461,6 +461,23 @@
           </div>
 
           <div class="editor-fields">
+            <div class="field" *ngIf="canSearchFrenchAddresses">
+              <label class="label" for="frenchAddressSearch" i18n="@@address.searchLabel">Rechercher une adresse en France</label>
+              <input id="frenchAddressSearch" class="input" type="search" autocomplete="off" maxlength="160"
+                placeholder="Numéro, rue, ville ou code postal" i18n-placeholder="@@address.searchPlaceholder"
+                [ngModel]="addressQuery" (ngModelChange)="onAddressQueryChange($event)" />
+              <p class="help" i18n="@@address.searchPrivacy">Recherche facultative auprès de l’IGN (Base Adresse Nationale). Vous pouvez aussi remplir les champs manuellement.</p>
+              <p class="help" role="status" *ngIf="addressSearchStatus === 'loading'" i18n="@@address.searchLoading">Recherche en cours…</p>
+              <p class="help" role="status" *ngIf="addressSearchStatus === 'empty'" i18n="@@address.searchEmpty">Aucune adresse trouvée. Précisez la recherche ou saisissez-la manuellement.</p>
+              <p class="help is-warning" role="status" *ngIf="addressSearchStatus === 'error'" i18n="@@address.searchError">Recherche indisponible. Vous pouvez saisir l’adresse manuellement.</p>
+              <ul *ngIf="addressSuggestions.length" class="address-suggestions" aria-label="Adresses proposées" i18n-aria-label="@@address.suggestions">
+                <li *ngFor="let suggestion of addressSuggestions">
+                  <button type="button" class="button is-light address-suggestion"
+                    (click)="chooseFrenchAddress(suggestion)">{{ suggestion.label }}</button>
+                </li>
+              </ul>
+            </div>
+
             <div class="field">
               <label class="label" i18n>Adresse *</label>
               <input

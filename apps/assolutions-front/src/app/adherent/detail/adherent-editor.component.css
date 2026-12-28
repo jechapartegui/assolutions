@@ -600,3 +600,7 @@
     font-size: 0.82rem;
   }
 }
+
+
+.address-suggestions { display: grid; gap: .25rem; margin-top: .5rem; }
+.address-suggestion { width: 100%; justify-content: flex-start; text-align: left; height: auto; min-height: 2.5rem; white-space: normal; overflow-wrap: anywhere; }
