@@ -102,6 +102,7 @@ Toutes ces issues sont fermées avec l'état **completed**.
 | Fix | Objet fonctionnel | Issue | État |
 |---:|---|---:|---|
 | 134 | Annuaire public des projets et création de compte | GH #134 | Open |
+| 135 | Fiche personne : champ date de naissance unique | GH #135 | Open |
 
 ## Règle de livraison à partir du Fix 77
 

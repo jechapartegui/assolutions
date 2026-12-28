@@ -105,8 +105,10 @@
             </div>
 
             <div class="field">
-              <label class="label" i18n>Date de naissance *</label>
+              <label class="label" for="personBirthDate" i18n>Date de naissance *</label>
               <input
+                id="personBirthDate"
+                autocomplete="bday"
                 class="input"
                 [class.is-danger]="!rDateNaissance.key"
                 type="text"
@@ -115,9 +117,6 @@
                 [ngModel]="dateNaissanceValue"
                 (ngModelChange)="setDateNaissanceValue($event)"
                i18n-placeholder/>
-              <input class="input mt-1" type="date" min="1900-01-01" [max]="todayDateInput"
-                aria-label="Choisir la date de naissance" i18n-aria-label
-                [ngModel]="birthDateInput" (ngModelChange)="setBirthDateInput($event)" />
               <p *ngIf="!rDateNaissance.key" class="help is-danger">
                 {{ rDateNaissance.value }}
               </p>

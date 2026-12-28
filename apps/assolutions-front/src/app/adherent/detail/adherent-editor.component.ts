@@ -1,4 +1,3 @@
-import { dateInputValue } from '@shared/index';
 import {
   Component,
   EventEmitter,
@@ -255,17 +254,6 @@ export class AdherentEditorComponent implements OnInit, OnChanges, OnDestroy {
   // Date de naissance
   // ---------------------------------------------------------------------------
 
-  get birthDateInput(): string {
-    const parsed = this.parseBirthDate(this.dateNaissanceText);
-    return dateInputValue(parsed);
-  }
-
-  get todayDateInput(): string { return dateInputValue(new Date()); }
-
-  setBirthDateInput(value: string): void {
-    this.setDateNaissanceValue(value ? value.split('-').reverse().join('/') : '');
-  }
-
   get dateNaissanceValue(): string {
     return this.dateNaissanceText;
   }
@@ -275,7 +263,11 @@ export class AdherentEditorComponent implements OnInit, OnChanges, OnDestroy {
     if (!adherent) return;
 
     this.userEditedBirthDate = true;
-    this.dateNaissanceText = value ?? '';
+    const text = value ?? '';
+    // A numeric mobile keyboard may not offer '/', so also accept DDMMYYYY.
+    this.dateNaissanceText = /^\d{8}$/.test(text)
+      ? text.replace(/^(\d{2})(\d{2})(\d{4})$/, '$1/$2/$3')
+      : text;
 
     const parsed = this.parseBirthDate(this.dateNaissanceText);
     if (parsed) {
@@ -350,10 +342,13 @@ export class AdherentEditorComponent implements OnInit, OnChanges, OnDestroy {
     if (day < 1 || day > 31) return false;
 
     const d = new Date(year, month - 1, day, 12, 0, 0, 0);
+    const todayEnd = new Date();
+    todayEnd.setHours(23, 59, 59, 999);
     return (
       d.getFullYear() === year &&
       d.getMonth() === month - 1 &&
-      d.getDate() === day
+      d.getDate() === day &&
+      d <= todayEnd
     );
   }
 
