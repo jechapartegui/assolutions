@@ -1,0 +1,42 @@
+<main class="public-directory">
+  <header class="directory-header">
+    <a class="brand" href="/public/">
+      <img src="assets/assolutions.png" width="40" height="40" alt="" />
+      <strong>AsSolutions</strong>
+    </a>
+    <a class="button is-light" [routerLink]="['/login']" i18n="@@directory.login">Se connecter</a>
+  </header>
+
+  <section class="as-panel directory-panel">
+    <h1 class="title is-4" i18n="@@directory.title">Rejoindre une association</h1>
+    <p class="mb-4" i18n="@@directory.intro">Choisissez votre association ou votre club pour créer un compte et rejoindre son espace.</p>
+    <div class="field">
+      <label class="label" for="projectSearch" i18n="@@directory.search">Rechercher un club</label>
+      <input class="input" type="search" id="projectSearch" [(ngModel)]="search"
+        placeholder="Nom ou activité" i18n-placeholder="@@directory.searchPlaceholder" />
+    </div>
+
+    <p *ngIf="loading" role="status" class="py-4" i18n="@@directory.loading">Chargement des projets…</p>
+    <div *ngIf="!loading && failed" class="notification is-warning is-light" role="alert">
+      <p i18n="@@directory.error">Impossible de charger les projets publics pour le moment.</p>
+      <button class="button is-small mt-2" type="button" (click)="load()" i18n="@@directory.retry">Réessayer</button>
+    </div>
+    <ng-container *ngIf="!loading && !failed">
+      <p *ngIf="!visibleProjects.length" class="py-4" role="status" i18n="@@directory.empty">Aucun projet public ne correspond à votre recherche.</p>
+      <div class="directory-grid">
+        <article class="box directory-project" *ngFor="let project of visibleProjects">
+          <div>
+            <h2 class="title is-6 mb-1">{{ project.nom }}</h2>
+            <p *ngIf="project.activite" class="is-size-7">{{ project.activite }}</p>
+          </div>
+          <a class="button is-primary is-fullwidth mt-3"
+            [routerLink]="['/creer-compte']" [queryParams]="{ project_id: project.id }"
+            i18n="@@directory.join">Rejoindre</a>
+        </article>
+      </div>
+    </ng-container>
+
+    <p class="help mt-4" i18n="@@directory.existingAccount">Déjà un compte ? Connectez-vous et rejoignez un autre projet depuis Mon compte.</p>
+    <a class="button is-light mt-2" [routerLink]="['/login']" [queryParams]="{ redirect: '/mon-compte' }" i18n="@@directory.myAccount">Accéder à mon compte</a>
+  </section>
+</main>

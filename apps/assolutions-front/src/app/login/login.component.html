@@ -189,7 +189,11 @@
                       Définir ou modifier le mot de passe
                     </button>
 
-                    <!-- Création uniquement depuis un lien CREATE + projet -->
+                    <a *ngIf="!requestedProjectId && !resetMode && !store.isLoggedIn()"
+                      class="button is-link is-light btn-mobile btn-elevated btn-lg btn-block-mobile"
+                      [routerLink]="['/projets-publics']" i18n="@@directory.loginJoin">Rejoindre une association</a>
+
+                    <!-- Création depuis un lien CREATE + projet -->
                     <button
                       *ngIf="requestedProjectId"
                       type="button"
