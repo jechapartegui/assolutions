@@ -97,7 +97,7 @@ Toutes ces issues sont fermées avec l'état **completed**.
 |---:|---|---:|---|
 | 132 | Référencement naturel de la vitrine publique (pages thématiques, sitemap, indexation PROD/PREPROD) | GH #132 | Open |
 
-## Fix 134 à 137 — en développement
+## Fix 134 à 138 — en développement
 
 | Fix | Objet fonctionnel | Issue | État |
 |---:|---|---:|---|
@@ -105,6 +105,7 @@ Toutes ces issues sont fermées avec l'état **completed**.
 | 135 | Fiche personne : champ date de naissance unique | GH #135 | Open |
 | 136 | Fiche personne : recherche d’adresse française (BAN / IGN) | GH #136 | Open |
 | 137 | Refonte visuelle de Mon compte et de la fiche personne | GH #137 | Open |
+| 138 | Charte vert profond et harmonisation des fiches cours, saison, séance, groupe, lieu | GH #138 | Open |
 
 ## Règle de livraison à partir du Fix 77
 

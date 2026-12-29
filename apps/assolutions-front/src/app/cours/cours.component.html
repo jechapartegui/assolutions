@@ -1,4 +1,4 @@
-<div class="cours-shell">
+<div class="cours-shell" [class.as-record-page]="!!vm.editCours">
   <ng-container *ngIf="vm.loading">
     <div class="cours-loading">
       <progress class="progress is-large is-info" max="100">60%</progress>
@@ -7,7 +7,7 @@
   </ng-container>
 
   <ng-container *ngIf="!vm.loading">
-    <section class="cours-hero">
+    <section class="cours-hero" *ngIf="!vm.editCours">
       <div class="cours-hero-header">
         <div class="cours-hero-title">
           <h1 class="title is-5 mb-0" i18n>Cours</h1>

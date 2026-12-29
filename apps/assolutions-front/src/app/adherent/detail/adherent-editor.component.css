@@ -8,8 +8,8 @@
   --profile-text: #132d36;
   --profile-muted: #526977;
   --profile-border: #dce5e9;
-  --profile-accent: #087c72;
-  --profile-accent-bg: #e3f5f1;
+  --profile-accent: var(--as-brand);
+  --profile-accent-bg: var(--as-ui-soft);
 }
 
 .adherent-editor-card {
@@ -39,17 +39,17 @@
   height: 60px; width: 60px; flex: 0 0 60px;
   display: grid; place-items: center;
   border-radius: 18px; overflow: hidden;
-  color: var(--profile-accent); background: var(--profile-accent-bg);
-  font-weight: 750; font-size: 1.35rem;
+  color: #fff; background: var(--as-brand);
+  font-weight: 600; font-size: 1.35rem;
 }
 .profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
 .adherent-editor-title { min-width: 0; }
 .profile-kind { font-size: .73rem; font-weight: 600; color: var(--profile-muted); margin: 0 0 .1rem; }
-.profile-name { font-size: clamp(1.05rem, 2.4vw, 1.55rem); line-height: 1.22; font-weight: 750; letter-spacing: -.025em; color: var(--profile-text); margin: 0; overflow-wrap: anywhere; }
+.profile-name { font-size: clamp(1.05rem, 2.4vw, 1.55rem); line-height: 1.22; font-weight: 600; letter-spacing: -.025em; color: var(--profile-text); margin: 0; overflow-wrap: anywhere; }
 .profile-status { margin-top: .4rem; }
 .adherent-editor-actions { display: flex; align-items: center; justify-content: flex-end; gap: .45rem; flex-wrap: wrap; }
 .adherent-editor-actions .button { margin: 0; min-height: 42px; border-radius: 9px; font-size: .88rem; font-weight: 600; }
-.adherent-editor-actions .editor-save { background: var(--profile-accent); border-color: var(--profile-accent); color: #fff; font-weight: 700; }
+.adherent-editor-actions .editor-save { background: var(--profile-accent); border-color: var(--profile-accent); color: #fff; font-weight: 600; }
 .adherent-editor-actions .editor-save:hover { filter: brightness(.92); }
 .adherent-editor-actions .editor-save:disabled { opacity: .7; }
 
@@ -67,10 +67,10 @@
   background: var(--profile-surface); box-shadow: none;
 }
 .editor-box-title-row { display: flex; align-items: start; justify-content: space-between; gap: .6rem; margin-bottom: .95rem; }
-.editor-box .subtitle { color: var(--profile-text) !important; font-size: 1.03rem !important; font-weight: 700; letter-spacing: -.012em; }
+.editor-box .subtitle { color: var(--profile-text) !important; font-size: 1.03rem !important; font-weight: 600; letter-spacing: -.012em; }
 .editor-box-title-row .help { margin-top: .24rem !important; }
 .editor-box .help { font-size: .79rem; line-height: 1.45; }
-.editor-box .label { font-size: .83rem; font-weight: 650; color: var(--profile-text); margin-bottom: .3rem; }
+.editor-box .label { font-size: .83rem; font-weight: 500; color: var(--profile-text); margin-bottom: .3rem; }
 .editor-box .input, .editor-box .select select { min-width: 0; border-radius: 9px; min-height: 42px; box-shadow: none; }
 .editor-box .input:focus, .editor-box .select select:focus { border-color: var(--profile-accent); box-shadow: 0 0 0 2px var(--profile-accent-bg); }
 .editor-box .birth-date-input { color-scheme: light; width: 100%; cursor: pointer; }
@@ -85,10 +85,10 @@
 .editor-check-item { display: flex; gap: .5rem; align-items: flex-start; min-width: 0; overflow-wrap: anywhere; }
 .status-stack { display: flex; flex-wrap: wrap; gap: .35rem; }
 .status-pill { display: inline-flex; align-items: center; min-height: 23px; padding: .12rem .52rem; border-radius: 6px; background: var(--profile-subtle); color: var(--profile-muted); font-size: .72rem; font-weight: 600; }
-.status-pill--success { background: var(--profile-accent-bg); color: var(--profile-accent); }
+.status-pill--success { background: var(--as-brand); color: #fff; }
 .status-pill--muted, .status-pill--light { background: var(--profile-subtle); color: var(--profile-muted); }
 .associated-account-note { color: var(--profile-muted); font-size: .86rem; margin: 0; }
-.account-or { display: flex; align-items: center; gap: .65rem; color: var(--profile-muted); font-size: .75rem; font-weight: 650; text-transform: uppercase; }
+.account-or { display: flex; align-items: center; gap: .65rem; color: var(--profile-muted); font-size: .75rem; font-weight: 500; text-transform: uppercase; }
 .account-or::before, .account-or::after { content: ''; height: 1px; flex: 1; background: var(--profile-border); }
 
 /* Contact options form a second compact line so addresses and emails never overflow. */
@@ -164,9 +164,9 @@
   :host {
     --profile-bg: #09131c; --profile-surface: #101e29; --profile-subtle: #152532;
     --profile-text: #edf3f7; --profile-muted: #bac9d6; --profile-border: #2a3c4b;
-    --profile-accent: #5ee0cd; --profile-accent-bg: #183c3d;
+    --profile-accent: var(--as-ui-text); --profile-accent-bg: var(--as-ui-soft);
   }
   .editor-box .birth-date-input { color-scheme: dark; }
-  .adherent-editor-actions .editor-save { background: #0e8175 !important; border-color: #0e8175 !important; color: white !important; }
+  .adherent-editor-actions .editor-save { background: var(--as-brand) !important; border-color: var(--as-brand) !important; color: white !important; }
   .adherent-editor-actions { background: transparent !important; box-shadow: none !important; }
 }

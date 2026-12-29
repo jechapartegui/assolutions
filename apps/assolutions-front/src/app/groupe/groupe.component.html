@@ -1,4 +1,4 @@
-<div class="groupe-page">
+<div class="groupe-page" [class.is-editing]="!!vm.editGroupe">
   <div class="groupe-loading" *ngIf="vm.loading">
     <span class="icon"><i class="fas fa-spinner fa-spin"></i></span>
     <span>{{ vm.action || 'Chargement...' }}</span>
@@ -47,18 +47,18 @@
       </aside>
 
       <main class="groupe-detail-panel">
-        <article class="groupe-edit-card" *ngIf="vm.editGroupe as edit">
-          <header class="groupe-section-header">
-            <div>
-              <p class="title is-6 mb-1">
-                {{ edit.id ? 'Modifier le groupe' : 'Créer un groupe' }}
-              </p>
-              <p class="subtitle is-7 mb-0" i18n>
-                Tous les critères d’éligibilité sont facultatifs.
-              </p>
-            </div>
+        <article class="groupe-edit-card as-record" *ngIf="vm.editGroupe as edit">
+          <header class="groupe-section-header as-record-header">
+            <div class="as-record-heading">
+      <span class="as-record-avatar" aria-hidden="true"><i class="fas fa-users"></i></span>
+      <div class="as-record-title">
+        <p class="as-record-kind" i18n="@@record.group">Groupe</p>
+        <h1 class="as-record-name" *ngIf="edit.nom; else newGroup">{{ edit.nom }}</h1>
+        <ng-template #newGroup><h1 class="as-record-name" i18n="@@record.newGroup">Créer un groupe</h1></ng-template>
+      </div>
+    </div>
 
-            <div class="buttons mb-0 groupe-editor-header-actions">
+            <div class="buttons mb-0 groupe-editor-header-actions as-record-actions">
               <button
                 class="button is-primary"
                 type="button"
@@ -81,7 +81,9 @@
             </div>
           </header>
 
-          <div class="groupe-edit-content">
+          <div class="groupe-edit-content as-record-body">
+            <section class="as-record-section">
+              <h2 class="as-record-section-title" i18n>Informations générales</h2>
             <div class="columns is-multiline is-variable is-2 mb-0">
               <div class="column is-12-tablet is-5-desktop">
                 <label class="label" i18n>Nom</label>
@@ -113,15 +115,16 @@
               </div>
             </div>
 
-            <section class="groupe-criteria-box">
+            </section>
+            <section class="groupe-criteria-box as-record-section">
               <div class="groupe-criteria-heading">
                 <div>
-                  <p class="title is-7 mb-1" i18n>Critères d’éligibilité</p>
+                  <p class="as-record-section-title mb-1" i18n>Critères d’éligibilité</p>
                   <p class="is-size-7 has-text-grey mb-0" i18n>
                     Laisse un champ vide pour ne pas appliquer cette contrainte.
                   </p>
                 </div>
-                <span class="tag is-info is-light" i18n>Tunnel de souscription</span>
+
               </div>
 
               <div class="columns is-multiline is-variable is-2 mb-0">
@@ -196,13 +199,16 @@
         </article>
 
         <article
-          class="groupe-detail-card"
+          class="groupe-detail-card as-record"
           *ngIf="displayedGroupe() as groupe"
         >
-          <header class="groupe-section-header">
-            <div>
-              <p class="title is-6 mb-1">{{ groupe.nom }}</p>
-              <div class="tags mb-0">
+          <header class="groupe-section-header as-record-header">
+            <div class="as-record-heading">
+      <span class="as-record-avatar" aria-hidden="true"><i class="fas fa-users"></i></span>
+      <div class="as-record-title">
+        <p class="as-record-kind" i18n>Groupe</p>
+        <h1 class="as-record-name">{{ groupe.nom }}</h1>
+                      <div class="tags mb-0">
                 <span
                   class="tag"
                   [ngClass]="groupe.visible ? 'is-success is-light' : 'is-warning is-light'"
@@ -220,9 +226,10 @@
                   Complet
                 </span>
               </div>
-            </div>
+      </div>
+    </div>
 
-            <div class="buttons mb-0">
+            <div class="buttons mb-0 as-record-actions">
               <button
                 class="button is-light"
                 type="button"
@@ -242,7 +249,8 @@
             </div>
           </header>
 
-          <section class="groupe-criteria-summary">
+          <div class="as-record-body groupe-view-body">
+          <section class="groupe-criteria-summary as-record-section">
             <div class="groupe-criteria-summary-title">
               <span class="icon"><i class="fas fa-filter"></i></span>
               <span i18n>Éligibilité dans le tunnel</span>
@@ -270,7 +278,7 @@
             </ng-template>
           </section>
 
-          <div class="groupe-add-panel">
+          <div class="groupe-add-panel as-record-section">
             <div class="field mb-0 groupe-filter-field">
               <label class="label" i18n>Ajouter une personne</label>
               <input
@@ -311,7 +319,7 @@
           </div>
 
           <div
-            class="groupe-members-zone"
+            class="groupe-members-zone as-record-section"
             *ngIf="membersOfSelectedGroupe().length > 0"
           >
             <table
@@ -408,6 +416,7 @@
             *ngIf="membersOfSelectedGroupe().length === 0"
            i18n>
             Aucun adhérent dans ce groupe.
+          </div>
           </div>
         </article>
 

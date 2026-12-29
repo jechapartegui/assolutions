@@ -1,4 +1,4 @@
-<div class="saison-page">
+<div class="saison-page" [class.as-record-page]="!!Item">
   <ng-container *ngIf="loading && Liste.length === 0">
     <div class="loading-zone">
       <progress class="progress is-small is-info" max="100">60%</progress>
@@ -211,59 +211,29 @@
 </div>
 
 <ng-template #detailTpl>
-  <div class="saison-page">
-    <div class="card page-card">
-      <header class="card-header page-card-header">
-        <div class="card-header-title">
-          <div>
-            <h1 class="title is-5 mb-1">
-              <span *ngIf="Item?.id === 0" i18n>Créer une saison</span>
-              <span *ngIf="Item && Item.id > 0" i18n>Modifier une saison</span>
-            </h1>
-            <p class="has-text-grey is-size-7" i18n>
-              Configure la période et l’enchaînement avec la saison précédente.
-            </p>
-          </div>
-        </div>
-
-        <div class="header-actions" *ngIf="Item">
-          <span *ngIf="Item.active" class="tag is-success is-light" i18n>Saison active</span>
-
-          <button
-            *ngIf="Item.id > 0 && !Item.active"
-            type="button"
-            class="button is-small is-primary is-light"
-            (click)="setActive(Item)"
-           i18n>
-            Définir comme active
-          </button>
-
-          <btn
-            *ngIf="Item.id > 0 && !edit"
-            [type_button]="'EditerLight'"
-            title="Modifier"
-            (click)="setEditMode()"
-           i18n-title></btn>
-
-          <btn
-            *ngIf="edit"
-            [type_button]="'SauvegarderLight'"
-            title="Sauvegarder"
-            [disabled]="!canSave"
-            (click)="save()"
-           i18n-title></btn>
-
-          <btn
-            *ngIf="edit"
-            [type_button]="'AnnulerLight'"
-            title="Annuler"
-            (click)="cancel()"
-           i18n-title></btn>
+    <div class="card page-card as-record">
+      <header class="as-record-header">
+        <div class="as-record-heading">
+      <span class="as-record-avatar" aria-hidden="true"><i class="fas fa-calendar-days"></i></span>
+      <div class="as-record-title">
+        <p class="as-record-kind" i18n="@@record.season">Saison</p>
+        <h1 class="as-record-name" *ngIf="Item?.nom; else newRecord">{{ Item?.nom }}</h1>
+        <ng-template #newRecord><h1 class="as-record-name" i18n="@@record.newSeason">Créer une saison</h1></ng-template>
+        <span *ngIf="Item?.active" class="tag is-success as-record-status" i18n>Saison active</span>
+      </div>
+    </div>
+        <div class="as-record-actions" *ngIf="Item">
+          <button type="button" class="button is-light" *ngIf="edit" (click)="cancel()"><span class="icon" aria-hidden="true"><i class="fas fa-xmark"></i></span><span i18n>Annuler</span></button>
+          <button type="button" class="button is-light" *ngIf="!edit" (click)="retour()"><span class="icon" aria-hidden="true"><i class="fas fa-arrow-left"></i></span><span i18n>Retour</span></button>
+          <button type="button" class="button is-primary is-light " *ngIf="Item.id > 0 && !Item.active" (click)="setActive(Item)"><span class="icon" aria-hidden="true"><i class="fas fa-check"></i></span><span i18n>Définir comme active</span></button>
+          <button type="button" class="button is-primary " *ngIf="Item.id > 0 && !edit" (click)="setEditMode()"><span class="icon" aria-hidden="true"><i class="fas fa-pen"></i></span><span i18n>Modifier</span></button>
+          <button type="button" class="button is-primary as-record-save" *ngIf="edit" [disabled]="!canSave" (click)="save()"><span class="icon" aria-hidden="true"><i class="fas fa-check"></i></span><span i18n>Sauvegarder</span></button>
+          
         </div>
       </header>
 
-      <div class="detail-content" *ngIf="Item">
-        <section class="box detail-box">
+      <div class="detail-content as-record-body as-record-grid as-record-grid--compact" *ngIf="Item">
+        <section class="box detail-box as-record-section">
           <h2 class="subtitle is-6 has-text-primary mb-3" i18n>
             Informations générales
           </h2>
@@ -311,7 +281,7 @@
           </div>
         </section>
 
-        <section class="box detail-box">
+        <section class="box detail-box as-record-section">
           <h2 class="subtitle is-6 has-text-primary mb-3" i18n>
             Période
           </h2>
@@ -319,16 +289,16 @@
           <div class="columns is-multiline">
             <div class="column is-half">
               <div class="field">
-                <label class="label" i18n>Date de début</label>
+                <label class="label" for="seasonStart" i18n>Date de début</label>
 
                 <p *ngIf="!edit" class="readonly-value">
-                  {{ Item.date_debut || '—' }}
+                  {{ (Item.date_debut | date:'dd/MM/yyyy') || '—' }}
                 </p>
 
                 <input
                   *ngIf="edit"
-                  class="input"
-                  type="date"
+                  id="seasonStart" class="input as-record-native"
+                  type="date" required
                   [ngModel]="Item.date_debut"
                   (ngModelChange)="updateDateDebut($event)"
                 />
@@ -337,16 +307,16 @@
 
             <div class="column is-half">
               <div class="field">
-                <label class="label" i18n>Date de fin</label>
+                <label class="label" for="seasonEnd" i18n>Date de fin</label>
 
                 <p *ngIf="!edit" class="readonly-value">
-                  {{ Item.date_fin || '—' }}
+                  {{ (Item.date_fin | date:'dd/MM/yyyy') || '—' }}
                 </p>
 
                 <input
                   *ngIf="edit"
-                  class="input"
-                  type="date"
+                  id="seasonEnd" class="input as-record-native"
+                  type="date" required
                   [ngModel]="Item.date_fin"
                   (ngModelChange)="updateDateFin($event)"
                 />
@@ -362,7 +332,7 @@
           </p>
         </section>
 
-        <section class="box detail-box">
+        <section class="box detail-box as-record-section">
           <h2 class="subtitle is-6 has-text-primary mb-3" i18n>
             Inscription en ligne
           </h2>
@@ -405,19 +375,5 @@
         </section>
       </div>
 
-      <footer class="card-footer compact-footer">
-        <div class="card-footer-item footer-actions">
-          <btn [type_button]="'RetourSmall'" title="Retour" (click)="retour()" i18n-title></btn>
-
-          <btn
-            *ngIf="edit"
-            [type_button]="'SauvegarderSmall'"
-            title="Sauvegarder"
-            [disabled]="!canSave"
-            (click)="save()"
-           i18n-title></btn>
-        </div>
-      </footer>
     </div>
-  </div>
 </ng-template>

@@ -27,3 +27,12 @@
 @media (max-width:767px) {
  .seance-shell {height:calc(100dvh - var(--mobile-footer-h,64px) - 52px - var(--safe-bottom,0px)) !important;}
 }
+
+/* The detail view owns its header and vertical scroll. */
+.seance-shell.as-record-page { height: calc(100dvh - var(--app-topbar-height, 52px)); background: var(--as-ui-bg); }
+@media (max-width: 767px) {
+  .seance-shell.as-record-page { height: calc(100dvh - var(--mobile-footer-h, 64px) - var(--safe-bottom, 0px)) !important; padding-bottom: .25rem; }
+  :host-context(.is-admin-mode) .seance-shell.as-record-page { height: 100% !important; }
+}
+
+:host-context(.is-admin-mode) .seance-shell.as-record-page { height: 100% !important; }

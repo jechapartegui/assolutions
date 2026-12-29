@@ -1,4 +1,4 @@
-<div class="seance-shell">
+<div class="seance-shell" [class.as-record-page]="!!vm.editSeance">
   <ng-container *ngIf="vm.loading">
     <div class="seance-loading">
       <progress class="progress is-large is-info" max="100">60%</progress>
@@ -7,7 +7,7 @@
   </ng-container>
 
   <ng-container *ngIf="!vm.loading">
-    <section class="seance-hero">
+    <section class="seance-hero" *ngIf="!vm.editSeance">
       <div class="seance-hero-header">
         <div class="seance-hero-title">
           <h1 class="title is-5 mb-0" i18n>Séances</h1>

@@ -257,7 +257,7 @@ export class SeanceEditorComponent implements OnInit, OnChanges {
     if (!this.seance?.seanceProfesseurs?.length) {
       this.rProf = { key: false, value: $localize`Un encadrant est nécessaire pour le cours` };
     }
-    const datesOk = !this.vm.editModeSerie ? !!this.dateValue : (!!this.serieDateDebut && !!this.serieDateFin && this.serieDateDebut <= this.serieDateFin);
+    const datesOk = !this.vm.editModeSerie ? !!this.dateValue : (!!parseDateInput(this.serieDateDebut) && !!parseDateInput(this.serieDateFin) && this.serieDateDebut <= this.serieDateFin);
     this.vm.isValid = this.rNom.key && this.rProf.key && datesOk && !!this.mapper.calculerHeureFin(this.seance?.heure_debut, this.seance?.duree_seance);
   }
 
