@@ -15,23 +15,44 @@ test('all five records opt into the shared layout with one reachable action bar 
     assert.match(html, /class="[^"]*\bas-record-header\b/);
     assert.match(html, /class="[^"]*\bas-record-actions\b/);
     assert.match(html, /class="[^"]*\bas-record-body\b/);
+    const component = read(front + 'app/' + name + '/' + name + '.component.ts');
+    assert.match(component, /styleUrls:\s*\[[^\]]*'..\/..\/record-form\.css'/);
   }
   for (const name of ['cours', 'seance']) {
     const html = template(name);
     assert.match(html, new RegExp('class="' + name + '-hero" \\*ngIf="!vm.edit'));
   }
-  const styles = read(front + 'record-ui.css');
-  assert.match(styles, /--as-brand:\s*#087c72/);
+  const styles = read(front + 'record-form.css');
+  assert.match(read(front + 'record-ui.css'), /--as-brand:\s*#087c72/);
+  assert.match(styles, /--record-brand:\s*var\(--as-brand, #087c72\)/);
+  assert.match(styles, /\.as-record-save\s*\{[^}]*background:\s*var\(--record-brand\) !important;[^}]*color:\s*#fff !important/);
+  assert.match(styles, /grid-template-columns:\s*minmax\(0, 1fr\) minmax\(290px, \.42fr\)/);
+  assert.match(styles, /grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\)/);
   assert.match(styles, /\.as-record \.as-record-body\s*\{[^}]*overflow:\s*auto/);
   assert.match(styles, /\.as-record \.as-record-actions\s*\{[^}]*position:\s*static/);
   assert.match(styles, /@media \(max-width: 600px\)/);
   assert.match(styles, /@media \(prefers-color-scheme: dark\)/);
   assert.match(styles, /font-size:\s*16px/);
+  assert.match(read(front + 'final-ui-fixes.css'), /^@import "\.\/record-ui\.css";/);
   const config = JSON.parse(read('apps/assolutions-front/project.json'));
   for (const target of ['build', 'test']) {
     const styles = config.targets[target]?.options?.styles;
-    if (styles) assert.equal(styles.at(-1), front + 'record-ui.css');
+    if (styles) {
+      assert.ok(styles.includes(front + 'final-ui-fixes.css'));
+      assert.ok(!styles.includes(front + 'record-ui.css'));
+    }
   }
+});
+
+test('Personne exposes its original save action before optional secondary actions, with a visible fallback color', () => {
+  const html = read(front + 'app/adherent/detail/adherent-editor.component.html');
+  const css = read(front + 'app/adherent/detail/adherent-editor.component.css');
+  assert.equal((html.match(/\(click\)="save\(\)"/g) || []).length, 1);
+  assert.match(html, /<button class="button is-success editor-save" type="button" [^>]*\(click\)="save\(\)"/);
+  assert.ok(html.indexOf('(click)="save()"') < html.indexOf('(click)="toggleArchive()"'));
+  assert.match(css, /\.adherent-editor-actions\s*\{[^}]*flex-wrap:\s*wrap/);
+  assert.match(css, /\.adherent-editor-actions \.editor-save\s*\{[^}]*background:\s*var\(--as-brand, #087c72\) !important;[^}]*color:\s*#fff !important/);
+  assert.equal((html.match(/type="date"/g) || []).length, 1);
 });
 
 test('each season/session date keeps exactly one labelled native input, including a recurring series', () => {

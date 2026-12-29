@@ -73,8 +73,7 @@
           "apps/assolutions-front/src/light-theme.css",
           "apps/assolutions-front/src/ma-seance-overlay.css",
           "apps/assolutions-front/src/preprod-bugfixes.css",
-          "apps/assolutions-front/src/final-ui-fixes.css",
-          "apps/assolutions-front/src/record-ui.css"
+          "apps/assolutions-front/src/final-ui-fixes.css"
         ],
         "scripts": [],
         "localize": ["fr", "en"]
@@ -194,8 +193,7 @@
           "apps/assolutions-front/src/light-theme.css",
           "apps/assolutions-front/src/ma-seance-overlay.css",
           "apps/assolutions-front/src/preprod-bugfixes.css",
-          "apps/assolutions-front/src/final-ui-fixes.css",
-          "apps/assolutions-front/src/record-ui.css"
+          "apps/assolutions-front/src/final-ui-fixes.css"
         ],
         "scripts": []
       }

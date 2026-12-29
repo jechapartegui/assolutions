@@ -17,7 +17,7 @@ import { AddInfoEditorComponent } from '../add-info-editor/add-info-editor.compo
 @Component({
   selector: 'app-seance-editor',
   templateUrl: './seance-editor.component.html',
-  styleUrls: ['./seance-editor.component.css'],
+  styleUrls: ['../../record-form.css', './seance-editor.component.css'],
   standalone: false,
 })
 export class SeanceEditorComponent implements OnInit, OnChanges {

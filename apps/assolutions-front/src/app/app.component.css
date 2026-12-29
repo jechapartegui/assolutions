@@ -31,12 +31,13 @@
 }
 
 .navbar-item.is-selected {
-  color: var(--bulma-primary, #00d1b2) !important;
-  font-weight: 800;
+  color: white !important;
+  background: var(--as-brand, #087c72) !important;
+  font-weight: 600;
 }
 
 .navbar-dropdown .navbar-item.is-selected {
-  background: rgba(0, 209, 178, 0.08);
+  background: var(--as-brand, #087c72) !important; color: white !important;
 }
 
 .app-logo {
@@ -51,14 +52,14 @@
   justify-content: center;
   font-weight: 900;
   letter-spacing: -0.06em;
-  color: #00a693;
+  color: var(--as-brand, #087c72);
 }
 
 .logo-mark {
   width: 38px;
   height: 32px;
   border-radius: 10px;
-  background: rgba(0, 209, 178, 0.12);
+  background: #edf2f4;
   font-size: 1rem;
 }
 
@@ -66,7 +67,7 @@
   width: 28px;
   height: 24px;
   border-radius: 8px;
-  background: rgba(0, 209, 178, 0.12);
+  background: #edf2f4;
   font-size: 0.78rem;
 }
 
@@ -81,8 +82,8 @@
   max-width: 240px;
   padding: 0.45rem 0.75rem;
   border-radius: 999px;
-  background: rgba(0, 209, 178, 0.08);
-  color: #00796b;
+  background: #edf2f4;
+  color: var(--as-brand, #087c72);
   font-size: 0.85rem;
   font-weight: 700;
 }
@@ -289,8 +290,8 @@
   }
 
   .navbar-item.is-selected {
-    color: #35ddc2 !important;
-    background: rgba(0, 209, 178, 0.08) !important;
+    color: #fff !important;
+    background: var(--as-brand, #087c72) !important;
   }
 
   .navbar-burger {
@@ -299,14 +300,14 @@
 
   .logo-mark,
   .mobile-logo {
-    color: #39dcc4;
-    background: rgba(0, 209, 178, 0.14);
+    color: #edf3f7;
+    background: #182b36;
   }
 
   .account-pill {
-    background: rgba(0, 209, 178, 0.11);
-    color: #75ead9;
-    border: 1px solid rgba(0, 209, 178, 0.14);
+    background: #182b36;
+    color: #edf3f7;
+    border: 1px solid #2a3c4b;
   }
 
   .account-actions .button.is-light {
@@ -349,8 +350,8 @@
   }
 
   .mobile .footer .navbar-item.is-selected {
-    background: rgba(0, 209, 178, 0.1) !important;
-    color: #4fe2cc !important;
+    background: var(--as-brand, #087c72) !important;
+    color: #fff !important;
   }
 
   .mobile .footer .dropdown-content,

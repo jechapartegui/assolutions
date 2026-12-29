@@ -21,6 +21,10 @@
         <span class="icon" aria-hidden="true"><i class="fas fa-arrow-left"></i></span>
         <span i18n>Retour</span>
       </button>
+      <button class="button is-success editor-save" type="button" [class.is-loading]="loading" [disabled]="loading" (click)="save()">
+        <span class="icon" aria-hidden="true"><i class="fas fa-check"></i></span>
+        <span i18n>Sauvegarder</span>
+      </button>
       <button *ngIf="adherent.id > 0" class="button is-light editor-action-secondary"
         type="button" (click)="toggleArchive()" [attr.aria-label]="archiveActionLabel" [title]="archiveActionLabel">
         <span class="icon" aria-hidden="true"><i class="fas" [class.fa-box-archive]="!adherent.archive" [class.fa-box-open]="adherent.archive"></i></span>
@@ -30,10 +34,6 @@
         type="button" (click)="deleteAdherent()" aria-label="Supprimer" i18n-aria-label title="Supprimer" i18n-title>
         <span class="icon" aria-hidden="true"><i class="fas fa-trash"></i></span>
         <span class="action-text" i18n>Supprimer</span>
-      </button>
-      <button class="button is-success editor-save" type="button" [class.is-loading]="loading" [disabled]="loading" (click)="save()">
-        <span class="icon" aria-hidden="true"><i class="fas fa-check"></i></span>
-        <span i18n>Sauvegarder</span>
       </button>
     </div>
   </header>

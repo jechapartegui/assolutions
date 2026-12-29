@@ -9,7 +9,7 @@ import { CoursStore } from '../../store/cours.store';
 @Component({
   selector: 'app-cours-editor',
   templateUrl: './cours-editor.component.html',
-  styleUrls: ['./cours-editor.component.css'],
+  styleUrls: ['../../record-form.css', './cours-editor.component.css'],
   standalone: false,
 })
 export class CoursEditorComponent implements OnInit, OnChanges {
