@@ -9,6 +9,7 @@ import { ErrorService } from '../../services/error.service';
 })
 export class CopyTextDirective {
   @Input() appCopyText: string | null | undefined = null;
+  @Input() appCopyKind: 'address' | 'contact' = 'address';
   @Input() appCopyLieuAddress: number | null | undefined = null;
 
   constructor(
@@ -21,7 +22,7 @@ export class CopyTextDirective {
   @HostListener('mouseenter')
   updateTitle(): void {
     const text = this.resolveText();
-    if (text) {
+    if (text && this.appCopyKind !== 'contact') {
       this.renderer.setAttribute(this.elementRef.nativeElement, 'title', `${text} — cliquer pour copier`);
     }
   }
@@ -29,6 +30,7 @@ export class CopyTextDirective {
   @HostListener('click', ['$event'])
   async copy(event: Event): Promise<void> {
     const text = this.resolveText();
+    event.stopPropagation();
     if (!text) {
       ErrorService.instance.emitChange(
         ErrorService.instance.CreateError($localize`Copier l'adresse`, $localize`Adresse du lieu introuvable`),
@@ -42,12 +44,12 @@ export class CopyTextDirective {
     const copied = await this.copyToClipboard(text);
     if (copied) {
       ErrorService.instance.emitChange(
-        ErrorService.instance.OKMessage($localize`Adresse copiée dans le presse-papiers`),
+        ErrorService.instance.OKMessage(this.appCopyKind === 'contact' ? $localize`:@@member.contactCopied:Contact copié dans le presse-papiers` : $localize`Adresse copiée dans le presse-papiers`),
       );
     } else {
       // Dernier filet de sécurité, notamment pour certains Safari iOS :
       // le texte reste immédiatement sélectionnable/copier dans la boîte native.
-      window.prompt($localize`Copiez l'adresse du lieu`, text);
+      window.prompt(this.appCopyKind === 'contact' ? $localize`:@@member.copyContactPrompt:Copiez le contact` : $localize`Copiez l'adresse du lieu`, text);
     }
   }
 

@@ -1,0 +1,67 @@
+/* Shared list vocabulary: use with app-list-panel; no business-specific selectors. */
+:host {
+  --list-text: var(--as-ui-text, #132d36);
+  --list-muted: var(--as-ui-muted, #526977);
+  --list-border: var(--as-ui-border, #dce5e9);
+  --list-surface: var(--as-ui-surface, #fff);
+  --list-soft: var(--as-ui-bg, #f5f7f9);
+  --list-input: var(--as-ui-input, #fff);
+  color: var(--list-text);
+}
+.as-list-heading { min-width: 0; flex: 1 1 auto; }
+.as-list-heading h1 { font-size: 1.3rem; line-height: 1.25; font-weight: 600; margin: 0; display: flex; align-items: center; gap: .6rem; color: var(--list-text); }
+.as-list-count { font-size: .75rem; font-weight: 500; border-radius: 6px; padding: .14rem .45rem; background: var(--list-soft); color: var(--list-muted); font-variant-numeric: tabular-nums; }
+.as-list-meta { display: flex; flex-wrap: wrap; gap: .15rem .65rem; font-size: .72rem; color: var(--list-muted); margin-top: .25rem; }
+.as-list-meta > span + span::before { content: '·'; margin-right: .65rem; }
+.as-list-actions, .as-list-row-actions, .as-list-bulk { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
+.as-list-actions { justify-content: flex-end; }
+.as-list-actions .button, .as-list-bulk .button, .as-list-filters .button { font-size: .79rem !important; height: 2.15rem; min-height: 2.15rem; padding: .35rem .7rem; gap: .36rem; }
+.as-list-filters { padding: .65rem 1rem; flex: 0 0 auto; border-bottom: 1px solid var(--list-border); max-height: 42dvh; overflow: auto; }
+.as-list-quick-filters, .as-list-advanced { display: flex; flex-wrap: wrap; align-items: end; gap: .45rem .65rem; }
+.as-list-advanced { border-top: 1px solid var(--list-border); padding-top: .65rem; margin-top: .65rem; }
+.as-list-filter-group { display: flex; flex-direction: column; gap: .23rem; min-width: 0; flex: 0 1 auto; }
+.as-list-search { flex: 1 1 230px; max-width: 390px; }
+.as-list-filter-group > label { color: var(--list-muted); font-size: .71rem; font-weight: 500; margin: 0; }
+.as-list-filters :is(.input, .select select), .as-list-table :is(.input, .select select) {
+  font-size: .8rem !important; color: var(--list-text) !important; background: var(--list-input) !important;
+  border: 1px solid var(--list-border) !important; border-radius: 8px; box-shadow: none !important;
+  height: 2.15rem; max-width: 100%;
+}
+.as-list-filters .select:not(.is-multiple)::after, .as-list-table .select:not(.is-multiple)::after { border-color: var(--list-muted); }
+.as-list-filters .select, .as-list-filters .select select, .as-list-table .select, .as-list-table .select select { width: 100%; }
+.as-list-filters input[type=date], .as-list-table input[type=date] { appearance: auto; color-scheme: light; }
+.as-list-search-wrap { display: flex; align-items: center; position: relative; }
+.as-list-search-wrap > i { position: absolute; left: .72rem; z-index: 1; pointer-events: none; color: var(--list-muted); font-size: .83rem; }
+.as-list-search-wrap > input { padding-left: 2rem; }
+.as-list-bulk { justify-content: space-between; padding: .45rem 1rem; border-bottom: 1px solid var(--list-border); background: var(--list-soft); font-size: .8rem; }
+.as-list-table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; background: var(--list-surface) !important; font-size: .83rem; font-weight: 400; color: var(--list-text) !important; }
+.as-list-table thead th { position: sticky; top: 0; z-index: 2; background: var(--list-soft) !important; color: var(--list-muted) !important; font-size: .72rem; font-weight: 600; text-align: left; padding: .6rem .65rem; border-bottom: 1px solid var(--list-border); white-space: nowrap; }
+.as-list-table td { padding: .38rem .65rem; vertical-align: middle; border-bottom: 1px solid var(--list-border); color: var(--list-text); background: var(--list-surface); overflow-wrap: anywhere; }
+.as-list-table tr:hover td { background: var(--list-soft); }
+.as-list-table .as-list-center { text-align: center; }
+.as-list-sort { display: inline-flex; align-items: center; gap: .35rem; border: 0; color: inherit; font: inherit; background: transparent; padding: 0; cursor: pointer; }
+.as-list-icon-button.button { display: inline-flex; align-items: center; justify-content: center; padding: 0; width: 1.85rem; height: 1.85rem; min-height: 1.85rem; flex: 0 0 1.85rem; font-size: .75rem; border-radius: 7px; }
+.as-list-tag { display: inline-flex; align-items: center; gap: .28rem; max-width: 100%; min-height: 1.4rem; border-radius: 6px; background: var(--list-soft); border: 1px solid var(--list-border); color: var(--list-text); font-size: .7rem; line-height: 1.25; font-weight: 500; padding: .16rem .38rem; overflow-wrap: anywhere; }
+.as-list-empty { text-align: center; padding: 2rem 1rem; color: var(--list-muted); font-size: .86rem; }
+.as-list-mobile { display: none; }
+.as-list-table button:focus-visible, .as-list-filters :is(input, select):focus-visible { outline: 2px solid var(--as-ui-focus,#087c72); outline-offset: 2px; }
+@media (max-width: 1023px) {
+  .as-list-desktop { display: none !important; }
+  .as-list-mobile { display: block; }
+  .as-list-heading h1 { font-size: 1rem; }
+  .as-list-meta { font-size: .68rem; }
+  .as-list-meta > span + span::before { display: none; }
+  .as-list-actions { width: 100%; justify-content: flex-start; }
+  .as-list-actions .button { min-height: 2.25rem; height: 2.25rem; }
+  .as-list-filters:not(.filters-open) { display: none; }
+  .as-list-filters { padding: .6rem .7rem; max-height: 46dvh; }
+  .as-list-quick-filters, .as-list-advanced { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+  .as-list-search { grid-column: 1/-1; max-width: none; }
+  .as-list-filter-group { width: 100%; }
+  .as-list-filters :is(.input, .select select) { height: 2.5rem; font-size: 1rem !important; }
+  .as-list-bulk { padding: .45rem .7rem; }
+}
+@media (prefers-color-scheme: dark) {
+  :host { --list-text: var(--as-ui-text,#edf3f7); --list-muted: var(--as-ui-muted,#bac9d6); --list-border: var(--as-ui-border,#2a3c4b); --list-surface: var(--as-ui-surface,#101e29); --list-soft: var(--as-ui-bg,#09131c); --list-input: var(--as-ui-input,#0c1822); }
+  .as-list-filters input[type=date], .as-list-table input[type=date] { color-scheme: dark; }
+}

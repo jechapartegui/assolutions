@@ -46,11 +46,6 @@ export class AppComponent implements OnInit, OnDestroy {
   adminPageMeta: AdminPageMeta | null = null;
 
   private readonly adminPageMetadata: Record<string, AdminPageMeta> = {
-    '/adherent': {
-      title: 'Adhérents',
-      description: 'Rechercher, créer et mettre à jour les personnes suivies par le club.',
-      icon: 'fa-users',
-    },
     '/inscription': {
       title: "Tarifs d'inscription",
       description: 'Configurer les offres, tarifs et règles proposés pendant le parcours d’inscription.',

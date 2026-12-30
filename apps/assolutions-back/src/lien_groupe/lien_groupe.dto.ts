@@ -1,4 +1,4 @@
-﻿import { IsInt, IsOptional, IsString, MaxLength } from 'class-validator';
+﻿import { ArrayMaxSize, IsArray, IsInt, Min, IsOptional, IsString, MaxLength } from 'class-validator';
 
 export class CreateLienGroupeDto {
   @IsInt()
@@ -21,4 +21,19 @@ export class UpdateLienGroupeDto {
   @IsString()
   @MaxLength(50)
   object_type?: string;
+}
+
+/** The expected group ids protect against overwriting a concurrent list edit. */
+export class UpdateGroupesForPersonneDto {
+  @IsInt() @Min(1)
+  personneId: number;
+
+  @IsInt() @Min(1)
+  saisonId: number;
+
+  @IsArray() @ArrayMaxSize(1000) @IsInt({ each: true }) @Min(1, { each: true })
+  groupeIds: number[];
+
+  @IsArray() @ArrayMaxSize(1000) @IsInt({ each: true }) @Min(1, { each: true })
+  expectedGroupIds: number[];
 }

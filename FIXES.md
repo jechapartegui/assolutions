@@ -113,6 +113,12 @@ Toutes ces issues sont fermées avec l'état **completed**.
 |---:|---|---:|---|
 | 140 | Fiche personne : actions sémantiques, QS Sport à la demande et révocable, groupes en tags | GH #140 | Open |
 
+## Fix 141 — en développement
+
+| Fix | Objet fonctionnel | Issue | État |
+|---:|---|---:|---|
+| 141 | Liste Adhérents : tableau compact, filtres accessibles, édition des groupes, copie du contact, socle de liste partagé | GH #141 | Open |
+
 ## Règle de livraison à partir du Fix 77
 
 1. **Fix N = issue GitHub #N** ;

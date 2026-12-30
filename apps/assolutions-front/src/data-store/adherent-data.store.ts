@@ -305,6 +305,16 @@ export class AdherentDataStore {
     }));
   }
 
+  replaceGroupesLocal(personneId: number, saisonId: number, groupes: LienGroupe_VM[]): void {
+    if (this.activeSaisonId() !== saisonId) return;
+    this.entitiesSig.update(items => items[personneId]
+      ? { ...items, [personneId]: Object.assign(new AdherentListItem_VM(), items[personneId], { groupesActifs: groupes.map(g => ({ ...g })) }) }
+      : items);
+    this.detailsSig.update(items => items[personneId]
+      ? { ...items, [personneId]: Object.assign(new AdherentDetail_VM(), items[personneId], { groupesParSaison: groupes.map(g => ({ ...g })) }) }
+      : items);
+  }
+
   addGroupeLocal(personneId: number, groupe: { id: number; nom: string }): void {
     const id = Number(personneId);
     const groupeId = Number(groupe.id);

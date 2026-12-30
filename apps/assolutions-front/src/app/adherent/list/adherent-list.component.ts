@@ -1,6 +1,8 @@
 import { dateInputValue, parseDateInput } from '@shared/index';
 import { PersonneDataStore } from '../../../data-store/personne-data.store';
 /* eslint-disable @nx/enforce-module-boundaries */
+import { LienGroupe_VM } from '@shared/lib/groupes.interface';
+import { LienGroupeApiService } from '../../../services/lien-groupe-api.service';
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { ExcelColumn, ExcelExportService } from 'apps/assolutions-front/src/services/excel-export.service';
 import { PersonneApiService } from 'apps/assolutions-front/src/services/personne-api.service';
@@ -10,12 +12,17 @@ import { AdherentListItem_VM, AdherentPageVm } from 'apps/assolutions-front/src/
 @Component({
   selector: 'app-adherent-list',
   templateUrl: './adherent-list.component.html',
-  styleUrls: ['./adherent-list.component.css'],
+  styleUrls: ['./adherent-list.component.css', '../../../list-ui.css', '../../../action-buttons.css'],
   standalone: false,
 })
 export class AdherentListComponent {
   @Input({ required: true }) vm!: AdherentPageVm;
   @Input() isAdmin = false;
+  @Input() hasRefreshAvailable = false;
+  @Input() pendingCountLabel = '';
+  @Input() canRefresh = true;
+  @Output() refreshNow = new EventEmitter<void>();
+  @Output() applyRefresh = new EventEmitter<void>();
   /** EXG-35 : choix mobile, liste simple par défaut. */
   compactMobile = true;
   @Output() openAdherent = new EventEmitter<number>();
@@ -29,7 +36,73 @@ export class AdherentListComponent {
     private readonly excel: ExcelExportService,
     private readonly personneApi: PersonneApiService,
     private readonly personneDataStore: PersonneDataStore,
+    private readonly lienGroupeApi: LienGroupeApiService,
   ) {}
+
+  groupDraft: { personId: number; saisonId: number; initialIds: number[]; groups: LienGroupe_VM[] } | null = null;
+  groupSaving = false;
+  groupError = '';
+  groupNotice = '';
+
+  get editing(): boolean { return !!this.inline || !!this.groupDraft || this.inlineSaving || this.groupSaving; }
+
+  canEditGroups(item: AdherentListItem_VM): boolean {
+    return this.isAdmin && !!this.vm.activeSaison?.active && item.inscrit && !item.archive && !this.vm.multiSelectMode;
+  }
+
+  beginGroupEdit(item: AdherentListItem_VM): void {
+    if (!this.canEditGroups(item) || this.editing) return;
+    const groups = [...new Map((item.groupesActifs ?? []).map(g => [g.id, { ...g }])).values()];
+    this.groupDraft = { personId: item.id, saisonId: this.vm.activeSaison!.id,
+      initialIds: groups.map(g => g.id), groups };
+    this.groupError = '';
+    this.groupNotice = '';
+  }
+
+  get availableGroups() {
+    const draft = this.groupDraft;
+    if (!draft) return [];
+    return this.vm.refs.liste_groupe_filter.filter(g => g.saison_id === draft.saisonId && !draft.groups.some(x => x.id === g.id));
+  }
+
+  addGroup(value: number | string): void {
+    if (!this.groupDraft || this.groupSaving) return;
+    const group = this.availableGroups.find(g => g.id === Number(value));
+    if (group) this.groupDraft.groups.push({ id: group.id, nom: group.nom, id_lien: 0 });
+  }
+
+  removeGroup(id: number): void {
+    if (this.groupDraft && !this.groupSaving) this.groupDraft.groups = this.groupDraft.groups.filter(g => g.id !== id);
+  }
+
+  cancelGroupEdit(): void {
+    if (!this.groupSaving) { this.groupDraft = null; this.groupError = ''; }
+  }
+
+  async saveGroupEdit(): Promise<void> {
+    const draft = this.groupDraft;
+    const item = this.vm.list.find(i => i.id === draft?.personId);
+    if (!draft || !item || !this.canEditGroups(item) || this.groupSaving || this.vm.activeSaison?.id !== draft.saisonId) return;
+    this.groupSaving = true;
+    this.groupError = '';
+    try {
+      const groups = await this.lienGroupeApi.updateGroupesForPersonne(draft.personId, draft.saisonId,
+        draft.groups.map(g => g.id), draft.initialIds);
+      this.store.applyGroupUpdate(draft.personId, draft.saisonId, groups);
+      this.groupDraft = null;
+      this.groupNotice = $localize`:@@member.groupsSaved:Groupes enregistrés.`;
+    } catch (error) {
+      this.groupError = error instanceof Error ? error.message : $localize`:@@member.groupsSaveError:Enregistrement des groupes impossible. Actualisez la liste si nécessaire.`;
+    } finally { this.groupSaving = false; }
+  }
+
+  get advancedFilterCount(): number {
+    const f = this.vm.filter;
+    return Number(f.filter_archive !== null) + Number(f.filter_sexe !== null) +
+      Number(!!f.filter_date_naissance_apres) + Number(!!f.filter_date_naissance_avant);
+  }
+
+  trackMember(_index: number, item: AdherentListItem_VM): number { return item.id; }
 
   inline: { id: number; nom: string; prenom: string; surnom: string; date: string } | null = null;
   inlineSaving = false;
@@ -37,7 +110,7 @@ export class AdherentListComponent {
   get todayDate(): string { return dateInputValue(new Date()); }
 
   beginInline(item: AdherentListItem_VM): void {
-    if (!this.isAdmin || this.vm.multiSelectMode || this.inline || this.inlineSaving) return;
+    if (!this.isAdmin || this.vm.multiSelectMode || this.editing) return;
     this.inlineError = '';
     this.inline = { id: item.id, nom: item.nom ?? '', prenom: item.prenom ?? '',
       surnom: item.surnom ?? '', date: dateInputValue(item.date_naissance) };
@@ -219,7 +292,7 @@ export class AdherentListComponent {
   }
 
   toggleMultiSelectMode(): void {
-    if (this.inlineSaving) return;
+    if (this.editing) return;
     this.cancelInline();
     this.store.toggleMultiSelectMode();
   }
@@ -252,7 +325,7 @@ export class AdherentListComponent {
   }
 
   open(item: AdherentListItem_VM): void {
-    this.openAdherent.emit(item.id);
+    if (!this.editing) this.openAdherent.emit(item.id);
   }
 
   clearFilters(): void {
@@ -275,7 +348,7 @@ export class AdherentListComponent {
   }
 
   get_contact(adherent: AdherentListItem_VM): string {
-    const contacts = adherent.contact ?? [];
+    const contacts = (adherent.contact ?? []).filter(c => String(c.Value ?? '').trim());
     if (!contacts.length) return '';
     const preferred = contacts.find((c: any) => c.Pref);
     if (preferred) return preferred.Value ?? '';
@@ -290,22 +363,24 @@ export class AdherentListComponent {
   }
 
   getFilteredAdherent(): AdherentListItem_VM[] {
+    const normalize = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    const tokens = normalize(this.vm.filter.filter_nom ?? '').split(/\s+/).filter(Boolean);
+    const dateApresTime = this.vm.filter.filter_date_naissance_apres ? dateInputValue(this.vm.filter.filter_date_naissance_apres) : null;
+    const dateAvantTime = this.vm.filter.filter_date_naissance_avant ? dateInputValue(this.vm.filter.filter_date_naissance_avant) : null;
     return (this.vm.list ?? []).filter((adherent) => {
-      const libelle = [adherent.prenom ?? '', adherent.nom ?? '', adherent.surnom ?? ''].join(' ').toLowerCase().trim();
+      const libelle = normalize([adherent.prenom ?? '', adherent.nom ?? '', adherent.surnom ?? ''].join(' '));
       const archive = adherent.archive ?? false;
       const inscrit = adherent.inscrit ?? true;
       const groupes = adherent.groupesActifs ?? [];
       const sexe = adherent.sexe;
       const dateNaissanceTime = dateInputValue(adherent.date_naissance);
-      const dateApresTime = this.vm.filter.filter_date_naissance_apres ? dateInputValue(this.vm.filter.filter_date_naissance_apres) : null;
-      const dateAvantTime = this.vm.filter.filter_date_naissance_avant ? dateInputValue(this.vm.filter.filter_date_naissance_avant) : null;
 
       return (
-        (!this.vm.filter.filter_nom || libelle.includes(this.vm.filter.filter_nom.toLowerCase())) &&
+        tokens.every(token => libelle.includes(token)) &&
         (this.vm.filter.filter_archive === null || archive === this.vm.filter.filter_archive) &&
         (this.vm.filter.filter_sexe === null || sexe === this.vm.filter.filter_sexe) &&
         (this.vm.filter.filter_inscrit === null || inscrit === this.vm.filter.filter_inscrit) &&
-        (!this.vm.filter.filter_groupe || groupes.some((g: any) => (g.nom ?? '').toLowerCase().includes(this.vm.filter.filter_groupe!.toLowerCase()))) &&
+        (!this.vm.filter.filter_groupe || groupes.some((g: any) => g.nom === this.vm.filter.filter_groupe)) &&
         (!dateApresTime || (!!dateNaissanceTime && dateNaissanceTime >= dateApresTime)) &&
         (!dateAvantTime || (!!dateNaissanceTime && dateNaissanceTime <= dateAvantTime))
       );

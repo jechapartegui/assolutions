@@ -1,0 +1,9 @@
+<section class="list-panel">
+  <header class="list-header">
+    <ng-content select="[list-title]" />
+    <ng-content select="[list-actions]" />
+  </header>
+  <ng-content select="[list-filters]" />
+  <ng-content select="[list-bulk]" />
+  <div class="list-scroll"><ng-content select="[list-content]" /></div>
+</section>

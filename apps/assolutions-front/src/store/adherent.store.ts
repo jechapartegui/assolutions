@@ -1,3 +1,4 @@
+import { LienGroupe_VM } from '@shared/lib/groupes.interface';
 import { Injectable, computed, signal } from '@angular/core';
 import { CachedScreenStore } from './cached-screen.store';
 import { AdherentMapper } from '../mapper/adherent.mapper';
@@ -236,6 +237,23 @@ export class AdherentStore extends CachedScreenStore<AdherentPageVm> {
     }
 
     this.clearSelection();
+  }
+
+  applyGroupUpdate(personneId: number, saisonId: number, groupes: LienGroupe_VM[]): void {
+    if (this.state().activeSaison?.id !== saisonId) return;
+    this.adherentDataStore.replaceGroupesLocal(personneId, saisonId, groupes);
+    const replace = (list: AdherentListItem_VM[]) => list.map(item => item.id === personneId
+      ? Object.assign(new AdherentListItem_VM(), item, { groupesActifs: groupes.map(g => ({ ...g })) })
+      : item);
+    const pending = this.pendingData?.activeSaison?.id === saisonId
+      ? { ...this.pendingData, list: replace(this.pendingData.list) }
+      : null;
+    const updated = { ...this.state(), list: replace(this.state().list) };
+    const count = pending ? this.computePendingCount(updated, pending) : 0;
+    const snapshot = { ...updated, refreshAvailable: !!pending && this.hasVmChanged(updated, pending), pendingCount: count };
+    this.setCurrentData(snapshot);
+    if (snapshot.refreshAvailable) this.setPendingData(pending);
+    this.state.set(snapshot);
   }
 
   async saveDetail(syncGroups = true): Promise<AdherentDetail_VM> {

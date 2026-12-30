@@ -314,3 +314,10 @@
  .adherent-shell { height: calc(100dvh - var(--mobile-footer-h, 64px) - var(--safe-bottom, 0px)) !important; }
  :host-context(.is-admin-mode) .adherent-shell { height: calc(100dvh - var(--mobile-footer-h, 64px) - 52px - var(--safe-bottom, 0px)) !important; }
 }
+
+/* The shared list panel fills the routed view; the person editor is unaffected. */
+.adherent-shell.adherent-list-mode { background: var(--as-ui-bg, #f5f7f9); padding: .65rem; }
+:host-context(.is-admin-mode) .adherent-shell.adherent-list-mode { height: 100% !important; }
+@media (max-width: 1023px) {
+  .adherent-shell.adherent-list-mode { padding: .3rem; }
+}

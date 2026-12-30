@@ -1,106 +1,103 @@
-<div class="adherent-main-card">
-  <header class="adherent-card-header">
-    <div class="adherent-card-title">
-      <p class="title is-6 mb-1" i18n>Liste des adhérents ({{ getFilteredAdherent().length }})</p>
-      <p class="subtitle is-7 mb-0" i18n>Saison {{ vm.activeSaison?.nom || 'non définie' }}</p>
+@let filtered = getFilteredAdherent();
+<app-list-panel>
+  <div list-title class="as-list-heading">
+    <h1><span i18n>Adhérents</span><span class="as-list-count">{{ filtered.length }} / {{ vm.list.length }}</span></h1>
+    <div class="as-list-meta">
+      <span i18n>Saison {{ vm.activeSaison?.nom || 'non définie' }}</span>
+      <span *ngIf="vm.lastLoadedAt" i18n>Actualisé à {{ vm.lastLoadedAt | date:'HH:mm' }}</span>
     </div>
-
-    <div class="buttons is-flex-wrap-wrap adherent-card-actions">
-      <label class="checkbox exg-mobile-list-toggle" title="Basculer entre liste simple et fiches détaillées" i18n i18n-title>
-        <input type="checkbox" [(ngModel)]="compactMobile" />
-        Liste simple
-      </label>
-      <button class="button is-light" type="button" (click)="vm.showFilterPanel = !vm.showFilterPanel">
-        <span class="icon"><i class="fas fa-sliders"></i></span><span i18n>Filtres</span>
-      </button>
-      <button class="button is-success is-light mobile-optional-action" type="button" (click)="exportExcel()">
-        <span class="icon"><i class="fas fa-file-excel"></i></span><span i18n>Excel</span>
-      </button>
-      <button
-        *ngIf="isAdmin"
-        class="button is-success mobile-optional-action"
-        type="button"
-        [class.is-loading]="exportFfrsLoading"
-        [disabled]="exportFfrsLoading"
-        (click)="exportFfrs()"
-        title="Exporter au format d'import FFRS"
-        i18n-title="@@member.exportFfrsTitle"
-      >
-        <span class="icon"><i class="fas fa-file-arrow-down"></i></span>
-        <span i18n="@@member.exportFfrs">FFRS</span>
-      </button>
-      <button class="button is-primary is-light" type="button" (click)="createAdherent.emit()">
-        <span class="icon"><i class="fas fa-plus"></i></span><span i18n>Créer</span>
-      </button>
-      <button *ngIf="isAdmin" class="button is-warning is-light adherent-multi-action" type="button" (click)="toggleMultiSelectMode()">
-        <span class="icon"><i class="fas fa-check-double"></i></span>
-        <span *ngIf="!vm.multiSelectMode" i18n>Sélection multiple</span>
-        <span *ngIf="vm.multiSelectMode" i18n>Quitter la sélection</span>
-      </button>
+  </div>
+  <div list-actions class="as-list-actions">
+    <label class="checkbox exg-mobile-list-toggle"><input type="checkbox" [(ngModel)]="compactMobile" /> <span i18n>Liste simple</span></label>
+    <button class="button as-action-neutral" type="button" (click)="vm.showFilterPanel = !vm.showFilterPanel" [attr.aria-expanded]="vm.showFilterPanel" aria-controls="member-filters">
+      <i class="fas fa-sliders" aria-hidden="true"></i><span i18n>Filtres</span><span *ngIf="advancedFilterCount" class="as-list-count">{{ advancedFilterCount }}</span>
+    </button>
+    <button *ngIf="hasRefreshAvailable" class="button as-action-neutral" type="button" [disabled]="editing" (click)="applyRefresh.emit()">
+      <i class="fas fa-rotate" aria-hidden="true"></i><span>{{ pendingCountLabel || 'Appliquer les nouveautés' }}</span>
+    </button>
+    <button *ngIf="canRefresh" class="button as-action-neutral list-refresh" type="button" [disabled]="editing" (click)="refreshNow.emit()" title="Rafraîchir" aria-label="Rafraîchir" i18n-title i18n-aria-label>
+      <i class="fas fa-arrows-rotate" aria-hidden="true"></i><span class="refresh-label" i18n>Rafraîchir</span>
+    </button>
+    <button class="button as-action-neutral as-list-desktop" type="button" (click)="exportExcel()"><i class="fas fa-file-excel" aria-hidden="true"></i><span i18n>Excel</span></button>
+    <button *ngIf="isAdmin" class="button as-action-neutral as-list-desktop" type="button" [class.is-loading]="exportFfrsLoading" [disabled]="exportFfrsLoading" (click)="exportFfrs()" title="Exporter au format d'import FFRS" i18n-title="@@member.exportFfrsTitle"><i class="fas fa-file-arrow-down" aria-hidden="true"></i><span i18n="@@member.exportFfrs">FFRS</span></button>
+    <button *ngIf="isAdmin" class="button as-action-neutral adherent-multi-action" type="button" [disabled]="editing" (click)="toggleMultiSelectMode()" title="Sélection multiple" aria-label="Sélection multiple" i18n-title i18n-aria-label [attr.aria-pressed]="vm.multiSelectMode"><i class="fas fa-check-double" aria-hidden="true"></i><span class="multi-label" *ngIf="!vm.multiSelectMode" i18n>Sélection</span><span class="multi-label" *ngIf="vm.multiSelectMode" i18n>Quitter la sélection</span></button>
+    <button class="button as-action-add" type="button" [disabled]="editing" (click)="createAdherent.emit()"><i class="fas fa-plus" aria-hidden="true"></i><span i18n>Créer</span></button>
+  </div>
+  <div list-filters class="as-list-filters" id="member-filters" [class.filters-open]="vm.showFilterPanel">
+    <div class="as-list-quick-filters">
+      <div class="as-list-filter-group as-list-search">
+        <label for="member-search" i18n="@@member.searchLabel">Rechercher un adhérent</label>
+        <div class="as-list-search-wrap"><i class="fas fa-search" aria-hidden="true"></i><input id="member-search" class="input" type="search" [(ngModel)]="vm.filter.filter_nom" [disabled]="editing" placeholder="Nom, prénom, surnom" i18n-placeholder /></div>
+      </div>
+      <div class="as-list-filter-group member-group-filter"><label for="member-group" i18n>Groupe</label><div class="select"><select id="member-group" [(ngModel)]="vm.filter.filter_groupe" [disabled]="editing"><option [ngValue]="null" i18n>Tous les groupes</option><option *ngFor="let g of vm.refs.liste_groupe_filter" [ngValue]="g.nom">{{ g.nom }}</option></select></div></div>
+      <div class="as-list-filter-group"><label for="member-registered" i18n>Inscrit</label><div class="select"><select id="member-registered" [(ngModel)]="vm.filter.filter_inscrit" [disabled]="editing"><option [ngValue]="null" i18n>Tous</option><option [ngValue]="true" i18n>Oui</option><option [ngValue]="false" i18n>Non</option></select></div></div>
+      <button class="button as-action-neutral" type="button" [disabled]="editing" (click)="clearFilters()"><i class="fas fa-eraser" aria-hidden="true"></i><span i18n>Réinitialiser</span></button>
     </div>
-
-    <div class="adherent-bulk-toolbar" *ngIf="isAdmin && vm.multiSelectMode">
-      <span class="tag is-warning is-light" i18n>{{ vm.selectedIds?.length || 0 }} sélectionnée(s)</span>
-      <div class="buttons mb-0">
-        <button class="button is-danger is-light" type="button" [disabled]="!(vm.selectedIds?.length)" (click)="deleteSelection()">
-          <span class="icon"><i class="fas fa-trash"></i></span><span i18n>Supprimer</span>
-        </button>
-        <button class="button is-light" type="button" (click)="store.clearSelection()">
-          <span class="icon"><i class="fas fa-xmark"></i></span><span i18n>Annuler</span>
-        </button>
+    <div *ngIf="vm.showFilterPanel" class="as-list-advanced">
+      <div class="as-list-filter-group"><label for="member-archive" i18n>Archivé</label><div class="select"><select id="member-archive" [(ngModel)]="vm.filter.filter_archive" [disabled]="editing"><option [ngValue]="null" i18n>Tous</option><option [ngValue]="false" i18n>Non archivés</option><option [ngValue]="true" i18n>Archivés</option></select></div></div>
+      <div class="as-list-filter-group"><label for="member-sex" i18n>Sexe</label><div class="select"><select id="member-sex" [(ngModel)]="vm.filter.filter_sexe" [disabled]="editing"><option [ngValue]="null" i18n>Tous</option><option [ngValue]="true" i18n>Homme</option><option [ngValue]="false" i18n>Femme</option></select></div></div>
+      <div class="as-list-filter-group"><label for="member-birth-after" i18n>Date de naissance après</label><input id="member-birth-after" class="input" type="date" [(ngModel)]="vm.filter.filter_date_naissance_apres" [disabled]="editing" /></div>
+      <div class="as-list-filter-group"><label for="member-birth-before" i18n>Date de naissance avant</label><input id="member-birth-before" class="input" type="date" [(ngModel)]="vm.filter.filter_date_naissance_avant" [disabled]="editing" /></div>
+    </div>
+  </div>
+  <ng-container list-bulk>
+    <div class="as-list-bulk" *ngIf="isAdmin && vm.multiSelectMode">
+      <span i18n>{{ vm.selectedIds.length || 0 }} sélectionnée(s)</span><div class="as-list-row-actions">
+        <button class="button as-action-remove" type="button" [disabled]="!vm.selectedIds.length" (click)="deleteSelection()"><i class="fas fa-trash"></i><span i18n>Supprimer</span></button>
+        <button class="button as-action-neutral" type="button" (click)="store.clearSelection()"><i class="fas fa-xmark"></i><span i18n>Annuler</span></button>
       </div>
     </div>
-  </header>
-
-  <div class="adherent-card-body">
-    <div *ngIf="vm.showFilterPanel" class="adherent-filter-panel">
-      <div class="adherent-filter-panel-inner">
-        <div class="columns is-multiline is-variable is-2">
-          <div class="column is-12-mobile is-6-tablet is-4-desktop"><label class="label" i18n>Nom / prénom / surnom</label><input class="input" [(ngModel)]="vm.filter.filter_nom" /></div>
-          <div class="column is-12-mobile is-6-tablet is-4-desktop"><label class="label" i18n>Groupe</label><div class="select is-fullwidth"><select [(ngModel)]="vm.filter.filter_groupe"><option [ngValue]="null" i18n>Tous</option><option *ngFor="let g of vm.refs.liste_groupe_filter" [ngValue]="g.nom">{{ g.nom }}</option></select></div></div>
-          <div class="column is-12-mobile is-6-tablet is-4-desktop"><label class="label" i18n>Inscrit</label><div class="select is-fullwidth"><select [(ngModel)]="vm.filter.filter_inscrit"><option [ngValue]="null" i18n>Tous</option><option [ngValue]="true" i18n>Oui</option><option [ngValue]="false" i18n>Non</option></select></div></div>
-          <div class="column is-12-mobile is-6-tablet is-4-desktop"><label class="label" i18n>Archivé</label><div class="select is-fullwidth"><select [(ngModel)]="vm.filter.filter_archive"><option [ngValue]="null" i18n>Tous</option><option [ngValue]="false" i18n>Non archivés</option><option [ngValue]="true" i18n>Archivés</option></select></div></div>
-          <div class="column is-12-mobile is-6-tablet is-4-desktop"><label class="label" i18n>Date de naissance après</label><input class="input" type="date" [(ngModel)]="vm.filter.filter_date_naissance_apres" /></div>
-          <div class="column is-12-mobile is-6-tablet is-4-desktop"><label class="label" i18n>Date de naissance avant</label><input class="input" type="date" [(ngModel)]="vm.filter.filter_date_naissance_avant" /></div>
-        </div>
-        <div class="buttons mt-2 mb-0">
-          <button class="button is-light" type="button" (click)="clearFilters()"><span class="icon"><i class="fas fa-eraser"></i></span><span i18n>Réinitialiser</span></button>
-          <button class="button is-light" type="button" (click)="vm.showFilterPanel = false"><span class="icon"><i class="fas fa-xmark"></i></span><span i18n>Fermer</span></button>
-        </div>
-      </div>
+    <p class="group-notice" *ngIf="groupNotice" role="status">{{ groupNotice }} <button type="button" class="notice-dismiss" (click)="groupNotice = ''" title="Fermer" aria-label="Fermer"><i class="fas fa-xmark"></i></button></p>
+  </ng-container>
+  <div list-content>
+    <div class="as-list-mobile mobile-draft" *ngIf="editing">
+      <span i18n="@@member.mobileDraft">Une modification est en cours.</span>
+      <button class="button as-action-neutral is-small" type="button" [disabled]="groupSaving || inlineSaving" (click)="cancelGroupEdit(); cancelInline()" i18n>Annuler</button>
     </div>
-
-    <div class="adherent-scroll-zone" *ngIf="getFilteredAdherent().length > 0">
-      <div class="adherent-table-wrapper is-hidden-touch">
-        <table class="table is-fullwidth is-hoverable adherent-table">
-          <thead><tr><th *ngIf="isAdmin && vm.multiSelectMode"></th><th (click)="sort('nom')" class="is-clickable" i18n>Nom</th><th (click)="sort('date_naissance')" class="is-clickable" i18n>Date de naissance</th><th (click)="sort('sexe')" class="is-clickable" i18n>Sexe</th><th i18n>Groupes</th><th i18n>Contact</th><th i18n>Inscrit</th><th i18n>Action</th></tr></thead>
-          <tbody>
-            <tr *ngFor="let adherent of getFilteredAdherent()" [class.inline-editable]="isAdmin && !vm.multiSelectMode && !inline" (click)="beginInline(adherent)">
-              <td *ngIf="isAdmin && vm.multiSelectMode"><input type="checkbox" [checked]="isSelected(adherent.id)" (change)="toggleSelection(adherent.id)" /></td>
-<ng-container *ngIf="isAdmin && inline?.id === adherent.id; else displayRow"><ng-container *ngIf="inline as d">
-<td><div class="inline-stack"><input class="input is-small inline-field" type="text" [(ngModel)]="d.nom" [disabled]="inlineSaving" aria-label="Nom" i18n-aria-label placeholder="Nom" i18n-placeholder /><input class="input is-small inline-field" type="text" [(ngModel)]="d.prenom" [disabled]="inlineSaving" aria-label="Prénom" i18n-aria-label placeholder="Prénom" i18n-placeholder /><input class="input is-small inline-field" type="text" [(ngModel)]="d.surnom" [disabled]="inlineSaving" aria-label="Surnom" i18n-aria-label placeholder="Surnom" i18n-placeholder /></div><p *ngIf="inlineError" class="help is-danger" role="alert">{{ inlineError }}</p></td>
-<td><input class="input is-small inline-field" type="date" [(ngModel)]="d.date" [disabled]="inlineSaving" aria-label="Date de naissance" i18n-aria-label min="1900-01-01" [max]="todayDate" /></td>
-<td><span *ngIf="adherent.sexe !== null && adherent.sexe !== undefined" class="icon" [ngClass]="{'has-text-info': adherent.sexe === true,'has-text-danger': adherent.sexe === false}" [title]="getSexeLabel(adherent.sexe)"><i class="fas" [ngClass]="adherent.sexe ? 'fa-mars' : 'fa-venus'"></i></span></td>
-<td><div class="tags is-small"><span class="tag is-info is-light" *ngFor="let gr of adherent.groupesActifs">{{ gr.nom }}</span></div></td><td>{{ get_contact(adherent) }}</td><td><span class="icon" [class.has-text-success]="adherent.inscrit" [class.has-text-grey-light]="!adherent.inscrit"><i class="fas" [ngClass]="adherent.inscrit ? 'fa-circle-check' : 'fa-circle-xmark'"></i></span></td><td><div class="inline-row-actions">
-<button class="button is-small is-success" type="button" [disabled]="!inlineValid || inlineSaving" (click)="$event.stopPropagation(); saveInline()" title="Enregistrer" i18n-title aria-label="Enregistrer" i18n-aria-label><i class="fas fa-check"></i></button>
-<button class="button is-small is-light" type="button" [disabled]="inlineSaving" (click)="$event.stopPropagation(); cancelInline()" title="Annuler" i18n-title aria-label="Annuler" i18n-aria-label><i class="fas fa-xmark"></i></button>
-</div></td>
-</ng-container></ng-container><ng-template #displayRow>
-              <td><div class="adherent-identite"><button class="adherent-avatar avatar-button" type="button" [disabled]="!adherent.photo" (click)="openPhoto($event, adherent)"><img *ngIf="adherent.photo" [src]="adherent.photo" [alt]="adherent.libelle || 'Photo adhérent'" /><div *ngIf="!adherent.photo" class="adherent-avatar-fallback">{{ getInitiales(adherent) }}</div></button><div class="adherent-identite-text"><button type="button" class="adherent-name-button adherent-identite-nom" (click)="$event.stopPropagation(); isAdmin && !vm.multiSelectMode ? beginInline(adherent) : open(adherent)">{{ adherent.libelle || (adherent.prenom + ' ' + adherent.nom) }}</button></div></div></td>
-              <td>{{ date_age(adherent.date_naissance) }}</td>
-              <td><span *ngIf="adherent.sexe !== null && adherent.sexe !== undefined" class="icon" [ngClass]="{'has-text-info': adherent.sexe === true,'has-text-danger': adherent.sexe === false}" [title]="getSexeLabel(adherent.sexe)"><i class="fas" [ngClass]="adherent.sexe ? 'fa-mars' : 'fa-venus'"></i></span></td>
-              <td><div class="tags is-small"><span class="tag is-info is-light" *ngFor="let gr of adherent.groupesActifs">{{ gr.nom }}</span></div></td>
-              <td>{{ get_contact(adherent) }}</td>
-              <td><span class="icon" [class.has-text-success]="adherent.inscrit" [class.has-text-grey-light]="!adherent.inscrit"><i class="fas" [ngClass]="adherent.inscrit ? 'fa-circle-check' : 'fa-circle-xmark'"></i></span></td>
-              <td><button class="button is-small is-light" type="button" (click)="$event.stopPropagation(); open(adherent)"><span class="icon"><i class="fas fa-pen"></i></span></button></td>
+    <div *ngIf="filtered.length" class="as-list-desktop">
+      <table class="as-list-table member-table">
+        <colgroup><col *ngIf="isAdmin && vm.multiSelectMode" class="col-select"><col class="col-member"><col class="col-birth"><col class="col-sex"><col class="col-groups"><col class="col-contact"><col class="col-registered"><col class="col-action"></colgroup>
+        <thead><tr>
+          <th *ngIf="isAdmin && vm.multiSelectMode" scope="col" aria-label="Sélection"></th>
+          <th scope="col" [attr.aria-sort]="vm.selectedSort === 'nom' ? (vm.selectedSortSens === 'ASC' ? 'ascending' : 'descending') : 'none'"><button class="as-list-sort" type="button" (click)="sort('nom')"><span i18n>Nom</span><i class="fas" [ngClass]="vm.selectedSort === 'nom' ? (vm.selectedSortSens === 'ASC' ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'"></i></button></th>
+          <th scope="col" [attr.aria-sort]="vm.selectedSort === 'date_naissance' ? (vm.selectedSortSens === 'ASC' ? 'ascending' : 'descending') : 'none'"><button class="as-list-sort" type="button" (click)="sort('date_naissance')"><span i18n>Naissance</span><i class="fas" [ngClass]="vm.selectedSort === 'date_naissance' ? (vm.selectedSortSens === 'ASC' ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'"></i></button></th>
+          <th scope="col" class="as-list-center" [attr.aria-sort]="vm.selectedSort === 'sexe' ? (vm.selectedSortSens === 'ASC' ? 'ascending' : 'descending') : 'none'"><button class="as-list-sort" type="button" (click)="sort('sexe')"><span i18n>Sexe</span><i class="fas" [ngClass]="vm.selectedSort === 'sexe' ? (vm.selectedSortSens === 'ASC' ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'"></i></button></th>
+          <th scope="col" i18n>Groupes</th><th scope="col" i18n>Contact</th><th scope="col" class="as-list-center" i18n>Inscrit</th><th scope="col" class="as-list-center" i18n>Action</th>
+        </tr></thead>
+        <tbody>
+          <tr *ngFor="let adherent of filtered; trackBy: trackMember" [class.inline-editable]="isAdmin && !vm.multiSelectMode && !editing" [class.member-editing]="inline?.id === adherent.id || groupDraft?.personId === adherent.id" (click)="beginInline(adherent)">
+            <td *ngIf="isAdmin && vm.multiSelectMode" class="as-list-center"><input type="checkbox" [checked]="isSelected(adherent.id)" (change)="toggleSelection(adherent.id)" [attr.aria-label]="adherent.libelle" /></td>
+            <ng-container *ngIf="(inline?.id === adherent.id ? inline : null) as d; else identity">
+              <td (click)="$event.stopPropagation()"><div class="inline-stack"><input class="input inline-field" [(ngModel)]="d.nom" [disabled]="inlineSaving" aria-label="Nom" i18n-aria-label placeholder="Nom" i18n-placeholder /><input class="input inline-field" [(ngModel)]="d.prenom" [disabled]="inlineSaving" aria-label="Prénom" i18n-aria-label placeholder="Prénom" i18n-placeholder /><input class="input inline-field" [(ngModel)]="d.surnom" [disabled]="inlineSaving" aria-label="Surnom" i18n-aria-label placeholder="Surnom" i18n-placeholder /></div><p *ngIf="inlineError" class="help is-danger" role="alert">{{ inlineError }}</p></td>
+              <td (click)="$event.stopPropagation()"><input class="input inline-field" type="date" [(ngModel)]="d.date" [disabled]="inlineSaving" aria-label="Date de naissance" i18n-aria-label min="1900-01-01" [max]="todayDate" /></td>
+            </ng-container>
+            <ng-template #identity>
+              <td><div class="adherent-identite"><button class="adherent-avatar avatar-button" type="button" [disabled]="!adherent.photo" (click)="openPhoto($event, adherent)"><img *ngIf="adherent.photo" [src]="adherent.photo" [alt]="adherent.libelle" /><span *ngIf="!adherent.photo" class="adherent-avatar-fallback">{{ getInitiales(adherent) }}</span></button><button type="button" class="adherent-name-button adherent-identite-nom" [title]="adherent.libelle" (click)="$event.stopPropagation(); isAdmin && !vm.multiSelectMode ? beginInline(adherent) : open(adherent)">{{ adherent.libelle || (adherent.prenom + ' ' + adherent.nom) }}</button></div></td>
+              <td class="birth-cell">{{ date_age(adherent.date_naissance) || '—' }}</td>
             </ng-template>
-</tr>
-          </tbody>
-        </table>
-      </div>
-
-      <div class="exg-mobile-quick-list is-hidden-desktop" *ngIf="compactMobile">
-        <div class="exg-mobile-quick-row" *ngFor="let adherent of getFilteredAdherent()">
+            <td class="as-list-center"><span *ngIf="adherent.sexe !== null && adherent.sexe !== undefined" class="gender-icon" [class.gender-female]="!adherent.sexe" [title]="getSexeLabel(adherent.sexe)" [attr.aria-label]="getSexeLabel(adherent.sexe)"><i class="fas" [ngClass]="adherent.sexe ? 'fa-mars' : 'fa-venus'"></i></span></td>
+            <td (click)="$event.stopPropagation()">
+              <ng-container *ngIf="(groupDraft?.personId === adherent.id ? groupDraft : null) as draft; else groupView">
+                <div class="group-edit">
+                  <div class="group-tags">
+                    <span class="as-list-tag" *ngFor="let gr of draft.groups">{{ gr.nom }}<button type="button" class="button as-action-remove group-remove" [disabled]="groupSaving" (click)="removeGroup(gr.id)" [attr.aria-label]="'Retirer ' + gr.nom" title="Retirer ce groupe" i18n-title><i class="fas fa-xmark"></i></button></span>
+                  </div>
+                  <div class="select"><select #groupSelect [disabled]="groupSaving || !availableGroups.length" aria-label="Ajouter un groupe" i18n-aria-label="@@person.groups.add" (change)="addGroup(groupSelect.value); groupSelect.value = ''"><option value="" i18n="@@person.groups.select">Choisir un groupe</option><option *ngFor="let g of availableGroups" [value]="g.id">{{ g.nom }}</option></select></div>
+                  <div class="as-list-row-actions"><button type="button" class="button as-action-add is-small" [disabled]="groupSaving" [class.is-loading]="groupSaving" (click)="saveGroupEdit()"><i class="fas fa-check"></i>&nbsp;<span i18n>Enregistrer</span></button><button type="button" class="button as-action-neutral is-small" [disabled]="groupSaving" (click)="cancelGroupEdit()" i18n>Annuler</button></div>
+                  <p *ngIf="groupError" class="help is-danger" role="alert">{{ groupError }}</p>
+                </div>
+              </ng-container>
+              <ng-template #groupView><div class="group-display"><div class="group-tags"><span class="as-list-tag" *ngFor="let gr of adherent.groupesActifs">{{ gr.nom }}</span><span *ngIf="!adherent.groupesActifs.length" class="muted">—</span></div><button *ngIf="canEditGroups(adherent)" class="button as-action-edit as-list-icon-button" type="button" [disabled]="editing" (click)="beginGroupEdit(adherent)" title="Modifier les groupes" aria-label="Modifier les groupes" i18n-title="@@member.editGroups" i18n-aria-label="@@member.editGroups"><i class="fas fa-pen-to-square"></i></button></div></ng-template>
+            </td>
+            <td (click)="$event.stopPropagation()"><div class="member-contact"><span [title]="get_contact(adherent)">{{ get_contact(adherent) || '—' }}</span><button *ngIf="get_contact(adherent)" type="button" class="button as-action-neutral as-list-icon-button" [appCopyText]="get_contact(adherent)" appCopyKind="contact" title="Copier le contact" aria-label="Copier le contact" i18n-title="@@member.copyContact" i18n-aria-label="@@member.copyContact"><i class="fas fa-copy"></i></button></div></td>
+            <td class="as-list-center"><span class="registration-mark" [class.registered]="adherent.inscrit" [attr.aria-label]="adherent.inscrit ? 'Inscrit' : 'Non inscrit'" [title]="adherent.inscrit ? 'Inscrit' : 'Non inscrit'"><i class="fas" [ngClass]="adherent.inscrit ? 'fa-circle-check' : 'fa-circle-xmark'"></i></span></td>
+            <td class="as-list-center"><div class="as-list-row-actions member-row-actions" *ngIf="inline?.id === adherent.id; else detailButton"><button class="button as-action-add as-list-icon-button" type="button" [disabled]="!inlineValid || inlineSaving" (click)="$event.stopPropagation(); saveInline()" title="Enregistrer" aria-label="Enregistrer" i18n-title i18n-aria-label><i class="fas fa-check"></i></button><button class="button as-action-neutral as-list-icon-button" type="button" [disabled]="inlineSaving" (click)="$event.stopPropagation(); cancelInline()" title="Annuler" aria-label="Annuler" i18n-title i18n-aria-label><i class="fas fa-xmark"></i></button></div><ng-template #detailButton><button class="button as-action-edit as-list-icon-button" type="button" [disabled]="editing" (click)="$event.stopPropagation(); open(adherent)" title="Ouvrir la fiche" aria-label="Ouvrir la fiche" i18n-title i18n-aria-label><i class="fas fa-pen"></i></button></ng-template></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+      <div class="exg-mobile-quick-list as-list-mobile" *ngIf="compactMobile">
+        <div class="exg-mobile-quick-row" *ngFor="let adherent of filtered; trackBy: trackMember">
           <label *ngIf="isAdmin && vm.multiSelectMode" class="checkbox exg-mobile-quick-check">
             <input type="checkbox" [checked]="isSelected(adherent.id)" (change)="toggleSelection(adherent.id)" />
           </label>
@@ -108,13 +105,14 @@
             {{ adherent.libelle || (adherent.prenom + ' ' + adherent.nom) }}
           </button>
           <span class="exg-mobile-quick-meta">{{ adherent.inscrit ? '✓' : '–' }}</span>
-          <button type="button" class="exg-mobile-quick-open" (click)="open(adherent)" aria-label="Ouvrir" title="Ouvrir" i18n-aria-label i18n-title>
+          <button *ngIf="get_contact(adherent)" type="button" class="button as-action-neutral exg-mobile-quick-open" [appCopyText]="get_contact(adherent)" appCopyKind="contact" aria-label="Copier le contact" title="Copier le contact" i18n-aria-label="@@member.copyContact" i18n-title="@@member.copyContact"><i class="fas fa-copy"></i></button>
+          <button type="button" class="button as-action-edit exg-mobile-quick-open" (click)="open(adherent)" aria-label="Ouvrir" title="Ouvrir" i18n-aria-label i18n-title>
             <i class="fas fa-pen"></i>
           </button>
         </div>
       </div>
-      <div class="adherent-mobile-list is-hidden-desktop" *ngIf="!compactMobile">
-        <article class="adherent-tile" *ngFor="let adherent of getFilteredAdherent()">
+      <div class="adherent-mobile-list as-list-mobile" *ngIf="!compactMobile">
+        <article class="adherent-tile" *ngFor="let adherent of filtered; trackBy: trackMember">
           <div class="adherent-tile-top">
             <div class="adherent-tile-main">
               <div class="adherent-tile-badges"><span class="tag" [ngClass]="adherent.inscrit ? 'is-success is-light' : 'is-light'">{{ adherent.inscrit ? 'Inscrit' : 'Non inscrit' }}</span><span class="tag is-info is-light" *ngIf="adherent.archive" i18n>Archivé</span></div>
@@ -124,19 +122,18 @@
               </div>
               <p class="adherent-tile-line" *ngIf="adherent.date_naissance"><span class="icon-text"><span class="icon"><i class="fas fa-cake-candles"></i></span><span>{{ date_age(adherent.date_naissance) }}</span></span></p>
               <p class="adherent-tile-line" *ngIf="adherent.sexe !== null && adherent.sexe !== undefined"><span class="icon-text"><span class="icon"><i class="fas fa-user"></i></span><span>{{ getSexeLabel(adherent.sexe) }}</span></span></p>
-              <p class="adherent-tile-line" *ngIf="get_contact(adherent)"><span class="icon-text"><span class="icon"><i class="fas fa-envelope"></i></span><span>{{ get_contact(adherent) }}</span></span></p>
-              <p class="adherent-tile-meta" *ngIf="adherent.groupesActifs.length>0"><strong i18n>Groupes :</strong> <span class="tag is-info is-light" *ngFor="let gr of adherent.groupesActifs">{{ gr.nom }}</span></p>
+              <p class="adherent-tile-line" *ngIf="get_contact(adherent)"><span class="icon-text"><span class="icon"><i class="fas fa-envelope"></i></span><span>{{ get_contact(adherent) }}</span></span> <button type="button" class="button as-action-neutral as-list-icon-button" [appCopyText]="get_contact(adherent)" appCopyKind="contact" aria-label="Copier le contact" title="Copier le contact" i18n-aria-label="@@member.copyContact" i18n-title="@@member.copyContact"><i class="fas fa-copy"></i></button></p>
+              <p class="adherent-tile-meta" *ngIf="adherent.groupesActifs.length>0"><strong i18n>Groupes :</strong> <span class="as-list-tag" *ngFor="let gr of adherent.groupesActifs">{{ gr.nom }}</span></p>
             </div>
             <div class="adherent-tile-action" *ngIf="isAdmin && vm.multiSelectMode"><label class="checkbox"><input type="checkbox" [checked]="isSelected(adherent.id)" (change)="toggleSelection(adherent.id)" /></label></div>
-            <div class="adherent-tile-action" *ngIf="!(isAdmin && vm.multiSelectMode)"><button class="button is-small is-light" type="button" (click)="open(adherent)"><span class="icon"><i class="fas fa-pen"></i></span></button></div>
+            <div class="adherent-tile-action" *ngIf="!(isAdmin && vm.multiSelectMode)"><button class="button is-small as-action-edit" type="button" (click)="open(adherent)"><span class="icon"><i class="fas fa-pen"></i></span></button></div>
           </div>
         </article>
       </div>
-    </div>
 
-    <div *ngIf="getFilteredAdherent().length === 0" class="adherent-empty" i18n>Pas d’adhérent disponible.</div>
+    <div *ngIf="!filtered.length" class="as-list-empty" i18n>Aucun adhérent ne correspond aux filtres.</div>
   </div>
-</div>
+</app-list-panel>
 
 <div class="adherent-photo-modal" *ngIf="selectedPhoto" (click)="closePhoto()">
   <button type="button" class="adherent-photo-close" aria-label="Fermer" (click)="closePhoto()" i18n-aria-label><i class="fas fa-xmark"></i></button>

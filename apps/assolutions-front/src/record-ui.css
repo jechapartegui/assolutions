@@ -108,3 +108,11 @@
 /* Child editors live outside the parent component style scope. */
 .as-record app-add-info-editor .editor-box { border: 1px solid var(--as-ui-border, #dce5e9) !important; border-radius: 13px; background: var(--as-ui-surface, #fff) !important; box-shadow: none !important; margin: 0 0 .85rem !important; }
 .as-record app-add-info-editor .editor-box > .subtitle { color: var(--as-ui-text, #132d36) !important; font-size: 1.03rem !important; font-weight: 600; }
+
+.app-shell.is-admin-mode:has(> app-adherent app-list-panel) {
+  height: 100dvh; min-height: 0; display: flex; flex-direction: column; overflow: hidden;
+}
+.app-shell.is-admin-mode:has(> app-adherent app-list-panel) > section { flex: 0 0 auto; }
+.app-shell.is-admin-mode > router-outlet + app-adherent:has(app-list-panel) {
+  flex: 1 1 0 !important; height: auto !important; min-height: 0 !important; overflow: hidden !important;
+}
