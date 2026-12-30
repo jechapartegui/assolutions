@@ -1,154 +1,142 @@
-<div class="app-shell" [class.is-admin-mode]="store.mode() === 'ADMIN'">
+<div class="app-shell" [class.is-admin-mode]="store.isAdmin()" [class.is-admin-workspace]="!isPublic && store.isAdmin()" [class.is-legacy-admin-route]="!isPublic && store.isAdmin() && isLegacyAdminRoute">
   <ng-container *ngIf="!isPublic">
     <span class="fullscreen">
-      <nav class="navbar app-navbar" role="navigation" aria-label="main navigation" i18n-aria-label>
-        <div class="navbar-brand">
-          <a class="navbar-item app-logo" (click)="selectMenu('MENU')" [routerLink]="store.isLoggedIn() ? (store.mode() === 'ADMIN' ? ['/menu-admin'] : ['/menu']) : null" aria-label="Accueil" i18n-aria-label>
-            <span class="logo-mark" i18n>AS</span>
-          </a>
-          <a role="button" [class]="isactive ? 'navbar-burger is-active' : 'navbar-burger'" (click)="isact()" aria-label="menu" [attr.aria-expanded]="isactive" data-target="navMaSeance" i18n-aria-label>
-            <span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span>
-          </a>
-        </div>
+      <nav class="app-navbar" aria-label="Navigation principale" i18n-aria-label>
+        <a class="app-brand" [routerLink]="store.isLoggedIn() ? [homeLink.path] : null"
+          (click)="store.isLoggedIn() && navigateFromLink(homeLink)" aria-label="Accueil Assolutions" i18n-aria-label>
+          <span class="app-brand-mark" aria-hidden="true">AS</span>
+          <span class="app-brand-name">Assolutions</span>
+        </a>
 
-        <div id="navMaSeance" [class]="isactive ? 'navbar-menu is-active' : 'navbar-menu'">
-          <div class="navbar-start">
-            <a *ngIf="store.isLoggedIn() && store.hasProjet() && !store.isAdmin() && registrationsOpen" [class]="store.selectedMenu() === 'PAIEMENT' ? 'navbar-item is-selected' : 'navbar-item'" (click)="selectMenu('PAIEMENT')" [routerLink]="['/souscription']" i18n>Inscription</a>
-
-            <ng-container *ngIf="store.isLoggedIn() && store.hasProjet() && store.isProf() && store.mode() !== 'ADMIN'">
-              <a [class]="store.selectedMenu() === 'ADHERENT' ? 'navbar-item is-selected' : 'navbar-item'" (click)="selectMenu('ADHERENT')" [routerLink]="['/adherent']" i18n>Adhérents</a>
-              <a [class]="store.selectedMenu() === 'COURS' ? 'navbar-item is-selected' : 'navbar-item'" (click)="selectMenu('COURS')" [routerLink]="['/cours']" i18n>Cours</a>
-              <a [class]="store.selectedMenu() === 'SEANCE' ? 'navbar-item is-selected' : 'navbar-item'" (click)="selectMenu('SEANCE')" [routerLink]="['/seance']" i18n>Séances</a>
-              <a [class]="store.selectedMenu() === 'GROUPE' ? 'navbar-item is-selected' : 'navbar-item'" (click)="selectMenu('GROUPE')" [routerLink]="['/groupe']" i18n>Groupes</a>
-            </ng-container>
-
-            <ng-container *ngIf="store.mode() === 'ADMIN'">
-              <div class="navbar-item has-dropdown is-hoverable">
-                <a class="navbar-link" i18n>Gestion de la saison</a>
-                <div class="navbar-dropdown">
-                  <a class="navbar-item" (click)="selectMenu('ADHERENT')" [routerLink]="['/adherent']" i18n>Adhérents</a>
-                  <a class="navbar-item" (click)="selectMenu('SEANCE')" [routerLink]="['/seance']" i18n>Séances</a>
-                  <a class="navbar-item" [routerLink]="['/calendrier']" i18n>Calendriers Google</a>
-                  <a class="navbar-item" (click)="selectMenu('COURS')" [routerLink]="['/cours']" i18n>Cours</a>
-                  <a class="navbar-item" (click)="selectMenu('GROUPE')" [routerLink]="['/groupe']" i18n>Groupes</a>
-                </div>
-              </div>
-
-              <div class="navbar-item has-dropdown is-hoverable">
-                <a class="navbar-link" i18n>Gestion des inscriptions</a>
-                <div class="navbar-dropdown">
-                  <a class="navbar-item" (click)="selectMenu('INSCRIPTION')" [routerLink]="['/inscription']" i18n>Tarifs d'inscription</a>
-                  <a class="navbar-item" (click)="selectMenu('TRACES_PAIEMENT')" [routerLink]="['/suivi-inscriptions']" i18n>Suivi des inscriptions</a>
-                  <a class="navbar-item" (click)="selectMenu('INSCRIPTION')" [routerLink]="['/codes-promo']" i18n>Codes promotionnels</a>
-                  <a class="navbar-item" (click)="selectMenu('EXIGENCE_DOSSIER')" [routerLink]="['/exigences-dossier']" i18n>Exigences des dossiers</a>
-                  <a class="navbar-item" (click)="selectMenu('CONTRAT_PROF')" [routerLink]="['/cra-admin']" i18n>CRA professeurs</a>
-                  <a class="navbar-item" (click)="selectMenu('CONTRAT_PROF')" [routerLink]="['/contrat-prof']" i18n>Contrats professeurs</a>
-                </div>
-              </div>
-
-              <div class="navbar-item has-dropdown is-hoverable">
-                <a class="navbar-link" i18n>Finances</a>
-                <div class="navbar-dropdown">
-                  <a class="navbar-item" (click)="selectMenu('COMPTA')" [routerLink]="['/comptabilite']" [queryParams]="{ vue: 'DASHBOARD' }" i18n>Tableau finance</a>
-                  <a class="navbar-item" (click)="selectMenu('COMPTA')" [routerLink]="['/comptabilite']" [queryParams]="{ vue: 'BUDGET' }" i18n>Budget</a>
-                  <a class="navbar-item" (click)="selectMenu('COMPTA')" [routerLink]="['/comptabilite']" [queryParams]="{ vue: 'FLUX' }" i18n>Flux financiers</a>
-                  <a class="navbar-item" (click)="selectMenu('TRANSACTION')" [routerLink]="['/operations']" [queryParams]="{ context: 'LISTE' }" i18n>Opérations</a>
-                  <a class="navbar-item" (click)="selectMenu('STOCK')" [routerLink]="['/stock']" i18n>Stocks</a>
-                </div>
-              </div>
-
-              <div class="navbar-item has-dropdown is-hoverable">
-                <a class="navbar-link" i18n>Communication</a>
-                <div class="navbar-dropdown">
-                  <a class="navbar-item" (click)="selectMenu('ENVOIMAIL')" [routerLink]="['/envoi-mail']" i18n>Envoyer des mails</a>
-                  <a class="navbar-item" (click)="selectMenu('PROJETMAIL')" [routerLink]="['/projet-mail']" i18n>Configuration mails</a>
-                  <a class="navbar-item" (click)="selectMenu('SUIVIMAIL')" [routerLink]="['/suivi-mails']" i18n>Suivi des mails</a>
-                </div>
-              </div>
-
-              <div class="navbar-item has-dropdown is-hoverable">
-                <a class="navbar-link" i18n>Paramétrage</a>
-                <div class="navbar-dropdown">
-                  <a class="navbar-item" (click)="selectMenu('PROJETINFO')" [routerLink]="['/admin-projet']" i18n>Projet</a>
-                  <a class="navbar-item" (click)="selectMenu('SAISON')" [routerLink]="['/saison']" i18n>Saisons</a>
-                  <a class="navbar-item" (click)="selectMenu('LIEU')" [routerLink]="['/lieu']" i18n>Lieux</a>
-                  <a class="navbar-item" (click)="selectMenu('PROF')" [routerLink]="['/professeur']" i18n>Professeurs</a>
-                  <a class="navbar-item" (click)="selectMenu('CB')" [routerLink]="['/compte-bancaire']" i18n>Comptes bancaires</a>
-                  <a class="navbar-item" (click)="selectMenu('ADDINFO')" [routerLink]="['/addinfo-listes']" i18n>Champs complémentaires</a>
-                </div>
-              </div>
-
-              <div class="navbar-item has-dropdown is-hoverable">
-                <a class="navbar-link" i18n>Assistance</a>
-                <div class="navbar-dropdown">
-                  <a class="navbar-item" (click)="selectMenu('JOURNAL_ERREURS')" [routerLink]="['/menu-admin']" [queryParams]="{ signalerBug: 1 }" i18n>Signaler un bug</a>
-                </div>
-              </div>
-            </ng-container>
-          </div>
-
-          <div class="navbar-end" *ngIf="store.isLoggedIn()">
-
-            <div class="navbar-item account-navbar">
-              <div class="account-pill" *ngIf="store.hasProjet()">
-                <span class="icon"><i class="fa-solid fa-diagram-project"></i></span>
-                <span class="account-project-name">{{ store.selectedProject()?.nom || defaultProjectLabel }}</span>
-              </div>
-              <div class="buttons account-actions">
-                <a *ngIf="!store.isAdmin()" class="button is-light is-rounded" [routerLink]="['/mon-compte']" (click)="selectMenu('MON_COMPTE')" title="Mon compte" i18n-title><i class="fa-solid fa-user-gear"></i><span class="is-hidden-touch ml-1" i18n>Mon compte</span></a>
-                <a *ngIf="store.hasProjet() && !store.isAdmin()" class="button is-light is-rounded" (click)="Dashboard()" title="Tableau de bord" i18n-title><i class="fa-solid fa-table-columns"></i></a>
-                <div class="dropdown is-right" [class.is-active]="helpOpen" (click)="$event.stopPropagation()">
-                  <div class="dropdown-trigger">
-                    <button type="button" class="button is-light is-rounded" (click)="toggleHelp($event)" aria-haspopup="true" [attr.aria-expanded]="helpOpen" title="Aide en ligne" i18n-title><i class="fa-solid fa-circle-question"></i><span class="is-hidden-touch ml-1" i18n>Aide</span></button>
-                  </div>
-                  <div class="dropdown-menu" role="menu">
-                    <div class="dropdown-content">
-                      <a [href]="topic.url" target="_blank" rel="noopener noreferrer" class="dropdown-item" *ngFor="let topic of visibleHelpTopics" (click)="openHelpTopic(topic, $event)">{{ topic.label }}</a>
-                    </div>
-                  </div>
-                </div>
-                <a class="button is-danger is-light is-rounded" (click)="LogOut()" title="Se déconnecter" i18n-title><i class="fa-solid fa-right-from-bracket"></i></a>
+        <ng-container *ngIf="store.isLoggedIn()">
+          <div class="app-nav-primary" *ngIf="store.isAdmin(); else memberDesktop">
+            <a class="app-nav-link app-home-link" [routerLink]="[homeLink.path]" (click)="navigateFromLink(homeLink)"
+              [class.is-active]="isNavLinkActive(homeLink)" [attr.aria-current]="isNavLinkActive(homeLink) ? 'page' : null"
+              [title]="homeLink.label">
+              <i class="fa-solid fa-house" aria-hidden="true"></i><span i18n>Pilotage</span>
+            </a>
+            <div class="app-nav-group" *ngFor="let group of adminNavigation">
+              <button type="button" class="app-nav-link" [id]="'nav-group-' + group.id" [class.is-active]="isGroupActive(group)"
+                [attr.aria-expanded]="openNavGroup === group.id" [attr.aria-controls]="'nav-panel-' + group.id"
+                (click)="toggleNavGroup(group, $event)">
+                <i class="fa-solid" [ngClass]="group.icon" aria-hidden="true"></i>
+                <span>{{group.label}}</span><i class="fa-solid fa-chevron-down nav-chevron" aria-hidden="true"></i>
+              </button>
+              <div class="app-nav-dropdown" [id]="'nav-panel-' + group.id" *ngIf="openNavGroup === group.id" (click)="$event.stopPropagation()">
+                <ng-container *ngTemplateOutlet="navigationLinks; context: {$implicit: group.links}"></ng-container>
               </div>
             </div>
           </div>
-        </div>
+          <ng-template #memberDesktop>
+            <div class="app-nav-primary">
+              <a class="app-nav-link app-home-link" [routerLink]="[homeLink.path]" (click)="navigateFromLink(homeLink)"
+                [class.is-active]="isNavLinkActive(homeLink)" [attr.aria-current]="isNavLinkActive(homeLink) ? 'page' : null">
+                <i class="fa-solid fa-house" aria-hidden="true"></i><span>{{homeLink.label}}</span>
+              </a>
+              <ng-container *ngTemplateOutlet="navigationLinks; context: {$implicit: memberNavigation}"></ng-container>
+            </div>
+          </ng-template>
+
+          <div class="app-nav-account">
+            <div class="app-project" *ngIf="store.hasProjet()" [title]="store.selectedProject()?.nom || defaultProjectLabel">
+              <i class="fa-solid fa-diagram-project" aria-hidden="true"></i>
+              <span>{{ store.selectedProject()?.nom || defaultProjectLabel }}</span>
+            </div>
+            <a *ngIf="!store.isAdmin()" class="app-nav-action app-account-link" [routerLink]="['/mon-compte']"
+              (click)="selectMenu('MON_COMPTE')" [class.is-active]="router.isActive('/mon-compte', false)"
+              title="Mon compte" i18n-title aria-label="Mon compte" i18n-aria-label>
+              <i class="fa-solid fa-user-gear" aria-hidden="true"></i><span i18n>Mon compte</span>
+            </a>
+            <button type="button" *ngIf="store.hasProjet() && !store.isAdmin()" class="app-nav-action app-dashboard-link"
+              (click)="Dashboard()" title="Tableau de bord" i18n-title aria-label="Tableau de bord" i18n-aria-label>
+              <i class="fa-solid fa-table-columns" aria-hidden="true"></i>
+            </button>
+            <div class="app-help" (click)="$event.stopPropagation()">
+              <button id="app-help-trigger" type="button" class="app-nav-action" (click)="toggleHelp($event)"
+                [attr.aria-expanded]="helpOpen" aria-controls="app-help-panel" title="Aide en ligne" i18n-title aria-label="Aide en ligne" i18n-aria-label>
+                <i class="fa-solid fa-circle-question" aria-hidden="true"></i><span class="app-help-label" i18n>Aide</span>
+              </button>
+              <div id="app-help-panel" class="app-nav-dropdown app-help-dropdown" *ngIf="helpOpen">
+                <a class="app-nav-link" href="tutos/" (click)="closeMenu()"><i class="fa-solid fa-book-open" aria-hidden="true"></i><span i18n>Tous les tutoriels</span></a>
+                <a class="app-nav-link" *ngFor="let topic of visibleHelpTopics" [href]="topic.url" target="_blank" rel="noopener noreferrer"
+                  (click)="openHelpTopic(topic, $event)"><i class="fa-solid fa-book-open" aria-hidden="true"></i>{{topic.label}}</a>
+              </div>
+            </div>
+            <button type="button" class="button as-action-remove app-logout" (click)="LogOut()" title="Se déconnecter" i18n-title aria-label="Se déconnecter" i18n-aria-label>
+              <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
+            </button>
+            <button type="button" id="app-more-trigger" class="app-nav-action app-more-trigger" (click)="isact($event)"
+              [attr.aria-expanded]="isactive" aria-controls="app-more-panel" aria-label="Toutes les rubriques" i18n-aria-label>
+              <i class="fa-solid fa-bars" aria-hidden="true"></i><span i18n>Menu</span>
+            </button>
+          </div>
+        </ng-container>
       </nav>
     </span>
   </ng-container>
 
-  <section class="px-3 py-2" *ngIf="showAdminPageMeta && adminPageMeta as meta">
-    <div class="container is-fluid">
-      <div
-        class="is-flex is-align-items-center px-3 py-2"
-        style="gap:.6rem; border-left:3px solid var(--bulma-primary, #00d1b2); background:rgba(15,23,42,.035); border-radius:6px"
-      >
-        <span class="icon has-text-primary is-small"><i class="fa-solid" [ngClass]="meta.icon"></i></span>
-        <p class="is-size-7 mb-0" style="min-width:0">
-          <strong>{{ meta.title }}</strong>
-          <span class="has-text-grey"> — {{ meta.description }}</span>
-        </p>
-      </div>
-    </div>
-  </section>
-
   <router-outlet></router-outlet>
 
-  <ng-container *ngIf="!isPublic">
+  <ng-container *ngIf="!isPublic && store.isLoggedIn()">
     <span class="mobile">
-      <footer class="footer mobile-footer" *ngIf="store.isLoggedIn()">
-        <div class="tabs is-toggle is-fullwidth"><ul>
-          <li><a [class]="store.selectedMenu() === 'MENU' || store.selectedMenu() === 'MENU-ADMIN' ? 'navbar-item is-selected' : 'navbar-item'" (click)="selectMenu(store.mode() === 'ADMIN' ? 'MENU-ADMIN' : 'MENU')" [routerLink]="store.mode() === 'ADMIN' ? ['/menu-admin'] : ['/menu']"><span class="icon is-large"><span class="mobile-logo" i18n>AS</span></span><span class="tablet" i18n>Menu</span></a></li>
-          <li *ngIf="store.isLoggedIn()"><a [class]="store.selectedMenu() === 'MON_COMPTE' ? 'navbar-item is-selected' : 'navbar-item'" (click)="selectMenu('MON_COMPTE')" [routerLink]="['/mon-compte']"><span class="icon is-large"><i class="fas fa-2x fa-user-gear"></i></span><span class="tablet" i18n>Compte</span></a></li>
-          <li *ngIf="store.isLoggedIn() && store.hasProjet() && !store.isAdmin() && registrationsOpen"><a [class]="store.selectedMenu() === 'PAIEMENT' ? 'navbar-item is-selected' : 'navbar-item'" (click)="selectMenu('PAIEMENT')" [routerLink]="['/souscription']"><span class="icon is-large"><i class="fas fa-2x fa-id-card"></i></span><span class="tablet" i18n>Inscription</span></a></li>
-          <li *ngIf="store.isLoggedIn() && store.isProf()"><a [class]="store.selectedMenu() === 'ADHERENT' ? 'navbar-item is-selected' : 'navbar-item'" (click)="selectMenu('ADHERENT')" [routerLink]="['/adherent']"><span class="icon is-large"><i class="fas fa-2x fa-users"></i></span><span class="tablet" i18n>Adhérents</span></a></li>
-          <li *ngIf="store.isLoggedIn() && store.isProf()"><a [class]="store.selectedMenu() === 'SEANCE' ? 'navbar-item is-selected' : 'navbar-item'" (click)="selectMenu('SEANCE')" [routerLink]="['/seance']"><span class="icon is-large"><i class="fas fa-2x fa-clipboard-list"></i></span><span class="tablet" i18n>Séances</span></a></li>
-          <li *ngIf="store.isLoggedIn() && store.isProf()"><a [class]="store.selectedMenu() === 'COURS' ? 'navbar-item is-selected' : 'navbar-item'" (click)="selectMenu('COURS')" [routerLink]="['/cours']"><span class="icon is-large"><i class="fas fa-2x fa-chalkboard-teacher"></i></span><span class="tablet" i18n>Cours</span></a></li>
-          <li *ngIf="store.isLoggedIn() && store.isProf()"><a [class]="store.selectedMenu() === 'GROUPE' ? 'navbar-item is-selected' : 'navbar-item'" (click)="selectMenu('GROUPE')" [routerLink]="['/groupe']"><span class="icon is-large"><i class="fas fa-2x fa-layer-group"></i></span><span class="tablet" i18n>Groupes</span></a></li>
-          <li *ngIf="store.isLoggedIn()"><a href="tutos/" aria-label="Ouvrir les tutoriels" i18n-aria-label><span class="icon is-large"><i class="fas fa-2x fa-circle-question"></i></span><span class="tablet" i18n>Aide</span></a></li>
-        </ul></div>
-      </footer>
+      <nav class="mobile-footer app-mobile-nav" aria-label="Navigation mobile" i18n-aria-label>
+        <a *ngFor="let link of mobileShortcuts" class="app-mobile-tab" [routerLink]="[link.path]"
+          [queryParams]="link.queryParams || null" (click)="navigateFromLink(link)" [class.is-active]="isNavLinkActive(link)"
+          [attr.aria-current]="isNavLinkActive(link) ? 'page' : null" [attr.aria-label]="link.label">
+          <span class="app-mobile-icon"><i class="fa-solid" [ngClass]="link.icon" aria-hidden="true"></i></span>
+          <span>{{link.label}}</span>
+        </a>
+        <button id="app-mobile-more-trigger" type="button" class="app-mobile-tab" (click)="isact($event)" [class.is-active]="isactive || mobileMoreActive"
+          [attr.aria-expanded]="isactive" aria-controls="app-more-panel">
+          <span class="app-mobile-icon"><i class="fa-solid fa-ellipsis" aria-hidden="true"></i></span><span i18n>Plus</span>
+        </button>
+      </nav>
     </span>
+    <ng-container *ngIf="isactive">
+      <div class="app-more-backdrop" (click)="closeMenu()" aria-hidden="true"></div>
+      <nav id="app-more-panel" class="app-more-panel" aria-label="Toutes les rubriques" i18n-aria-label (click)="$event.stopPropagation()">
+        <header class="app-more-header">
+          <div><h2 i18n>Navigation</h2><p *ngIf="store.hasProjet()">{{store.selectedProject()?.nom || defaultProjectLabel}}</p></div>
+          <button type="button" class="button as-action-neutral" (click)="closeMenu()" aria-label="Fermer" i18n-aria-label><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+        </header>
+        <div class="app-more-content">
+          <a class="app-nav-link app-more-home" [routerLink]="[homeLink.path]" (click)="navigateFromLink(homeLink)" [class.is-active]="isNavLinkActive(homeLink)">
+            <i class="fa-solid fa-house" aria-hidden="true"></i>{{homeLink.label}}
+          </a>
+          <ng-container *ngIf="store.isAdmin(); else memberCompact">
+            <section class="app-more-group" *ngFor="let group of adminNavigation">
+              <h3><i class="fa-solid" [ngClass]="group.icon" aria-hidden="true"></i>{{group.label}}</h3>
+              <ng-container *ngTemplateOutlet="navigationLinks; context: {$implicit: group.links}"></ng-container>
+            </section>
+          </ng-container>
+          <ng-template #memberCompact>
+            <section class="app-more-group" *ngIf="memberNavigation.length">
+              <h3 i18n>Activités</h3>
+              <ng-container *ngTemplateOutlet="navigationLinks; context: {$implicit: memberNavigation}"></ng-container>
+            </section>
+            <section class="app-more-group">
+              <h3 i18n>Mon compte</h3>
+              <a class="app-nav-link" [routerLink]="['/mon-compte']" (click)="selectMenu('MON_COMPTE')"><i class="fa-solid fa-user-gear" aria-hidden="true"></i><span i18n>Mon compte</span></a>
+              <button *ngIf="store.hasProjet()" type="button" class="app-nav-link" (click)="Dashboard()"><i class="fa-solid fa-table-columns" aria-hidden="true"></i><span i18n>Tableau de bord</span></button>
+            </section>
+          </ng-template>
+          <section class="app-more-group">
+            <h3 i18n>Aide</h3>
+            <a class="app-nav-link" href="tutos/" (click)="closeMenu()"><i class="fa-solid fa-book-open" aria-hidden="true"></i><span i18n>Tous les tutoriels</span></a>
+            <a class="app-nav-link" *ngFor="let topic of visibleHelpTopics" [href]="topic.url" target="_blank" rel="noopener noreferrer" (click)="openHelpTopic(topic, $event)"><i class="fa-solid fa-circle-question" aria-hidden="true"></i>{{topic.label}}</a>
+          </section>
+          <button type="button" class="button as-action-remove app-more-logout" (click)="LogOut()"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i><span i18n>Se déconnecter</span></button>
+        </div>
+      </nav>
+    </ng-container>
   </ng-container>
 </div>
 
+<ng-template #navigationLinks let-links>
+  <a *ngFor="let link of links" class="app-nav-link"
+    [routerLink]="[link.path]" [queryParams]="link.queryParams || null"
+    (click)="navigateFromLink(link)" [class.is-active]="isNavLinkActive(link)" [attr.aria-current]="isNavLinkActive(link) ? 'page' : null">
+    <i class="fa-solid" [ngClass]="link.icon" aria-hidden="true"></i><span>{{link.label}}</span>
+  </a>
+</ng-template>
 <notif_jecha></notif_jecha>

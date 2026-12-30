@@ -142,6 +142,14 @@ Le quota d’essais est un nombre maximal d’inscriptions au statut `essai` par
 
 Aucune migration SQL. Les contrôles d’accès, les actions de présence, les inscriptions, les règles CRA et la facturation ne changent pas.
 
+## Fix 145 — en développement
+
+| Fix | Objet fonctionnel | Issue | État |
+|---:|---|---:|---|
+| 145 | Navigation globale et mode administrateur : menus responsive, centre de pilotage et socle graphique des écrans historiques | GH #145 | Open |
+
+Charte partagée des actions, formulaires, tableaux et cartes réservée aux routes admin historiques ; écrans déjà harmonisés et Super Admin préservés. Navigation par rôle et paramètres de routes existants conservés. Aucune migration SQL.
+
 ## Règle de livraison à partir du Fix 77
 
 1. **Fix N = issue GitHub #N** ;

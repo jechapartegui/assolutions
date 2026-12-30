@@ -146,7 +146,7 @@
                 <option *ngFor="let c of calendars" [ngValue]="c.id">{{ c.nom }} ({{ c.nb_seances ?? 0 }})</option>
               </select>
             </div>
-            <div *ngIf="calendarError" class="notification is-danger is-light mt-3" role="alert">{{ calendarError }} <button type="button" class="button is-small" (click)="loadCalendars()" i18n="@@mail.calendar.retry">Actualiser les calendriers</button></div>
+            <div *ngIf="calendarError" class="notification is-danger is-light mt-3" role="alert">{{ calendarError }} <button type="button" data-admin-action="neutral" class="button is-small" (click)="loadCalendars()" i18n="@@mail.calendar.retry">Actualiser les calendriers</button></div>
             <p class="help" *ngIf="!calendarsLoading && !calendarError && !calendars.length" i18n="@@mail.calendar.none">Aucun calendrier actif sur cette saison.</p>
             <p class="help" *ngIf="selectedCalendarId !== null && !vm.loading && !vm.serieSeances.length" i18n="@@mail.calendar.empty">Ce calendrier ne contient aucune séance.</p>
             <div *ngIf="vm.serieSeances.length" class="mt-3">
@@ -161,7 +161,7 @@
 
           <div class="panel-card params-footer">
             <button
-              class="button is-primary"
+              data-admin-action="add" class="button is-primary"
               type="button"
               [disabled]="!canValidateParams()"
               (click)="validateParams()"
@@ -179,17 +179,17 @@
             <h2 class="subtitle is-6 mb-3" i18n>Ajouter des destinataires</h2>
 
             <div class="buttons">
-              <button class="button is-primary is-light" type="button" (click)="addInscrits()" i18n>
+              <button data-admin-action="add" class="button is-primary is-light" type="button" (click)="addInscrits()" i18n>
                 Inscrits saison
               </button>
 
-              <button class="button is-primary is-light" type="button" (click)="addAll()" i18n>
+              <button data-admin-action="add" class="button is-primary is-light" type="button" (click)="addAll()" i18n>
                 Tous les adhérents
               </button>
 
               <button
                 *ngIf="(vm.mailType === 'annulation' || vm.mailType === 'convocation') && vm.selectedSeance"
-                class="button is-info is-light"
+                data-admin-action="add" class="button is-info is-light"
                 type="button"
                 (click)="addEligibleForSelectedSeance()"
                 i18n
@@ -215,7 +215,7 @@
 
               <div class="control">
                 <button
-                  class="button is-primary is-light"
+                  data-admin-action="add" class="button is-primary is-light"
                   type="button"
                   [disabled]="!vm.selectedGroupId"
                   (click)="addSelectedGroup()"
@@ -246,7 +246,7 @@
                 </p>
               </div>
               <button
-                class="button is-small is-info is-light"
+                data-admin-action="add" class="button is-small is-info is-light"
                 type="button"
                 [disabled]="contractProfessors.length === 0"
                 (click)="addAllContractProfessors()"
@@ -296,7 +296,7 @@
           <div class="panel-card">
             <div class="is-flex is-justify-content-space-between is-align-items-center mb-3">
               <h2 class="subtitle is-6 mb-0" i18n>Sélection</h2>
-              <button class="button is-small is-light" type="button" (click)="clearAudience()" i18n>Vider</button>
+              <button data-admin-action="neutral" class="button is-small is-light" type="button" (click)="clearAudience()" i18n>Vider</button>
             </div>
 
             <div class="selected-list">
@@ -307,7 +307,7 @@
             </div>
 
             <button
-              class="button is-primary is-fullwidth mt-4"
+              data-admin-action="neutral" class="button is-primary is-fullwidth mt-4"
               type="button"
               [disabled]="selectedAdherents.length === 0"
               (click)="goDraft()"
@@ -339,12 +339,12 @@
             ></textarea>
 
             <div class="buttons mt-3">
-              <button class="button is-info is-light" type="button" (click)="generate()" i18n>
+              <button data-admin-action="neutral" class="button is-info is-light" type="button" (click)="generate()" i18n>
                 Générer la vue
               </button>
 
               <button
-                class="button is-primary is-light"
+                data-admin-action="add" class="button is-primary is-light"
                 type="button"
                 [disabled]="vm.mailType === 'vide'"
                 (click)="saveTemplate()"
@@ -401,7 +401,7 @@
 
               <div class="buttons mt-3">
                 <button
-                  class="button is-primary is-light"
+                  data-admin-action="add" class="button is-primary is-light"
                   type="button"
                   [disabled]="!mail.to?.email || mail.status === 'SENT'"
                   (click)="sendOne()"
@@ -411,7 +411,7 @@
                 </button>
 
                 <button
-                  class="button is-success is-light"
+                  data-admin-action="add" class="button is-success is-light"
                   type="button"
                   [disabled]="!vm.generated.length"
                   (click)="sendAll()"

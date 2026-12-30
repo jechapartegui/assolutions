@@ -7,7 +7,7 @@
     </div>
 
     <div class="header-actions" *ngIf="!selected">
-      <button class="button is-primary is-small" (click)="newOperation()" i18n>
+      <button data-admin-action="add" class="button is-primary is-small" (click)="newOperation()" i18n>
         <i class="fa-solid fa-plus mr-1"></i>
         Nouvelle opération
       </button>
@@ -58,10 +58,10 @@
           </div>
 
           <div class="buttons">
-            <button class="button is-small" (click)="toggleAllPreview(true)" i18n>Tout sélectionner</button>
-            <button class="button is-small" (click)="toggleAllPreview(false)" i18n>Tout décocher</button>
-            <button class="button is-small is-light" (click)="cancelImportPreview()" i18n>Annuler</button>
-            <button class="button is-small is-primary" (click)="confirmImport()" [class.is-loading]="importing" i18n>Valider l'import</button>
+            <button data-admin-action="neutral" class="button is-small" (click)="toggleAllPreview(true)" i18n>Tout sélectionner</button>
+            <button data-admin-action="neutral" class="button is-small" (click)="toggleAllPreview(false)" i18n>Tout décocher</button>
+            <button data-admin-action="neutral" class="button is-small is-light" (click)="cancelImportPreview()" i18n>Annuler</button>
+            <button data-admin-action="add" class="button is-small is-primary" (click)="confirmImport()" [class.is-loading]="importing" i18n>Valider l'import</button>
           </div>
         </div>
 
@@ -172,7 +172,7 @@
                       </select>
                     </div>
 
-                    <button class="button is-small is-white is-fullwidth mt-1" *ngIf="isSystemFlux(op)" (click)="edit(op)" i18n>
+                    <button data-admin-action="edit" class="button is-small is-white is-fullwidth mt-1" *ngIf="isSystemFlux(op)" (click)="edit(op)" i18n>
                       Créer un flux depuis cette opération
                     </button>
                   </td>
@@ -187,8 +187,8 @@
                     <span class="tag is-warning ml-1" *ngIf="isSystemFlux(op)" i18n>à classer</span>
                   </td>
                   <td class="has-text-right">
-                    <button class="button is-small is-white" (click)="edit(op)"><i class="fa-solid fa-pen"></i></button>
-                    <button class="button is-small is-white has-text-danger" (click)="remove(op)"><i class="fa-solid fa-trash"></i></button>
+                    <button data-admin-action="edit" class="button is-small is-white" (click)="edit(op)"><i class="fa-solid fa-pen"></i></button>
+                    <button data-admin-action="remove" class="button is-small is-white has-text-danger" (click)="remove(op)"><i class="fa-solid fa-trash"></i></button>
                   </td>
                 </tr>
               </tbody>
@@ -202,7 +202,7 @@
     <section class="operation-edit-page" *ngIf="selected">
       <div class="operation-edit-header">
         <div>
-          <button class="button is-small is-light mb-2" (click)="cancel()" i18n>
+          <button data-admin-action="neutral" class="button is-small is-light mb-2" (click)="cancel()" i18n>
             <i class="fa-solid fa-arrow-left mr-1"></i>
             Retour à la liste
           </button>
@@ -211,8 +211,8 @@
         </div>
 
         <div class="buttons">
-          <button class="button is-light" (click)="cancel()" i18n>Annuler</button>
-          <button class="button is-primary" (click)="save()" [disabled]="saving" i18n>Sauvegarder</button>
+          <button data-admin-action="neutral" class="button is-light" (click)="cancel()" i18n>Annuler</button>
+          <button data-admin-action="add" class="button is-primary" (click)="save()" [disabled]="saving" i18n>Sauvegarder</button>
         </div>
       </div>
 
@@ -362,7 +362,7 @@
 
             <div class="field operation-create-flux-action">
               <label class="label is-small">&nbsp;</label>
-              <button class="button is-small is-primary is-fullwidth" (click)="applyFluxAttachment()" [disabled]="saving" i18n>
+              <button data-admin-action="add" class="button is-small is-primary is-fullwidth" (click)="applyFluxAttachment()" [disabled]="saving" i18n>
                 Rattacher et recalculer
               </button>
             </div>
@@ -386,7 +386,7 @@
 
             <div class="field operation-create-flux-action">
               <label class="label is-small">&nbsp;</label>
-              <button class="button is-small is-primary is-fullwidth" (click)="createFluxFromSelectedOperation()" [disabled]="saving" i18n>
+              <button data-admin-action="add" class="button is-small is-primary is-fullwidth" (click)="createFluxFromSelectedOperation()" [disabled]="saving" i18n>
                 Créer et rattacher
               </button>
             </div>
@@ -419,7 +419,7 @@
             <input class="input is-small" [(ngModel)]="newDocumentTitle" placeholder="Titre"  i18n-placeholder/>
             <input class="input is-small" [(ngModel)]="newDocumentComment" placeholder="Commentaire"  i18n-placeholder/>
 
-            <button class="button is-small is-primary" (click)="addDocumentToOperation()" i18n>Ajouter</button>
+            <button data-admin-action="add" class="button is-small is-primary" (click)="addDocumentToOperation()" i18n>Ajouter</button>
           </div>
 
           <div class="operation-document-grid mt-2">
@@ -430,7 +430,7 @@
               </select>
             </div>
 
-            <button class="button is-small is-light" (click)="attachExistingDocument()" [disabled]="!selectedExistingDocumentId" i18n>Associer</button>
+            <button data-admin-action="add" class="button is-small is-light" (click)="attachExistingDocument()" [disabled]="!selectedExistingDocumentId" i18n>Associer</button>
           </div>
 
           <div class="linked-list mt-2" *ngIf="documentsOperation.length; else noOperationDocs">
@@ -441,7 +441,7 @@
                 <p class="is-size-7 has-text-grey">{{ doc.file_path || doc.titre }}</p>
               </div>
 
-              <button class="button is-small is-white has-text-danger" (click)="removeDocumentFromOperation(doc)">
+              <button data-admin-action="remove" class="button is-small is-white has-text-danger" (click)="removeDocumentFromOperation(doc)">
                 <i class="fa-solid fa-trash"></i>
               </button>
             </div>

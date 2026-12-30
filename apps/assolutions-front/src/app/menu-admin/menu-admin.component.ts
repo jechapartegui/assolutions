@@ -38,7 +38,7 @@ type BugReportForm = {
   standalone: false,
   selector: 'app-menu-admin',
   templateUrl: './menu-admin.component.html',
-  styleUrls: ['./menu-admin.component.css'],
+  styleUrls: ['../../workspace-ui.css', './menu-admin.component.css', '../../action-buttons.css'],
 })
 export class MenuAdminComponent implements OnInit {
   saisons: any[] = [];
@@ -422,10 +422,15 @@ export class MenuAdminComponent implements OnInit {
     }
   }
 
-  getSaisonLabel(saison: any): string {
+  get activeSeasonLabel(): string {
+    const season = this.saisons.find(s => Number(s.id) === Number(this.activeSaisonId));
+    return season ? this.getSaisonLabel(season, false) : this.activeSaisonId ? '#' + this.activeSaisonId : $localize`Non définie`;
+  }
+
+  getSaisonLabel(saison: any, showActive = true): string {
     const fallback = $localize`:@@admin.seasonFallback:Saison #${saison?.id}:SEASON_ID:`;
     const label = saison?.nom ?? saison?.libelle ?? saison?.name ?? fallback;
-    return Number(saison?.id) === this.activeSaisonId
+    return showActive && Number(saison?.id) === this.activeSaisonId
       ? $localize`:@@admin.activeSeasonLabel:${label}:SEASON: — active`
       : label;
   }

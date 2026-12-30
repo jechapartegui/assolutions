@@ -23,7 +23,7 @@
       </div>
 
       <button
-        class="button is-primary is-light"
+        data-admin-action="add" class="button is-primary is-light"
         type="button"
         [disabled]="vm.loading"
         (click)="startCreateTarif()"
@@ -117,7 +117,7 @@
 
             <div class="buttons mb-0 inscription-editor-actions">
               <button
-                class="button is-primary"
+                data-admin-action="add" class="button is-primary"
                 type="button"
                 [disabled]="
                   !edit.nom?.trim() || !edit.compte_bancaire_id || vm.loading
@@ -137,7 +137,7 @@
               </button>
 
               <button
-                class="button is-light"
+                data-admin-action="neutral" class="button is-light"
                 type="button"
                 [disabled]="vm.loading"
                 (click)="tarifStore.cancelEdit()"
@@ -566,7 +566,7 @@
 
             <div class="buttons mb-0">
               <button
-                class="button is-light"
+                data-admin-action="edit" class="button is-light"
                 type="button"
                 (click)="tarifStore.startEdit(tarif)"
               >
@@ -577,7 +577,7 @@
               </button>
 
               <button
-                class="button is-danger is-light"
+                data-admin-action="remove" class="button is-danger is-light"
                 type="button"
                 (click)="deleteTarif(tarif)"
               >

@@ -5,7 +5,7 @@
         <h1 class="title is-4 mb-1" i18n>Exigences des dossiers</h1>
         <p class="subtitle is-7 mb-0" i18n>Paramètre les informations, documents et consentements attendus pour l'inscription ou la licence.</p>
       </div>
-      <button class="button is-primary" type="button" (click)="startCreate()"><span class="icon"><i class="fas fa-plus"></i></span><span i18n>Créer une exigence</span></button>
+      <button data-admin-action="add" class="button is-primary" type="button" (click)="startCreate()"><span class="icon"><i class="fas fa-plus"></i></span><span i18n>Créer une exigence</span></button>
     </header>
 
     <div class="requirements-toolbar">
@@ -23,7 +23,7 @@
             <p class="requirement-description" *ngIf="item.description">{{ item.description }}</p>
             <div class="scope-list"><span class="scope-pill" *ngFor="let scope of item.portees">{{ scopeLabel(scope) }}</span></div>
           </div>
-          <div class="buttons are-small mb-0"><button class="button is-light" type="button" (click)="startEdit(item)" i18n>Modifier</button><button class="button is-danger is-light" type="button" (click)="remove(item)" i18n>Supprimer</button></div>
+          <div class="buttons are-small mb-0"><button data-admin-action="edit" class="button is-light" type="button" (click)="startEdit(item)" i18n>Modifier</button><button data-admin-action="remove" class="button is-danger is-light" type="button" (click)="remove(item)" i18n>Supprimer</button></div>
         </article>
         <div class="notification is-light" *ngIf="!visibleRequirements.length && !loading" i18n>Aucune exigence configurée pour ce filtre.</div>
       </div>
@@ -79,7 +79,7 @@
         </div>
 
         <section class="scope-editor">
-          <div class="scope-editor-header"><div><h3 class="title is-6 mb-1" i18n>Portées</h3><p class="is-size-7 has-text-grey" i18n>Une même exigence peut s'appliquer en général et devenir plus stricte pour un groupe ou une licence.</p></div><button class="button is-small is-light" type="button" [disabled]="hasGeneralScope(item)" (click)="addScope('GENERAL')" i18n>+ Générale</button></div>
+          <div class="scope-editor-header"><div><h3 class="title is-6 mb-1" i18n>Portées</h3><p class="is-size-7 has-text-grey" i18n>Une même exigence peut s'appliquer en général et devenir plus stricte pour un groupe ou une licence.</p></div><button data-admin-action="add" class="button is-small is-light" type="button" [disabled]="hasGeneralScope(item)" (click)="addScope('GENERAL')" i18n>+ Générale</button></div>
           <article class="scope-row" *ngFor="let scope of item.portees; let index = index">
             <div class="select"><select [(ngModel)]="scope.type_portee" (ngModelChange)="changeScope(scope)"><option value="GENERAL" i18n>Tous les dossiers</option><option value="GROUPE" i18n>Un groupe</option><option value="TARIF" i18n>Un tarif</option><option value="TYPE_LICENCE" i18n>Un type de licence</option></select></div>
             <div class="select is-expanded" *ngIf="scope.type_portee === 'GROUPE'"><select [(ngModel)]="scope.cible_id"><option [ngValue]="null" i18n>Choisir un groupe</option><option *ngFor="let groupe of groupes" [ngValue]="groupe.id">{{ groupe.nom }}</option></select></div>
@@ -102,13 +102,13 @@
               </select>
             </div>
 
-            <button class="button is-small is-danger is-light" type="button" (click)="removeScope(index)"><span class="icon"><i class="fas fa-trash"></i></span></button>
+            <button data-admin-action="remove" class="button is-small is-danger is-light" type="button" (click)="removeScope(index)"><span class="icon"><i class="fas fa-trash"></i></span></button>
           </article>
           <p class="help mt-2" i18n>« Hériter » utilise les cases par défaut de l'exigence. Si plusieurs portées correspondent, une valeur explicite « oui » l'emporte pour éviter de relâcher involontairement une règle plus stricte.</p>
-          <div class="buttons are-small mt-3"><button class="button is-light" type="button" (click)="addScope('GROUPE')" i18n>+ Groupe</button><button class="button is-light" type="button" (click)="addScope('TARIF')" i18n>+ Tarif</button><button class="button is-light" type="button" (click)="addScope('TYPE_LICENCE')" i18n>+ Type de licence</button></div>
+          <div class="buttons are-small mt-3"><button data-admin-action="add" class="button is-light" type="button" (click)="addScope('GROUPE')" i18n>+ Groupe</button><button data-admin-action="add" class="button is-light" type="button" (click)="addScope('TARIF')" i18n>+ Tarif</button><button data-admin-action="add" class="button is-light" type="button" (click)="addScope('TYPE_LICENCE')" i18n>+ Type de licence</button></div>
         </section>
 
-        <div class="buttons mt-4"><button class="button is-primary" type="button" [disabled]="loading || !item.code.trim() || !item.libelle.trim() || !item.portees.length" (click)="save()" i18n>Enregistrer</button><button class="button is-light" type="button" (click)="edit = null" i18n>Annuler</button></div>
+        <div class="buttons mt-4"><button data-admin-action="add" class="button is-primary" type="button" [disabled]="loading || !item.code.trim() || !item.libelle.trim() || !item.portees.length" (click)="save()" i18n>Enregistrer</button><button data-admin-action="neutral" class="button is-light" type="button" (click)="edit = null" i18n>Annuler</button></div>
       </aside>
     </div>
   </section>

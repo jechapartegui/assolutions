@@ -74,11 +74,11 @@
         </div>
 
         <div class="buttons mt-4">
-          <button type="button" class="button is-primary" (click)="sauvegarder()">
+          <button type="button" data-admin-action="add" class="button is-primary" (click)="sauvegarder()">
             <span class="icon"><i class="fa-solid fa-floppy-disk"></i></span>
             <span i18n>Sauvegarder le template</span>
           </button>
-          <button type="button" class="button is-light" (click)="detecterChamps()">
+          <button type="button" data-admin-action="neutral" class="button is-light" (click)="detecterChamps()">
             <span class="icon"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
             <span i18n>Regénérer les champs</span>
           </button>
@@ -106,7 +106,7 @@
 
         <div class="fields-toolbar" *ngIf="fieldsCount > 0">
           <span class="tag is-info is-light" i18n>{{ fieldsCount }} champ(s) détecté(s)</span>
-          <button type="button" class="button is-small is-light" (click)="remplirExemples()">
+          <button type="button" data-admin-action="neutral" class="button is-small is-light" (click)="remplirExemples()">
             <span class="icon"><i class="fa-solid fa-dice"></i></span>
             <span i18n>Remplir avec des exemples</span>
           </button>
@@ -134,7 +134,7 @@
               <h3 i18n>Éléments répétés</h3>
               <p i18n>Chaque ligne simule un élément du bloc <code>[[ ... ]]</code>.</p>
             </div>
-            <button type="button" class="button is-small is-light" (click)="ajouterLigneLoop()">
+            <button type="button" data-admin-action="add" class="button is-small is-light" (click)="ajouterLigneLoop()">
               <span class="icon"><i class="fa-solid fa-plus"></i></span>
               <span i18n>Ajouter une ligne</span>
             </button>
@@ -218,7 +218,7 @@
             <div class="control">
               <button
                 type="button"
-                class="button is-primary"
+                data-admin-action="add" class="button is-primary"
                 [disabled]="!canSendTest"
                 (click)="envoyerMailTest()"
               >
