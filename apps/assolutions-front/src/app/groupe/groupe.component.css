@@ -84,3 +84,30 @@
 }
 
 :host-context(.is-admin-mode) .groupe-page { height: 100%; }
+
+/* Master/detail réutilise la liste partagée, sans perdre la sélection du groupe. */
+.groupe-main-card { display: block; border: 0; background: transparent; }
+.groupe-layout { height: 100%; gap: .65rem; grid-template-columns: minmax(240px, 310px) minmax(0, 1fr); }
+.groupe-list-panel { padding: 0; border: 0; overflow: hidden; }
+.groupe-list-items { padding: .35rem; }
+.groupe-list-item { border-color: transparent; margin: 0 0 .15rem; padding: .55rem .65rem; background: transparent; }
+.groupe-list-name { font-size: .82rem; white-space: normal; }
+.groupe-list-item:not(.is-active):hover { background: var(--as-ui-soft); }
+.groupe-list-item.is-active .as-list-tag { color: var(--as-brand); background: white; }
+.group-capacity-full { color: #aa3543 !important; border-color: #e4b7bc; }
+.groupe-detail-panel { padding: 0; }
+.groupe-avatar { width: 32px; height: 32px; flex-basis: 32px; border-radius: 9px; }
+.groupe-members-table th:last-child { width: 110px; }
+.groupe-members-table th:first-child { width: 45%; }
+.group-contact { display: flex; align-items: center; gap: .4rem; overflow-wrap: anywhere; }
+@media (max-width: 1000px) {
+  .groupe-layout { grid-template-columns: minmax(0,1fr); grid-template-rows: auto minmax(0,1fr); }
+  .groupe-list-panel { display:block; min-height:0; max-height: 40dvh; }
+  .groupe-list-panel app-list-panel { height: auto; max-height: 40dvh; }
+  .groupe-list-items { display:flex; gap:.3rem; padding:.35rem; overflow-x:auto; }
+  .groupe-list-item { border:1px solid var(--as-ui-border); max-width: 245px; }
+  .groupe-list-name { overflow: visible; text-overflow: clip; }
+  .groupe-page.is-editing .groupe-layout { grid-template-rows: minmax(0,1fr); }
+}
+
+@media(max-width:1000px) { .groupe-list-panel app-list-panel { height:min(175px, 40dvh); } }

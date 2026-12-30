@@ -88,6 +88,7 @@ export class SeanceMapper {
       type_seance: vm.type_seance,
       date_seance: this.toIsoDate(vm.date_seance),
       heure_debut: vm.heure_debut,
+      journee_entiere: !!vm.journee_entiere,
       duree_seance: vm.duree_seance,
       // Toujours dérivée de l'heure de début et de la durée : aucune ancienne
       // valeur incohérente ne doit repartir vers le backend.
@@ -124,6 +125,7 @@ export class SeanceMapper {
     vm.cours = raw.cours ?? 0;
     vm.type_seance = raw.type_seance as any;
     vm.date_seance = raw.date_seance ? (parseDateInput(raw.date_seance.slice(0, 10)) ?? new Date(raw.date_seance)) : new Date();
+    vm.journee_entiere = !!raw.journee_entiere;
     vm.heure_debut = raw.heure_debut ?? '11:00';
     vm.duree_seance = raw.duree_seance ?? 0;
     // L'heure de fin est une information calculée. Ne jamais réutiliser une
@@ -183,7 +185,7 @@ export class SeanceMapper {
 
   private toDateTime(seance: Seance_VM): Date {
     const d = new Date(seance.date_seance);
-    const [h, m] = (seance.heure_debut ?? '00:00').split(':').map(Number);
+    const [h, m] = (seance.journee_entiere ? '00:00' : (seance.heure_debut ?? '00:00')).split(':').map(Number);
     d.setHours(h || 0, m || 0, 0, 0);
     return d;
   }

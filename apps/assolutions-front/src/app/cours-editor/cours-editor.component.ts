@@ -204,7 +204,7 @@ export class CoursEditorComponent implements OnInit, OnChanges {
         value: $localize`Un professeur responsable est nécessaire pour le cours`,
       };
     }
-    this.vm.isValid = this.rNom.key && this.rProf.key;
+    this.vm.isValid = this.rNom.key && this.rProf.key && !!this.heureFin;
   }
 
   onLieuChange(): void {

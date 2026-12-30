@@ -15,7 +15,8 @@ export class InscriptionSeanceController {
   // ✅ UPSERT (create if missing, else update)
   @UseGuards(JwtAuthGuard)
   @Post('maj')
-  maj(@ProjectId() projectId: number, @Body() dto: CreateInscriptionSeanceDto) {
+  async maj(@Req() req: any, @ProjectId() projectId: number, @Body() dto: CreateInscriptionSeanceDto) {
+    await this.access.assertPersonAccess(req.user.id, dto.personne_id, projectId);
     return this.service.upsert(dto, projectId);
   }
 
@@ -48,7 +49,8 @@ export class InscriptionSeanceController {
 
   @UseGuards(JwtAuthGuard)
   @Post()
-  create(@ProjectId() projectId: number, @Body() dto: CreateInscriptionSeanceDto) {
+  async create(@Req() req: any, @ProjectId() projectId: number, @Body() dto: CreateInscriptionSeanceDto) {
+    await this.access.assertPersonAccess(req.user.id, dto.personne_id, projectId);
     return this.service.create(dto, projectId);
   }
 

@@ -403,6 +403,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
           s.statut,
           s.date_seance,
           s.heure_debut,
+          !!s.journee_entiere,
           s.duree_seance,
           s.lieu_id,
           s.lieu_nom,
@@ -680,6 +681,10 @@ export class DashboardComponent implements OnInit, OnDestroy {
   private getSeanceTimestamp(ms: MesSeances_VM): number {
     const seance: any = ms.seance ?? {};
     const date = new Date(seance.date_seance ?? seance.date ?? 0);
+    if (seance.journee_entiere) {
+      date.setHours(23, 59, 59, 999);
+      return date.getTime();
+    }
     const [h, m] = `${seance.heure_debut ?? '00:00'}`.split(':').map(Number);
 
     date.setHours(h || 0, m || 0, 0, 0);

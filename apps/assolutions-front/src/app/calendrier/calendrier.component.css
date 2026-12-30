@@ -185,3 +185,52 @@
 .calendar-recipient-panel .calendar-recipient-actions .button {
   font-size: .74rem; min-height: 1.8rem; padding: .25rem .55rem; margin: 0;
 }
+
+/* Même socle visuel que les listes et fiches planning ; défilement natif conservé. */
+.calendar-page { padding:.65rem; background:var(--as-ui-bg); color:var(--as-ui-text); font-family:var(--as-ui-font); }
+.calendar-page-top { background:var(--as-ui-surface); border:1px solid var(--as-ui-border); border-radius:12px; padding:.7rem 1rem; margin-bottom:.65rem; }
+.calendar-page-top > .is-flex { margin-bottom:0 !important; }
+.calendar-page-top .notification { margin:.5rem 0 0; }
+.calendar-workspace { display:grid; grid-template-columns:minmax(240px,300px) minmax(0,1fr); align-items:start; gap:.65rem; }
+.calendar-list-pane { position:sticky; top:.65rem; height:min(72dvh, 840px); min-width:0; }
+.calendar-list-items { padding:.35rem; }
+.calendar-list-item { display:flex; flex-direction:column; text-align:left; width:100%; min-width:0; padding:.6rem .65rem; border:1px solid transparent; background:transparent; color:var(--as-ui-text); border-radius:9px; cursor:pointer; font:inherit; margin-bottom:.15rem; }
+.calendar-list-item:hover { background:var(--as-ui-soft); }
+.calendar-list-item.is-active { color:#fff; background:var(--as-brand); }
+.calendar-list-item:focus-visible { outline:2px solid var(--as-ui-focus); }
+.calendar-list-name { font-size:.85rem; font-weight:500; overflow-wrap:anywhere; }
+.calendar-list-meta { font-size:.71rem; line-height:1.45; color:var(--as-ui-muted); overflow-wrap:anywhere; }
+.calendar-list-item.is-active .calendar-list-meta { color:#fff; }
+.calendar-record.as-record { height:auto; overflow:visible; min-width:0; }
+.calendar-record .as-record-header { border-radius:15px 15px 0 0; }
+.calendar-record .as-record-header .button { gap:.4rem; }
+.calendar-record .calendar-record-body { display:grid; gap:.7rem; overflow:visible; padding:.7rem; }
+.calendar-record .as-record-section { max-width:100%; }
+.calendar-record .as-list-table { table-layout:auto; }
+.calendar-record .as-list-table th { white-space:nowrap; }
+.calendar-record .calendar-sessions-table .as-list-table { min-width:620px; }
+.calendar-record .calendar-recipient-panel .table-container { max-height:430px; overflow:auto; }
+.calendar-record .calendar-recipient-table { min-width:620px; }
+.calendar-record .calendar-recipient-actions .button { min-height:32px; height:auto; white-space:normal; }
+.calendar-record .as-record-section .button { min-height:34px; }
+.calendar-record .calendar-information-note { margin-bottom:0; }
+@media(max-width:1000px) {
+  .calendar-workspace { display:flex; flex-direction:column; gap:.55rem; }
+  .calendar-list-pane { position:static; height:auto; max-height:40dvh; width:100%; }
+  .calendar-list-pane app-list-panel { height:auto; max-height:40dvh; }
+  .calendar-list-items { display:flex; overflow-x:auto; gap:.3rem; padding:.35rem; }
+  .calendar-list-item { flex:0 0 190px; width:190px; border-color:var(--as-ui-border); }
+}
+@media(max-width:767px) {
+  .calendar-page { padding:.35rem; }
+  .calendar-page-top { padding:.6rem; }
+  .calendar-page-top .as-list-actions { gap:.3rem; }
+  .calendar-record .calendar-record-body { padding:.45rem; }
+  .calendar-record .as-record-section .button { min-height:44px; }
+  .calendar-record .calendar-sessions-table .table { max-width:none; }
+}
+
+.calendar-record .calendar-record-body { flex:0 0 auto; }
+@media(max-width:1000px) {
+  .calendar-list-pane app-list-panel { height:min(210px, 40dvh); }
+}

@@ -10,7 +10,7 @@ import { Groupe } from '@shared/index';
   standalone: false,
   selector: 'app-groupe',
   templateUrl: './groupe.component.html',
-  styleUrls: ['../../record-form.css', './groupe.component.css'],
+  styleUrls: ['../../record-form.css', '../../list-ui.css', './groupe.component.css', '../../action-buttons.css'],
 })
 export class GroupeComponent implements OnInit {
   constructor(
@@ -22,6 +22,13 @@ export class GroupeComponent implements OnInit {
 
   get vm() {
     return this.groupeStore.vm();
+  }
+
+  groupSearch = '';
+  get filteredGroups(): Groupe[] {
+    const normalize = (s: string) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const tokens = normalize(this.groupSearch).trim().split(/\s+/).filter(Boolean);
+    return this.vm.groupes.filter(g => tokens.every(t => normalize(g.nom).includes(t)));
   }
 
   get saisonId(): number {

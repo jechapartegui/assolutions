@@ -240,15 +240,17 @@ export class MenuComponent implements OnInit, OnDestroy {
 
     const confirme = window.confirm(
       `Confirmez-vous la demande de séance d'essai pour ${rider.prenom} ${rider.nom} ?\n\n` +
-        `${ms.seance.nom || ms.seance.cours_nom} - ${new Date(ms.seance.date_seance).toLocaleDateString('fr-FR')} à ${ms.seance.heure_debut}`,
+        `${ms.seance.nom || ms.seance.cours_nom} - ${new Date(ms.seance.date_seance).toLocaleDateString('fr-FR')} ${ms.seance.journee_entiere ? $localize`(journée entière)` : 'à ' + ms.seance.heure_debut}`,
     );
     if (!confirme) return;
 
-    await this.menuRepository.updateInscription(
-      ms.seance.id,
-      rider.id,
-      InscriptionStatus_VM.ESSAI,
-    );
+    try {
+      await this.menuRepository.updateInscription(ms.seance.id, rider.id, InscriptionStatus_VM.ESSAI);
+    } catch (error) {
+      ErrorService.instance.emitChange(ErrorService.instance.CreateError(
+        $localize`Demande d’essai non enregistrée`, error));
+      return;
+    }
     this.menuStore.patchLocalInscription(
       rider.id,
       (ms.seance as Seance_VM).id,
@@ -296,7 +298,7 @@ export class MenuComponent implements OnInit, OnDestroy {
           name: `${rider.prenom ?? ''} ${rider.nom ?? ''}`.trim() || email,
         },
         subject: `Confirmation de séance d'essai - ${ms.seance.nom || ms.seance.cours_nom}`,
-        html: `<p>Bonjour,</p><p>La demande de séance d'essai pour <strong>${rider.prenom ?? ''} ${rider.nom ?? ''}</strong> est bien enregistrée.</p><p><strong>${ms.seance.nom || ms.seance.cours_nom}</strong><br>${new Date(ms.seance.date_seance).toLocaleDateString('fr-FR')} à ${ms.seance.heure_debut}<br>${ms.seance.lieu_nom ?? ''}</p><p>Le club dispose désormais de cette information dans la feuille de présence.</p>`,
+        html: `<p>Bonjour,</p><p>La demande de séance d'essai pour <strong>${rider.prenom ?? ''} ${rider.nom ?? ''}</strong> est bien enregistrée.</p><p><strong>${ms.seance.nom || ms.seance.cours_nom}</strong><br>${new Date(ms.seance.date_seance).toLocaleDateString('fr-FR')} ${ms.seance.journee_entiere ? $localize`(journée entière)` : 'à ' + ms.seance.heure_debut}<br>${ms.seance.lieu_nom ?? ''}</p><p>Le club dispose désormais de cette information dans la feuille de présence.</p>`,
       });
     } catch (error) {
       ErrorService.instance.emitChange(

@@ -26,3 +26,6 @@
   .planning-record .editor-check-stack { grid-template-columns:minmax(0,1fr); }
   .as-record .as-record-section .planning-tag-remove.button { min-height:1.8rem; height:1.8rem; width:1.8rem; flex-basis:1.8rem; }
 }
+
+.as-record .input.planning-computed { background: var(--record-ui-soft) !important; color: var(--record-ui-muted) !important; cursor: default; }
+.planning-all-day { grid-column: 1 / -1; }

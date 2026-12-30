@@ -261,7 +261,9 @@ export class SeanceEditorComponent implements OnInit, OnChanges {
       this.rProf = { key: false, value: $localize`Un encadrant est nécessaire pour le cours` };
     }
     const datesOk = !this.vm.editModeSerie ? !!this.dateValue : (!!parseDateInput(this.serieDateDebut) && !!parseDateInput(this.serieDateFin) && this.serieDateDebut <= this.serieDateFin);
-    this.vm.isValid = this.rNom.key && this.rProf.key && datesOk && !!this.mapper.calculerHeureFin(this.seance?.heure_debut, this.seance?.duree_seance);
+    const quota = this.seance.nb_essai_possible;
+    const quotaOk = !this.seance.essai_possible || quota == null || (Number.isInteger(quota) && quota >= 0);
+    this.vm.isValid = this.rNom.key && this.rProf.key && datesOk && !!this.heureFin && quotaOk;
   }
 
   onTypeChange(): void {
@@ -281,6 +283,7 @@ export class SeanceEditorComponent implements OnInit, OnChanges {
 
     this.seance.nom = cours.nom ?? this.seance.nom;
     this.seance.cours_nom = cours.nom ?? '';
+    this.seance.journee_entiere = false;
     this.seance.heure_debut = cours.heure ?? this.seance.heure_debut;
     this.seance.duree_seance = Number(cours.duree ?? this.seance.duree_seance);
     this.seance.lieu_id = Number(cours.lieu_id ?? 0);
@@ -311,8 +314,19 @@ export class SeanceEditorComponent implements OnInit, OnChanges {
     this.seance.lieu_nom = lieu?.value ?? '';
   }
 
+  onAllDayChange(): void {
+    if (this.seance.journee_entiere && !this.mapper.calculerHeureFin(this.seance.heure_debut, 0)) {
+      this.seance.heure_debut = "00:00";
+    }
+    this.onDureeChange();
+  }
+
+  get heureFin(): string {
+    return this.mapper.calculerHeureFin(this.seance.heure_debut, this.seance.duree_seance);
+  }
+
   onDureeChange(): void {
-    this.seance.heure_fin = this.mapper.calculerHeureFin(this.seance.heure_debut, this.seance.duree_seance);
+    this.seance.heure_fin = this.heureFin;
     this.checkall();
   }
 
@@ -382,7 +396,7 @@ export class SeanceEditorComponent implements OnInit, OnChanges {
 
   private buildWhatsappSurveyText(): string {
     const type = this.getType(this.seance.type_seance);
-    return `${type} ${this.seance.nom ?? ''} le ${this.formatDateFr(this.seance.date_seance)} à ${this.seance.heure_debut ?? ''} ${this.seance.rdv ?? ''}. Vous venez ?\nOui : ${this.buildShortLink(1)}\nNon : ${this.buildShortLink(0)}`;
+    return `${type} ${this.seance.nom ?? ''} le ${this.formatDateFr(this.seance.date_seance)} ${this.seance.journee_entiere ? $localize`(journée entière)` : 'à ' + (this.seance.heure_debut ?? '')} ${this.seance.rdv ?? ''}. Vous venez ?\nOui : ${this.buildShortLink(1)}\nNon : ${this.buildShortLink(0)}`;
   }
 
   private buildShortLink(reponse: 0 | 1): string {

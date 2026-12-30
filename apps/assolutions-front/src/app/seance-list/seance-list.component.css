@@ -1,1 +1,5 @@
 /* Shared list primitives: list-ui.css and planning-list.css. */
+
+.session-table .col-action { width:80px; }
+.session-table .planning-row-actions .as-list-icon-button { width:1.75rem; flex-basis:1.75rem; }
+@media (max-width:1023px) { .exg-mobile-quick-row .as-list-icon-button { width:2rem; height:2rem; flex-basis:2rem; } }

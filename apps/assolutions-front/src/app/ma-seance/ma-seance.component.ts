@@ -1067,7 +1067,7 @@ export class MaSeanceComponent implements OnInit, AfterViewInit {
       ID: this.thisSeance.id,
       NOM: $localize`Prénom Nom`,
       LIEU: this.thisSeance.lieu_nom ?? "lieu non définie",
-      HEURE: this.thisSeance.heure_debut ?? "heure non définie",
+      HEURE: this.thisSeance.journee_entiere ? $localize`Journée entière` : (this.thisSeance.heure_debut ?? "heure non définie"),
       RDV: this.thisSeance.rdv ?? "",
       DUREE:
         this.thisSeance.duree_seance != null
@@ -1171,7 +1171,7 @@ La séance ${this.seanceText} est annulée.`;
       NOM: recipient?.person?.libelle ?? "",
       DATE: formatDDMMYYYY(this.thisSeance?.date_seance),
       LIEU: this.thisSeance?.lieu_nom ?? "lieu non définie",
-      HEURE: this.thisSeance?.heure_debut ?? "heure non définie",
+      HEURE: this.thisSeance?.journee_entiere ? $localize`Journée entière` : (this.thisSeance?.heure_debut ?? "heure non définie"),
       RDV: this.thisSeance?.rdv ?? "",
       DUREE:
         this.thisSeance?.duree_seance != null

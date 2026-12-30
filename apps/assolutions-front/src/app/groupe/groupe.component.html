@@ -5,45 +5,23 @@
   </div>
 
   <section class="groupe-main-card">
-    <header class="groupe-card-header">
-      <div>
-        <p class="title is-6 mb-1" i18n>Groupes</p>
-        <p class="subtitle is-7 mb-0" i18n>{{ vm.groupes.length }} groupe(s)</p>
-      </div>
-
-      <button
-        class="button is-primary is-light"
-        type="button"
-        (click)="groupeStore.startCreate()"
-        [disabled]="vm.loading"
-      >
-        <span class="icon"><i class="fas fa-plus"></i></span>
-        <span i18n>Créer</span>
-      </button>
-    </header>
-
     <div class="groupe-layout">
       <aside class="groupe-list-panel">
-        <button
-          *ngFor="let groupe of vm.groupes"
-          class="groupe-list-item"
-          type="button"
-          [class.is-active]="vm.selectedGroupeId === groupe.id"
-          [class.is-full]="isCapacityReached(groupe)"
-          (click)="groupeStore.selectGroupe(groupe.id)"
-        >
-          <span class="groupe-list-name">{{ groupe.nom }}</span>
-          <span
-            class="tag"
-            [ngClass]="isCapacityReached(groupe) ? 'is-danger is-light' : 'is-light'"
-          >
-            {{ countMembersLabel(groupe) }}
-          </span>
-        </button>
-
-        <div class="groupe-empty" *ngIf="vm.groupes.length === 0" i18n>
-          Aucun groupe pour cette saison.
-        </div>
+        <app-list-panel>
+          <div list-title class="as-list-heading"><h1><span i18n>Groupes</span><span class="as-list-count">{{ filteredGroups.length }} / {{ vm.groupes.length }}</span></h1></div>
+          <div list-actions class="as-list-actions"><button class="button as-action-add" type="button" (click)="groupeStore.startCreate()" [disabled]="vm.loading"><i class="fas fa-plus" aria-hidden="true"></i><span i18n>Créer</span></button></div>
+          <div list-filters class="as-list-filters filters-open"><div class="as-list-filter-group as-list-search"><label for="group-search" i18n>Rechercher un groupe</label><div class="as-list-search-wrap"><i class="fas fa-search" aria-hidden="true"></i><input id="group-search" type="search" class="input" [(ngModel)]="groupSearch" placeholder="Nom" i18n-placeholder /></div></div></div>
+          <div list-content class="groupe-list-items">
+            <button *ngFor="let groupe of filteredGroups" class="groupe-list-item" type="button"
+                    [class.is-active]="vm.selectedGroupeId === groupe.id" [class.is-full]="isCapacityReached(groupe)"
+                    [attr.aria-current]="vm.selectedGroupeId === groupe.id ? 'true' : null"
+                    (click)="groupeStore.selectGroupe(groupe.id)">
+              <span class="groupe-list-name">{{ groupe.nom }}</span>
+              <span class="as-list-tag" [class.group-capacity-full]="isCapacityReached(groupe)">{{ countMembersLabel(groupe) }}</span>
+            </button>
+            <div class="as-list-empty" *ngIf="!filteredGroups.length" i18n>Aucun groupe trouvé.</div>
+          </div>
+        </app-list-panel>
       </aside>
 
       <main class="groupe-detail-panel">
@@ -60,7 +38,7 @@
 
             <div class="buttons mb-0 groupe-editor-header-actions as-record-actions">
               <button
-                class="button is-primary"
+                class="button as-action-add"
                 type="button"
                 (click)="saveGroupe()"
                 [disabled]="!edit.nom?.trim() || vm.loading"
@@ -70,7 +48,7 @@
               </button>
 
               <button
-                class="button is-light"
+                class="button as-action-neutral"
                 type="button"
                 (click)="groupeStore.cancelEdit()"
                 [disabled]="vm.loading"
@@ -211,13 +189,13 @@
                       <div class="tags mb-0">
                 <span
                   class="tag"
-                  [ngClass]="groupe.visible ? 'is-success is-light' : 'is-warning is-light'"
+                  [class.as-list-tag]="true"
                 >
                   {{ groupe.visible ? 'Public' : 'Privé' }}
                 </span>
                 <span
                   class="tag"
-                  [ngClass]="isCapacityReached(groupe) ? 'is-danger is-light' : 'is-info is-light'"
+                  [ngClass]="isCapacityReached(groupe) ? 'is-danger is-light' : 'as-list-tag'"
                  i18n>
                   {{ countMembersLabel(groupe) }} adhérent(s)
                 </span>
@@ -231,7 +209,7 @@
 
             <div class="buttons mb-0 as-record-actions">
               <button
-                class="button is-light"
+                class="button as-action-edit"
                 type="button"
                 (click)="groupeStore.startEdit(groupe)"
               >
@@ -239,7 +217,7 @@
                 <span i18n>Modifier</span>
               </button>
               <button
-                class="button is-danger is-light"
+                class="button as-action-remove"
                 type="button"
                 (click)="deleteGroupe(groupe)"
               >
@@ -257,16 +235,16 @@
             </div>
 
             <div class="tags mb-0" *ngIf="hasEligibilityCriteria(groupe); else noCriteria">
-              <span class="tag is-info is-light" *ngIf="getAgeCriteriaLabel(groupe) as ageLabel">
+              <span class="tag as-list-tag" *ngIf="getAgeCriteriaLabel(groupe) as ageLabel">
                 {{ ageLabel }}
               </span>
               <span
-                class="tag is-info is-light"
+                class="tag as-list-tag"
                 *ngIf="getBirthYearCriteriaLabel(groupe) as yearLabel"
               >
                 {{ yearLabel }}
               </span>
-              <span class="tag is-info is-light" *ngIf="groupe.limit_nb != null" i18n>
+              <span class="tag as-list-tag" *ngIf="groupe.limit_nb != null" i18n>
                 {{ groupe.limit_nb }} place(s) maximum
               </span>
             </div>
@@ -308,7 +286,7 @@
             </div>
 
             <button
-              class="button is-primary"
+              class="button as-action-add"
               type="button"
               [disabled]="!vm.adherentToAddId"
               (click)="addAdherent()"
@@ -322,8 +300,9 @@
             class="groupe-members-zone as-record-section"
             *ngIf="membersOfSelectedGroupe().length > 0"
           >
+            <h2 class="as-record-section-title" i18n>Adhérents ({{ membersOfSelectedGroupe().length }})</h2>
             <table
-              class="table is-fullwidth is-hoverable groupe-members-table is-hidden-touch"
+              class="as-list-table groupe-members-table is-hidden-touch"
             >
               <thead>
                 <tr>
@@ -356,10 +335,10 @@
                       </div>
                     </div>
                   </td>
-                  <td>{{ adherent.contact?.[0]?.Value || '' }}</td>
+                  <td><div class="group-contact"><span>{{ adherent.contact?.[0]?.Value || '—' }}</span><button *ngIf="adherent.contact?.[0]?.Value" type="button" class="button as-action-neutral as-list-icon-button" [appCopyText]="adherent.contact[0].Value" appCopyKind="contact" aria-label="Copier le contact" title="Copier le contact" i18n-aria-label i18n-title><i class="fas fa-copy" aria-hidden="true"></i></button></div></td>
                   <td class="has-text-right">
                     <button
-                      class="button is-small is-danger is-light"
+                      class="button is-small as-action-remove"
                       type="button"
                       (click)="removeAdherent(adherent)"
                     >
@@ -396,14 +375,15 @@
                     </div>
                     <p class="is-size-7 has-text-grey mb-0">
                       {{ adherent.contact?.[0]?.Value || '' }}
+                      <button *ngIf="adherent.contact?.[0]?.Value" type="button" class="button as-action-neutral as-list-icon-button" [appCopyText]="adherent.contact[0].Value" appCopyKind="contact" aria-label="Copier le contact" title="Copier le contact" i18n-aria-label i18n-title><i class="fas fa-copy" aria-hidden="true"></i></button>
                     </p>
                   </div>
                 </div>
 
                 <button
-                  class="button is-small is-danger is-light"
+                  class="button is-small as-action-remove"
                   type="button"
-                  (click)="removeAdherent(adherent)"
+                  (click)="removeAdherent(adherent)" aria-label="Retirer du groupe" i18n-aria-label
                 >
                   <span class="icon"><i class="fas fa-user-minus"></i></span>
                 </button>

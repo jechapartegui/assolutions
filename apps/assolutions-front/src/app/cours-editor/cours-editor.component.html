@@ -52,8 +52,9 @@
             <label class="label" i18n>Jour</label>
             <div class="select is-fullwidth"><select [(ngModel)]="cours.jour_semaine"><option *ngFor="let jour of joursDisponibles" [ngValue]="jour">{{ getJourLabel(jour) }}</option></select></div>
           </div>
-          <div class="field"><label class="label" for="courseTime" i18n>Heure</label><input id="courseTime" class="input as-record-native" type="time" [(ngModel)]="cours.heure" /><p *ngIf="heureFin" class="help" i18n>Heure de fin : {{ heureFin }}</p></div>
-          <div class="field"><label class="label" i18n>Durée (minutes)</label><input class="input" type="number" min="0" [(ngModel)]="cours.duree" /></div>
+          <div class="field"><label class="label" for="courseTime" i18n>Heure de début</label><input id="courseTime" class="input as-record-native" type="time" [(ngModel)]="cours.heure" (ngModelChange)="checkall()" /></div>
+          <div class="field"><label class="label" i18n>Durée (minutes)</label><input class="input" type="number" min="0" [(ngModel)]="cours.duree" (ngModelChange)="checkall()" /></div>
+          <div class="field"><label class="label" for="courseEnd" i18n>Heure de fin (calculée)</label><input id="courseEnd" class="input planning-computed" [value]="heureFin" readonly /></div>
           <div class="field">
             <label class="label" for="coursePlace" i18n>Lieu</label>
             <div class="planning-field-action"><div class="select is-fullwidth"><select id="coursePlace" [(ngModel)]="cours.lieu_id" (ngModelChange)="onLieuChange()"><option [ngValue]="0">--</option><option *ngFor="let lieu of lieuxDisponibles" [ngValue]="lieu.key">{{ lieu.value }}</option></select></div><button *ngIf="cours.lieu_id" class="button as-action-neutral" type="button" [appCopyLieuAddress]="cours.lieu_id" title="Copier l’adresse du lieu" aria-label="Copier l’adresse du lieu" i18n-title="@@planning.copyAddress" i18n-aria-label="@@planning.copyAddress"><i class="fas fa-copy" aria-hidden="true"></i></button></div>

@@ -210,7 +210,7 @@ export class MenuMapper {
 
   private toTimestamp(ms: MesSeances_VM): number {
     const date = ms.seance.date_seance ?? '';
-    const heure = ms.seance.heure_debut ?? '00:00';
+    const heure = ms.seance.journee_entiere ? '00:00' : (ms.seance.heure_debut ?? '00:00');
     const d = new Date(date);
     const [h, m] = heure.split(':').map(Number);
     d.setHours(h || 0, m || 0, 0, 0);

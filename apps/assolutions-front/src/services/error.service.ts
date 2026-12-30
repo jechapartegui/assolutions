@@ -98,10 +98,13 @@ export class ErrorService {
       UNAUTHORIZED: $localize`Vous devez vous reconnecter.`,
       FORBIDDEN: $localize`Vous n’êtes pas autorisé à effectuer cette action.`,
       NOT_FOUND: $localize`La ressource demandée est introuvable.`,
+      ESSAIS_COMPLETS: $localize`Toutes les places d’essai de cette séance sont réservées.`,
+      ESSAI_NON_AUTORISE: $localize`Cette séance ne propose pas d’essai.`,
       CONFLICT: $localize`Cette opération entre en conflit avec une donnée existante.`,
       UNKNOWN_ERROR: $localize`Une erreur inconnue est survenue.`,
     };
 
+    if (code === 'CONFLICT' && fallback && ['ESSAIS_COMPLETS', 'ESSAI_NON_AUTORISE'].includes(fallback)) return messages[fallback];
     return messages[code] ?? fallback ?? code ?? messages['UNKNOWN_ERROR'];
   }
 }

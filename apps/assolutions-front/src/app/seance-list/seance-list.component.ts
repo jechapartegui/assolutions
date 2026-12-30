@@ -161,8 +161,9 @@ export class SeanceListComponent {
       { header: $localize`:@@course.name:Cours`, value: s => s.cours_nom ?? '' },
       { header: $localize`:@@session.type:Type`, value: s => this.seanceTypes.find(t => t.value === s.type_seance)?.label ?? s.type_seance ?? '' },
       { header: $localize`:@@session.date:Date`, value: s => this.dateOnly(s.date_seance) },
-      { header: $localize`:@@session.start:Heure début`, value: s => s.heure_debut },
-      { header: $localize`:@@session.end:Heure fin`, value: s => this.calculerHeureFin(s.heure_debut, s.duree_seance) },
+      { header: $localize`:@@session.start:Heure début`, value: s => s.journee_entiere ? "" : s.heure_debut },
+      { header: $localize`:@@session.end:Heure fin`, value: s => s.journee_entiere ? "" : this.calculerHeureFin(s.heure_debut, s.duree_seance) },
+      { header: $localize`Journée entière`, value: s => !!s.journee_entiere },
       { header: $localize`:@@course.duration:Durée`, value: s => s.duree_seance },
       { header: $localize`:@@place.name:Lieu`, value: s => s.lieu_nom ?? '' },
       { header: $localize`:@@group.list:Groupes`, value: s => (s.groupes ?? []).map(g => g.nom).join(', ') },
@@ -175,7 +176,7 @@ export class SeanceListComponent {
       { header: $localize`:@@member.maxAge:Âge maximum`, value: s => s.age_maximum },
       { header: $localize`:@@place.maximum:Places maximum`, value: s => s.place_maximum },
       { header: $localize`:@@trial.allowed:Essai possible`, value: s => s.essai_possible },
-      { header: $localize`:@@trial.maximum:Nb essais`, value: s => s.nb_essai_possible },
+      { header: $localize`:@@trial.maximum:Nb essais`, value: s => s.essai_possible ? s.nb_essai_possible : null },
       { header: $localize`:@@meeting.point:RDV`, value: s => s.rdv },
       { header: $localize`:@@session.info:Informations`, value: s => s.info_seance },
       { header: $localize`:@@attendance.display:Afficher présents`, value: s => s.afficher_present },
@@ -216,6 +217,11 @@ export class SeanceListComponent {
 
   open(item: Seance_VM): void {
     if (!this.locked) this.openSeance.emit(item.id);
+  }
+
+  openMaSeance(item: Seance_VM, event?: Event): void {
+    event?.stopPropagation();
+    if (!this.locked && !this.vm.multiSelectMode) void this.router.navigate(['/ma-seance'], { queryParams: { id: item.id } });
   }
 
   openAttendance(item: Seance_VM, event?: Event): void {

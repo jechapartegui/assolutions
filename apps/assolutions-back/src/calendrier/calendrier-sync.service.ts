@@ -126,9 +126,13 @@ export class CalendrierSyncService {
     // DATE PostgreSQL conserve son jour civil en SQL ; conversion UTC interdite.
     const date = String(seance.date_iso ?? '');
     const dateFr = formatDateFr(date);
-    const start = instantLocal(date, seance.heure_debut, calendrier.timezone);
-    const end = new Date(start.getTime() + Number(seance.duree_seance) * 60_000);
-    if (Number(seance.duree_seance) <= 0) throw new BadRequestException('SEANCE_DURATION_INVALID');
+    const allDay = seance.journee_entiere === true;
+    const start = allDay ? null : instantLocal(date, seance.heure_debut, calendrier.timezone);
+    if (!allDay && Number(seance.duree_seance) <= 0) throw new BadRequestException('SEANCE_DURATION_INVALID');
+    const end = start ? new Date(start.getTime() + Number(seance.duree_seance) * 60_000) : null;
+    // Google DATE de fin exclusive, en jours civils (y compris changement d'heure).
+    const nextDay = new Date(date + 'T00:00:00Z');
+    nextDay.setUTCDate(nextDay.getUTCDate() + 1);
 
     const site = (process.env.ASSOLUTIONS_FRONT_URL || (
       this.google.isProduction() ? 'https://assolutions.club' : ''
@@ -145,7 +149,7 @@ export class CalendrierSyncService {
       // Reprise du sondage WhatsApp : le lien est identique pour tous les invites,
       // ne contient aucune identite personnelle et exige les droits Assolutions.
       site ? (seance.type_seance + ' ' + (seance.label || '') +
-        ' le ' + dateFr + ' à ' + String(seance.heure_debut).slice(0, 5) + '. Vous venez ?') : '',
+        ' le ' + dateFr + (allDay ? ' (journée entière)' : ' à ' + String(seance.heure_debut).slice(0, 5)) + '. Vous venez ?') : '',
       site ? 'Oui : ' + genericVoteLink(site, seanceId, 1) : '',
       site ? 'Non : ' + genericVoteLink(site, seanceId, 0) : '',
     ].filter(Boolean).join('\n');
@@ -155,8 +159,8 @@ export class CalendrierSyncService {
         (seance.label || seance.type_seance || 'Séance') + (seance.groupes ? ' — ' + seance.groupes : ''),
       description,
       location: [seance.lieu_nom, formatLieuAdresse(seance.lieu_adresse)].filter(Boolean).join(' — '),
-      start: { dateTime: start.toISOString(), timeZone: calendrier.timezone },
-      end: { dateTime: end.toISOString(), timeZone: calendrier.timezone },
+      start: allDay ? { date } : { dateTime: start!.toISOString(), timeZone: calendrier.timezone },
+      end: allDay ? { date: nextDay.toISOString().slice(0, 10) } : { dateTime: end!.toISOString(), timeZone: calendrier.timezone },
       // Rappels Google popup : 1h et 1 jour avant le debut (sur l'agenda gere).
       reminders: { useDefault: false, overrides: [
         { method: 'popup', minutes: 60 }, { method: 'popup', minutes: 1440 },

@@ -630,6 +630,7 @@ export class SeanceStore extends CachedScreenStore<SeancePageVm> {
         s.nom ?? '',
         s.date_seance ?? '',
         s.heure_debut ?? '',
+        !!s.journee_entiere,
         s.cours ?? '',
         s.lieu_id ?? '',
         s.statut ?? '',

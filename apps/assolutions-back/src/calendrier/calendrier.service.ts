@@ -114,7 +114,7 @@ export class CalendrierService {
   async mesEvenements(accountId: number, projectId: number) {
     const rows: Array<{
       calendrier_id: number; seance_id: number; date_seance: string;
-      heure_debut: string; duree_seance: number; label: string | null;
+      heure_debut: string; journee_entiere: boolean; duree_seance: number; label: string | null;
       type_seance: string; statut: string; lieu_nom: string | null;
       groupes: string; personne_id: number | null; first_name: string | null;
       last_name: string | null; statut_inscription: string | null;
@@ -122,7 +122,7 @@ export class CalendrierService {
     }> = await this.dataSource.query(
       `SELECT c.id AS calendrier_id, se.seance_id,
               se.date_seance::text AS date_seance, se.heure_debut,
-              se.duree_seance, se.label, se.type_seance, se.statut,
+              se.journee_entiere, se.duree_seance, se.label, se.type_seance, se.statut,
               l.nom AS lieu_nom,
               COALESCE((
                 SELECT string_agg(DISTINCT g.nom, ', ' ORDER BY g.nom)
@@ -188,6 +188,7 @@ export class CalendrierService {
           seance_id: Number(row.seance_id),
           date_seance: row.date_seance,
           heure_debut: String(row.heure_debut ?? '').slice(0, 5),
+          journee_entiere: !!row.journee_entiere,
           duree_seance: Number(row.duree_seance ?? 0),
           label: row.label,
           type_seance: row.type_seance,
@@ -277,7 +278,7 @@ export class CalendrierService {
   async seances(id: number, projectId: number) {
     await this.get(id, projectId);
     return this.dataSource.query(
-      `SELECT se.seance_id, se.date_seance, se.heure_debut, se.duree_seance,
+      `SELECT se.seance_id, se.date_seance, se.heure_debut, se.journee_entiere, se.duree_seance,
          se.label, se.type_seance, se.statut, se.calendrier_id,
          COALESCE((SELECT string_agg(DISTINCT g.nom, ', ' ORDER BY g.nom)
            FROM lien_groupe lg INNER JOIN groupes g ON g.id = lg.groupe_id

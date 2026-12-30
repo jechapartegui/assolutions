@@ -125,6 +125,16 @@ Toutes ces issues sont fermées avec l'état **completed**.
 |---:|---|---:|---|
 | 142 | Cours et séances : listes compactes, fiches harmonisées, groupes en tags et copie des lieux | GH #142 | Open |
 
+## Fix 143 — en développement
+
+| Fix | Objet fonctionnel | Issue | État |
+|---:|---|---:|---|
+| 143 | Horaires calculés, séances journée entière et accès Ma séance, quota d’essais transactionnel, charte Calendriers et Groupes | GH #143 | Open |
+
+**Migration avant le backend** : `database/migrations/20261230_fix143_seance_journee_entiere.sql`.
+À appliquer sur chaque environnement cible. L'ancienne heure et la durée d'activité restent intactes ; la journée entière est un mode d'affichage/synchronisation Google, distinct des minutes professeur. La série d'un cours conserve les exceptions journée entière déjà configurées.
+Le quota d’essais est un nombre maximal d’inscriptions au statut `essai` par séance ; vide = illimité, zéro = aucune nouvelle place. Les essais existants ne sont pas supprimés quand le paramètre est modifié.
+
 ## Règle de livraison à partir du Fix 77
 
 1. **Fix N = issue GitHub #N** ;
