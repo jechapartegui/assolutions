@@ -1,4 +1,4 @@
-import { LienGroupe_VM } from '@shared/lib/groupes.interface';
+import { Groupe, LienGroupe_VM } from '@shared/lib/groupes.interface';
 import { Injectable } from '@angular/core';
 import { ApiClientService } from './api-client.service';
 import { LienGroupe, CreateLienGroupeDto, UpdateLienGroupeDto } from '@shared/lib/lien-groupe.interface';
@@ -45,6 +45,10 @@ export class LienGroupeApiService {
   }
   updateGroupesForPersonne(personneId: number, saisonId: number, groupeIds: number[], expectedGroupIds: number[]): Promise<LienGroupe_VM[]> {
     return this.api.POST<LienGroupe_VM[]>(`${this.base}/updateGroupesForPersonne`, { personneId, saisonId, groupeIds, expectedGroupIds });
+  }
+
+  updatePlanningGroupes(objectType: 'cours' | 'séance', objectId: number, saisonId: number, groupeIds: number[], expectedGroupIds: number[]): Promise<Groupe[]> {
+    return this.api.POST<Groupe[]>(`${this.base}/updatePlanningGroupes`, { objectType, objectId, saisonId, groupeIds, expectedGroupIds });
   }
 
   async updateGroupesForSeance(seanceId: number, groupeIds: number[]): Promise<void> {

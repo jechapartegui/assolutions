@@ -1,4 +1,4 @@
-<div class="cours-editor-card as-record">
+<div class="cours-editor-card as-record planning-record">
   <header class="cours-editor-header as-record-header">
     <div class="as-record-heading">
       <span class="as-record-avatar" aria-hidden="true"><i class="fas fa-calendar-week"></i></span>
@@ -17,19 +17,19 @@
     </div>
 
     <div class="buttons cours-editor-actions as-record-actions">
-      <button class="button is-light" type="button" [disabled]="saving" (click)="back.emit()">
+      <button class="button as-action-neutral" type="button" [disabled]="saving" (click)="back.emit()">
         <span class="icon"><i class="fas fa-arrow-left"></i></span><span i18n>Retour</span>
       </button>
-      <button class="button is-success as-record-save" [class.is-loading]="saving" type="button" [disabled]="!vm.isValid || saving" (click)="save()">
+      <button class="button as-action-add as-record-save" [class.is-loading]="saving" type="button" [disabled]="!vm.isValid || saving" (click)="save()">
         <span class="icon"><i class="fas fa-floppy-disk"></i></span><span i18n>Sauvegarder</span>
       </button>
-      <button *ngIf="cours.id > 0" class="button as-record-secondary is-link is-light" type="button" [disabled]="saving" (click)="modifierSerie()" aria-label="Modifier la série" i18n-aria-label title="Modifier la série" i18n-title>
+      <button *ngIf="cours.id > 0" class="button as-record-secondary as-action-edit" type="button" [disabled]="saving" (click)="modifierSerie()" aria-label="Modifier la série" i18n-aria-label title="Modifier la série" i18n-title>
         <span class="icon"><i class="fas fa-layer-group"></i></span><span i18n>Modifier la série</span>
       </button>
-      <button class="button as-record-secondary is-warning is-light" type="button" [disabled]="saving" (click)="duplicateCours()" aria-label="Dupliquer" i18n-aria-label title="Dupliquer" i18n-title>
+      <button class="button as-record-secondary as-action-neutral" type="button" [disabled]="saving" (click)="duplicateCours()" aria-label="Dupliquer" i18n-aria-label title="Dupliquer" i18n-title>
         <span class="icon"><i class="fas fa-copy"></i></span><span i18n>Dupliquer</span>
       </button>
-      <button *ngIf="cours.id > 0" class="button as-record-secondary is-danger is-light" type="button" [disabled]="saving" (click)="deleteCours()" aria-label="Supprimer" i18n-aria-label title="Supprimer" i18n-title>
+      <button *ngIf="cours.id > 0" class="button as-record-secondary as-action-remove" type="button" [disabled]="saving" (click)="deleteCours()" aria-label="Supprimer" i18n-aria-label title="Supprimer" i18n-title>
         <span class="icon"><i class="fas fa-trash"></i></span><span i18n>Supprimer</span>
       </button>
     </div>
@@ -52,11 +52,11 @@
             <label class="label" i18n>Jour</label>
             <div class="select is-fullwidth"><select [(ngModel)]="cours.jour_semaine"><option *ngFor="let jour of joursDisponibles" [ngValue]="jour">{{ getJourLabel(jour) }}</option></select></div>
           </div>
-          <div class="field"><label class="label" for="courseTime" i18n>Heure</label><input id="courseTime" class="input as-record-native" type="time" [(ngModel)]="cours.heure" /></div>
+          <div class="field"><label class="label" for="courseTime" i18n>Heure</label><input id="courseTime" class="input as-record-native" type="time" [(ngModel)]="cours.heure" /><p *ngIf="heureFin" class="help" i18n>Heure de fin : {{ heureFin }}</p></div>
           <div class="field"><label class="label" i18n>Durée (minutes)</label><input class="input" type="number" min="0" [(ngModel)]="cours.duree" /></div>
           <div class="field">
-            <label class="label" i18n>Lieu</label>
-            <div class="select is-fullwidth"><select [(ngModel)]="cours.lieu_id" (ngModelChange)="onLieuChange()"><option [ngValue]="0">--</option><option *ngFor="let lieu of lieuxDisponibles" [ngValue]="lieu.key">{{ lieu.value }}</option></select></div>
+            <label class="label" for="coursePlace" i18n>Lieu</label>
+            <div class="planning-field-action"><div class="select is-fullwidth"><select id="coursePlace" [(ngModel)]="cours.lieu_id" (ngModelChange)="onLieuChange()"><option [ngValue]="0">--</option><option *ngFor="let lieu of lieuxDisponibles" [ngValue]="lieu.key">{{ lieu.value }}</option></select></div><button *ngIf="cours.lieu_id" class="button as-action-neutral" type="button" [appCopyLieuAddress]="cours.lieu_id" title="Copier l’adresse du lieu" aria-label="Copier l’adresse du lieu" i18n-title="@@planning.copyAddress" i18n-aria-label="@@planning.copyAddress"><i class="fas fa-copy" aria-hidden="true"></i></button></div>
           </div>
           <div class="field"><label class="label" i18n>Rendez-vous</label><input class="input" [(ngModel)]="cours.rdv" /></div>
         </div>
@@ -87,16 +87,17 @@
           <div class="select is-fullwidth"><select [(ngModel)]="cours.prof_principal_id" (ngModelChange)="checkall()"><option [ngValue]="0">--</option><option *ngFor="let p of cours.professeursCours" [ngValue]="getProfKey(p)">{{ getProfLabel(p) }}</option></select></div>
           <p *ngIf="!rProf.key" class="help is-danger mb-3">{{ rProf.value }}</p>
         </div>
-        <div class="tags mb-3"><span class="tag is-success is-medium" *ngFor="let p of cours.professeursCours">{{ getProfLabel(p) }}<button class="delete is-small" type="button" (click)="removeProf(p)"></button></span></div>
+        <div class="planning-record-tags mb-3"><span class="planning-record-tag" *ngFor="let p of cours.professeursCours">{{ getProfLabel(p) }}<button class="button as-action-remove planning-tag-remove" type="button" [disabled]="saving" (click)="removeProf(p)" [attr.aria-label]="'Retirer ' + getProfLabel(p)" title="Retirer cet encadrant" i18n-title><i class="fas fa-xmark" aria-hidden="true"></i></button></span></div>
         <div class="field is-grouped">
-          <div class="control is-expanded"><div class="select is-fullwidth"><select [(ngModel)]="currentProfId"><option [ngValue]="null" i18n>Choisir un encadrant</option><option *ngFor="let p of profDispo" [ngValue]="p.key">{{ p.value }}</option></select></div></div>
-          <div class="control"><button class="button is-primary is-light" type="button" (click)="ajouterProf()" aria-label="Ajouter un encadrant" i18n-aria-label="@@record.addSupervisor" title="Ajouter un encadrant" i18n-title="@@record.addSupervisor"><span class="icon" aria-hidden="true"><i class="fas fa-plus"></i></span></button></div>
+          <div class="control is-expanded"><div class="select is-fullwidth"><select [(ngModel)]="currentProfId" [disabled]="saving || !profDispo.length" aria-label="Choisir un encadrant" i18n-aria-label><option [ngValue]="null" i18n>Choisir un encadrant</option><option *ngFor="let p of profDispo" [ngValue]="p.key">{{ p.value }}</option></select></div></div>
+          <div class="control"><button class="button as-action-add" type="button" [disabled]="saving || !currentProfId" (click)="ajouterProf()" aria-label="Ajouter un encadrant" i18n-aria-label="@@record.addSupervisor" title="Ajouter un encadrant" i18n-title="@@record.addSupervisor"><span class="icon" aria-hidden="true"><i class="fas fa-plus"></i></span></button></div>
         </div>
       </section>
 
       <section class="box editor-box as-record-section">
         <h3 class="subtitle is-6 has-text-primary mb-4" i18n>Groupes</h3>
-        <div class="editor-check-grid"><label class="checkbox editor-check-item" *ngFor="let groupe of groupesDisponibles"><input type="checkbox" [checked]="hasGroupe(groupe.id)" (change)="toggleGroupe(groupe.id)" /><span>{{ groupe.nom }}</span></label></div>
+        <app-group-picker [groups]="cours.groupes" [options]="groupesDisponibles" [disabled]="saving" (groupsChange)="cours.groupes = $event"></app-group-picker>
+        <p class="help mt-2" i18n="@@planning.groupsSaveHint">Les groupes seront enregistrés avec la fiche.</p>
       </section>
       </div>
     </div>

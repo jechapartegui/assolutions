@@ -1,90 +1,146 @@
-<div class="cours-main-card">
-  <header class="cours-card-header">
-    <div class="cours-card-title">
-      <p class="title is-6 mb-1" i18n>Liste des cours ({{ getFilteredCours().length }})</p>
-      <p class="subtitle is-7 mb-0" i18n>Saison {{ vm.activeSaison?.nom || 'non définie' }}</p>
+@let filtered = getFilteredCours();
+<app-list-panel>
+  <div list-title class="as-list-heading">
+    <h1><span i18n>Cours</span><span class="as-list-count">{{ filtered.length }} / {{ vm.list.length }}</span></h1>
+    <div class="as-list-meta">
+      <span i18n>Saison {{ vm.activeSaison?.nom || 'non définie' }}</span>
+      <span *ngIf="vm.lastLoadedAt" i18n>Actualisé à {{ vm.lastLoadedAt | date:'HH:mm' }}</span>
     </div>
-
-    <div class="buttons is-flex-wrap-wrap cours-card-actions">
-      <label class="checkbox exg-mobile-list-toggle" title="Basculer entre liste simple et fiches détaillées" i18n i18n-title>
-        <input type="checkbox" [(ngModel)]="compactMobile" />
-        Liste simple
-      </label>
-      <button class="button is-light" type="button" (click)="vm.showFilterPanel = !vm.showFilterPanel"><span class="icon"><i class="fas fa-sliders"></i></span><span i18n>Filtres</span></button>
-      <button class="button is-success is-light mobile-optional-action" type="button" (click)="exportExcel()"><span class="icon"><i class="fas fa-file-excel"></i></span><span i18n>Excel</span></button>
-      <button class="button is-primary is-light" type="button" (click)="createCours.emit()"><span class="icon"><i class="fas fa-plus"></i></span><span i18n>Créer</span></button>
-      <button *ngIf="isAdmin" class="button is-warning is-light cours-multi-action" type="button" (click)="toggleMultiSelectMode()"><span class="icon"><i class="fas fa-check-double"></i></span><span *ngIf="!vm.multiSelectMode" i18n>Sélection multiple</span><span *ngIf="vm.multiSelectMode" i18n>Quitter la sélection</span></button>
-    </div>
-
-    <div class="cours-bulk-toolbar" *ngIf="isAdmin && vm.multiSelectMode">
-      <span class="tag is-warning is-light" i18n>{{ vm.selectedIds?.length || 0 }} sélectionnée(s)</span>
-      <div class="buttons mb-0"><button class="button is-danger is-light" type="button" [disabled]="!(vm.selectedIds?.length)" (click)="deleteSelection()"><span class="icon"><i class="fas fa-trash"></i></span><span i18n>Supprimer</span></button><button class="button is-light" type="button" (click)="store.clearSelection()"><span class="icon"><i class="fas fa-xmark"></i></span><span i18n>Annuler</span></button></div>
-    </div>
-  </header>
-
-  <div class="cours-card-body">
-    <div *ngIf="vm.showFilterPanel" class="cours-filter-panel">
-      <div class="cours-filter-panel-inner">
-        <div class="columns is-multiline is-variable is-2">
-          <div class="column is-12-mobile is-6-tablet is-4-desktop"><label class="label" i18n>Nom</label><input class="input" [(ngModel)]="vm.filter.filter_nom" /></div>
-          <div class="column is-12-mobile is-6-tablet is-4-desktop"><label class="label" i18n>Jour</label><div class="select is-fullwidth"><select [(ngModel)]="vm.filter.filter_jour"><option [ngValue]="null" i18n>Tous</option><option *ngFor="let jour of vm.refs.liste_jour_filter" [ngValue]="jour">{{ getJourLabel(jour) }}</option></select></div></div>
-          <div class="column is-12-mobile is-6-tablet is-4-desktop"><label class="label" i18n>Professeur</label><div class="select is-fullwidth"><select [(ngModel)]="vm.filter.filter_prof"><option [ngValue]="null" i18n>Tous</option><option *ngFor="let prof of vm.refs.liste_prof_filter" [ngValue]="prof.key">{{ prof.value }}</option></select></div></div>
-          <div class="column is-12-mobile is-6-tablet is-4-desktop"><label class="label" i18n>Lieu</label><div class="select is-fullwidth"><select [(ngModel)]="vm.filter.filter_lieu"><option [ngValue]="null" i18n>Tous</option><option *ngFor="let lieu of vm.refs.liste_lieu_filter" [ngValue]="lieu.key">{{ lieu.value }}</option></select></div></div>
-          <div class="column is-12-mobile is-6-tablet is-4-desktop"><label class="label" i18n>Groupe</label><div class="select is-fullwidth"><select [(ngModel)]="vm.filter.filter_groupe"><option [ngValue]="null" i18n>Tous</option><option *ngFor="let g of vm.refs.liste_groupe_filter" [ngValue]="g.nom">{{ g.nom }}</option></select></div></div>
-        </div>
-        <div class="buttons mt-2 mb-0"><button class="button is-light" type="button" (click)="clearFilters()"><span class="icon"><i class="fas fa-eraser"></i></span><span i18n>Réinitialiser</span></button><button class="button is-light" type="button" (click)="vm.showFilterPanel = false"><span class="icon"><i class="fas fa-xmark"></i></span><span i18n>Fermer</span></button></div>
-      </div>
-    </div>
-
-    <div class="cours-scroll-zone" *ngIf="getFilteredCours().length > 0">
-      <div class="cours-table-wrapper is-hidden-touch">
-        <table class="table is-fullwidth is-hoverable cours-table">
-          <thead><tr><th *ngIf="isAdmin && vm.multiSelectMode"></th><th (click)="sort('nom')" class="is-clickable" i18n>Nom</th><th (click)="sort('jour')" class="is-clickable" i18n>Jour</th><th i18n>Heure</th><th i18n>Durée</th><th i18n>Responsable</th><th (click)="sort('lieu')" class="is-clickable" i18n>Lieu</th><th i18n>Groupes</th><th i18n>Action</th></tr></thead>
-          <tbody><tr *ngFor="let cours of getFilteredCours()" [class.inline-editable]="isAdmin && !vm.multiSelectMode && !inline" (click)="beginInline(cours)">
-            <td *ngIf="isAdmin && vm.multiSelectMode"><input type="checkbox" [checked]="isSelected(cours.id)" (change)="toggleSelection(cours.id)" /></td>
-<ng-container *ngIf="isAdmin && inline?.id === cours.id; else displayRow"><ng-container *ngIf="inline as d">
-<td><input class="input is-small inline-field" type="text" [(ngModel)]="d.nom" [disabled]="inlineSaving" aria-label="Nom" i18n-aria-label  /><p *ngIf="inlineError" class="help is-danger" role="alert">{{ inlineError }}</p></td><td>{{ getJourLabel(cours.jour_semaine) }}</td><td><input class="input is-small inline-field" type="time" [(ngModel)]="d.heure" [disabled]="inlineSaving" aria-label="Heure" i18n-aria-label  /></td><td><input class="input is-small inline-field" type="number" [(ngModel)]="d.duree" [disabled]="inlineSaving" aria-label="Durée en minutes" i18n-aria-label min="0" step="1" /></td><td>{{ getProfesseurLabel(cours) }}</td><td><div class="select is-small inline-field"><select [(ngModel)]="d.lieu" [disabled]="inlineSaving" aria-label="Lieu" i18n-aria-label><option *ngFor="let l of vm.refs.listeLieu" [ngValue]="l.key">{{ l.value }}</option></select></div></td><td><div class="tags is-small"><span class="tag is-info is-light" *ngFor="let gr of cours.groupes">{{ gr.nom }}</span></div></td><td><div class="inline-row-actions">
-<button class="button is-small is-success" type="button" [disabled]="!inlineValid || inlineSaving" (click)="$event.stopPropagation(); saveInline()" title="Enregistrer" i18n-title aria-label="Enregistrer" i18n-aria-label><i class="fas fa-check"></i></button>
-<button class="button is-small is-light" type="button" [disabled]="inlineSaving" (click)="$event.stopPropagation(); cancelInline()" title="Annuler" i18n-title aria-label="Annuler" i18n-aria-label><i class="fas fa-xmark"></i></button>
-</div></td>
-</ng-container></ng-container><ng-template #displayRow>
-            <td><button class="cours-name-button" type="button" (click)="$event.stopPropagation(); isAdmin && !vm.multiSelectMode ? beginInline(cours) : open(cours)">{{ cours.nom }}</button></td><td>{{ getJourLabel(cours.jour_semaine) }}</td><td>{{ cours.heure }}</td><td i18n>{{ cours.duree }} min</td><td>{{ getProfesseurLabel(cours) }}</td><td>{{ getLieuLabel(cours) }}</td><td><div class="tags is-small"><span class="tag is-info is-light" *ngFor="let gr of cours.groupes">{{ gr.nom }}</span></div></td><td><button class="button is-small is-light" type="button" (click)="$event.stopPropagation(); open(cours)"><span class="icon"><i class="fas fa-pen"></i></span></button></td>
-          </ng-template>
-</tr></tbody>
-        </table>
-      </div>
-
-      <div class="exg-mobile-quick-list is-hidden-desktop" *ngIf="compactMobile">
-        <div class="exg-mobile-quick-row" *ngFor="let cours of getFilteredCours()">
-          <label *ngIf="isAdmin && vm.multiSelectMode" class="checkbox exg-mobile-quick-check">
-            <input type="checkbox" [checked]="isSelected(cours.id)" (change)="toggleSelection(cours.id)" />
-          </label>
-          <button type="button" class="exg-mobile-quick-name" (click)="open(cours)">
-            {{ cours.nom || 'Cours sans nom' }}
-          </button>
-          <span class="exg-mobile-quick-meta">{{ getJourLabel(cours.jour_semaine) }}</span>
-          <button type="button" class="exg-mobile-quick-open" (click)="open(cours)" aria-label="Ouvrir" title="Ouvrir" i18n-aria-label i18n-title>
-            <i class="fas fa-pen"></i>
-          </button>
-        </div>
-      </div>
-      <div class="cours-mobile-list is-hidden-desktop" *ngIf="!compactMobile">
-        <article class="cours-tile" *ngFor="let cours of getFilteredCours()">
-          <div class="cours-tile-top">
-            <div class="cours-tile-main">
-              <div class="cours-tile-badges"><span class="tag is-primary is-light">{{ getJourLabel(cours.jour_semaine) }}</span></div>
-              <button type="button" class="cours-name-button cours-tile-title" (click)="open(cours)">{{ cours.nom || 'Cours sans nom' }}</button>
-              <p class="cours-tile-line"><span class="icon-text"><span class="icon"><i class="fas fa-clock"></i></span><span i18n>{{ cours.heure }} · {{ cours.duree }} min</span></span></p>
-              <p class="cours-tile-line" *ngIf="getLieuLabel(cours)"><span class="icon-text"><span class="icon"><i class="fas fa-location-dot"></i></span><span>{{ getLieuLabel(cours) }}</span></span></p>
-              <p class="cours-tile-meta" *ngIf="getProfesseurLabel(cours)"><strong i18n>Responsable :</strong> {{ getProfesseurLabel(cours) }}</p>
-              <p class="cours-tile-meta" *ngIf="getGroupesLabel(cours)"><strong i18n>Groupes :</strong> {{ getGroupesLabel(cours) }}</p>
-            </div>
-            <div class="cours-tile-action" *ngIf="isAdmin && vm.multiSelectMode"><label class="checkbox"><input type="checkbox" [checked]="isSelected(cours.id)" (change)="toggleSelection(cours.id)" /></label></div>
-            <div class="cours-tile-action" *ngIf="!(isAdmin && vm.multiSelectMode)"><button class="button is-small is-light" type="button" (click)="open(cours)"><span class="icon"><i class="fas fa-pen"></i></span></button></div>
-          </div>
-        </article>
-      </div>
-    </div>
-    <div *ngIf="getFilteredCours().length === 0" class="cours-empty" i18n>Pas de cours disponibles.</div>
   </div>
-</div>
+  <div list-actions class="as-list-actions">
+    <label class="checkbox exg-mobile-list-toggle"><input type="checkbox" [(ngModel)]="compactMobile" /> <span i18n>Liste simple</span></label>
+    <button class="button as-action-neutral" type="button" (click)="vm.showFilterPanel = !vm.showFilterPanel" [attr.aria-expanded]="vm.showFilterPanel" aria-controls="cours-filters"><i class="fas fa-sliders" aria-hidden="true"></i><span i18n>Filtres</span><span *ngIf="advancedFilterCount" class="as-list-count">{{ advancedFilterCount }}</span></button>
+    <button *ngIf="hasRefreshAvailable" class="button as-action-neutral" type="button" [disabled]="locked" (click)="applyRefresh.emit()"><i class="fas fa-rotate" aria-hidden="true"></i><span>{{ pendingCountLabel || 'Appliquer les nouveautés' }}</span></button>
+    <button type="button" class="button as-action-neutral" (click)="refreshNow.emit()" [disabled]="locked" title="Rafraîchir" aria-label="Rafraîchir" i18n-title i18n-aria-label><i class="fas fa-arrows-rotate" aria-hidden="true"></i><span class="planning-mobile-label-hidden" i18n>Rafraîchir</span></button>
+    <button type="button" class="button as-action-neutral as-list-desktop" (click)="exportExcel()" ><i class="fas fa-file-excel" aria-hidden="true"></i><span i18n>Excel</span></button>
+    <button *ngIf="isAdmin" class="button as-action-neutral" type="button" [disabled]="locked" (click)="toggleMultiSelectMode()" title="Sélection multiple" aria-label="Sélection multiple" i18n-title i18n-aria-label [attr.aria-pressed]="vm.multiSelectMode"><i class="fas fa-check-double" aria-hidden="true"></i><span class="planning-mobile-label-hidden" *ngIf="!vm.multiSelectMode" i18n>Sélection</span><span class="planning-mobile-label-hidden" *ngIf="vm.multiSelectMode" i18n>Quitter la sélection</span></button>
+    <button type="button" class="button as-action-add" (click)="createCours.emit()" [disabled]="locked"><i class="fas fa-plus" aria-hidden="true"></i><span i18n>Créer</span></button>
+  </div>
+  <div list-filters class="as-list-filters" id="cours-filters" [class.filters-open]="vm.showFilterPanel">
+    <div class="as-list-quick-filters">
+      <div class="as-list-filter-group as-list-search">
+        <label for="cours-search" i18n>Rechercher un cours</label>
+        <div class="as-list-search-wrap"><i class="fas fa-search" aria-hidden="true"></i><input id="cours-search" class="input" type="search" [(ngModel)]="vm.filter.filter_nom" [disabled]="locked" placeholder="Nom" i18n-placeholder /></div>
+      </div>
+      <div class="as-list-filter-group">
+        <label for="cours-filter-jour" i18n>Jour</label>
+        <div class="select"><select id="cours-filter-jour" [(ngModel)]="vm.filter.filter_jour" [disabled]="locked">
+          <option [ngValue]="null" i18n>Tous</option><option *ngFor="let jour of vm.refs.liste_jour_filter" [ngValue]="jour">{{ getJourLabel(jour) }}</option>
+        </select></div>
+      </div>
+      <div class="as-list-filter-group planning-filter-wide">
+        <label for="cours-filter-groupe" i18n>Groupe</label>
+        <div class="select"><select id="cours-filter-groupe" [(ngModel)]="vm.filter.filter_groupe" [disabled]="locked">
+          <option [ngValue]="null" i18n>Tous</option><option *ngFor="let g of vm.refs.liste_groupe_filter" [ngValue]="g.nom">{{ g.nom }}</option>
+        </select></div>
+      </div>
+      <button type="button" class="button as-action-neutral" (click)="clearFilters()" [disabled]="locked"><i class="fas fa-eraser" aria-hidden="true"></i><span i18n>Réinitialiser</span></button>
+    </div>
+    <div *ngIf="vm.showFilterPanel" class="as-list-advanced">
+      <div class="as-list-filter-group planning-filter-wide">
+        <label for="cours-filter-lieu" i18n>Lieu</label>
+        <div class="select"><select id="cours-filter-lieu" [(ngModel)]="vm.filter.filter_lieu" [disabled]="locked">
+          <option [ngValue]="null" i18n>Tous</option><option *ngFor="let lieu of vm.refs.liste_lieu_filter" [ngValue]="lieu.key">{{ lieu.value }}</option>
+        </select></div>
+      </div>
+      <div class="as-list-filter-group planning-filter-wide">
+        <label for="cours-filter-prof" i18n>Responsable</label>
+        <div class="select"><select id="cours-filter-prof" [(ngModel)]="vm.filter.filter_prof" [disabled]="locked">
+          <option [ngValue]="null" i18n>Tous</option><option *ngFor="let prof of vm.refs.liste_prof_filter" [ngValue]="prof.key">{{ prof.value }}</option>
+        </select></div>
+      </div>
+    </div>
+  </div>
+  <ng-container list-bulk>
+    <div class="as-list-bulk" *ngIf="isAdmin && vm.multiSelectMode">
+      <span i18n>{{ vm.selectedIds.length || 0 }} sélectionnée(s)</span>
+      <div class="as-list-row-actions">
+        <button class="button as-action-remove" type="button" [disabled]="!!vm.action || !vm.selectedIds.length" (click)="deleteSelection()"><i class="fas fa-trash"></i><span i18n>Supprimer</span></button>
+        <button class="button as-action-neutral" type="button" [disabled]="!!vm.action" (click)="store.clearSelection()"><i class="fas fa-xmark"></i><span i18n>Annuler</span></button>
+      </div>
+    </div>
+    <p class="planning-notice" *ngIf="groupNotice" role="status">{{ groupNotice }} <button type="button" class="notice-dismiss" (click)="groupNotice = ''" title="Fermer" aria-label="Fermer" i18n-title i18n-aria-label><i class="fas fa-xmark"></i></button></p>
+  </ng-container>
+  <div list-content>
+    <div class="as-list-mobile mobile-draft" *ngIf="editing">
+      <span i18n="@@member.mobileDraft">Une modification est en cours.</span>
+      <button class="button as-action-neutral is-small" type="button" [disabled]="groupSaving || inlineSaving" (click)="cancelGroupEdit(); cancelInline()" i18n>Annuler</button>
+    </div>
+    <div *ngIf="filtered.length" class="as-list-desktop">
+      <table class="as-list-table planning-table">
+        <colgroup><col *ngIf="isAdmin && vm.multiSelectMode" class="col-select"><col class="col-name"><col class="col-day"><col class="col-time"><col class="col-prof"><col class="col-place"><col class="col-groups"><col class="col-action"></colgroup>
+        <thead><tr><th *ngIf="isAdmin && vm.multiSelectMode" scope="col" aria-label="Sélection"></th><th scope="col" [attr.aria-sort]="vm.selectedSort === 'nom' ? (vm.selectedSortSens === 'ASC' ? 'ascending' : 'descending') : 'none'"><button class="as-list-sort" type="button" (click)="sort('nom')"><span i18n>Nom</span><i class="fas" [ngClass]="vm.selectedSort === 'nom' ? (vm.selectedSortSens === 'ASC' ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'" aria-hidden="true"></i></button></th><th scope="col" [attr.aria-sort]="vm.selectedSort === 'jour' ? (vm.selectedSortSens === 'ASC' ? 'ascending' : 'descending') : 'none'"><button class="as-list-sort" type="button" (click)="sort('jour')"><span i18n>Jour</span><i class="fas" [ngClass]="vm.selectedSort === 'jour' ? (vm.selectedSortSens === 'ASC' ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'" aria-hidden="true"></i></button></th><th scope="col" i18n>Horaire</th><th scope="col" i18n>Responsable</th><th scope="col" [attr.aria-sort]="vm.selectedSort === 'lieu' ? (vm.selectedSortSens === 'ASC' ? 'ascending' : 'descending') : 'none'"><button class="as-list-sort" type="button" (click)="sort('lieu')"><span i18n>Lieu</span><i class="fas" [ngClass]="vm.selectedSort === 'lieu' ? (vm.selectedSortSens === 'ASC' ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'" aria-hidden="true"></i></button></th><th scope="col" i18n>Groupes</th><th scope="col" class="as-list-center" i18n>Action</th></tr></thead>
+        <tbody>
+          <tr *ngFor="let cours of filtered; trackBy: trackItem" [class.inline-editable]="isAdmin && !vm.multiSelectMode && !locked" [class.planning-editing]="inline?.id === cours.id || groupDraft?.objectId === cours.id" (click)="beginInline(cours)">
+            <td *ngIf="isAdmin && vm.multiSelectMode" class="as-list-center"><input type="checkbox" [checked]="isSelected(cours.id)" [disabled]="!!vm.action" (change)="toggleSelection(cours.id)" [attr.aria-label]="cours.nom" /></td>
+            <ng-container *ngIf="(inline?.id === cours.id ? inline : null) as d; else displayMain">
+              <td><input class="input" type="text" [(ngModel)]="d.nom" [disabled]="inlineSaving" aria-label="Nom" i18n-aria-label /><p *ngIf="inlineError" class="help is-danger" role="alert">{{ inlineError }}</p></td>
+              <td>{{ getJourLabel(cours.jour_semaine) }}</td>
+              <td><div class="inline-stack"><input class="input" type="time" [(ngModel)]="d.heure" [disabled]="inlineSaving" aria-label="Heure de début" i18n-aria-label /><input class="input" type="number" [(ngModel)]="d.duree" [disabled]="inlineSaving" aria-label="Durée en minutes" i18n-aria-label min="0" step="1" /><span class="planning-subline" i18n>Fin : {{ calculerHeureFin(d.heure, d.duree) || '—' }}</span></div></td>
+              <td>{{ getProfesseurLabel(cours) || "—" }}</td>
+              <td><div class="select"><select [(ngModel)]="d.lieu" [disabled]="inlineSaving" aria-label="Lieu" i18n-aria-label><option *ngFor="let l of vm.refs.listeLieu" [ngValue]="l.key">{{ l.value }}</option></select></div></td>
+            </ng-container>
+            <ng-template #displayMain>
+              <td><button class="planning-name" type="button" (click)="$event.stopPropagation(); isAdmin && !vm.multiSelectMode ? beginInline(cours) : open(cours)">{{ cours.nom }}</button></td>
+              <td>{{ getJourLabel(cours.jour_semaine) }}</td>
+              <td><span class="planning-time">{{ cours.heure?.slice(0,5) }} – {{ calculerHeureFin(cours.heure, cours.duree) }}</span><div class="planning-subline">{{ cours.duree }} min</div></td>
+              <td>{{ getProfesseurLabel(cours) || "—" }}</td>
+              <td (click)="$event.stopPropagation()"><div class="planning-place"><span [title]="getLieuLabel(cours)">{{ getLieuLabel(cours) || "—" }}</span><button *ngIf="cours.lieu_id" type="button" class="button as-action-neutral as-list-icon-button" [appCopyLieuAddress]="cours.lieu_id" title="Copier l’adresse du lieu" aria-label="Copier l’adresse du lieu" i18n-title="@@planning.copyAddress" i18n-aria-label="@@planning.copyAddress"><i class="fas fa-copy" aria-hidden="true"></i></button></div></td>
+            </ng-template>
+            <td (click)="$event.stopPropagation()">
+  <ng-container *ngIf="(groupDraft?.objectId === cours.id ? groupDraft : null) as draft; else groupView">
+    <div class="planning-group-edit">
+      <app-group-picker [groups]="draft.groups" [options]="groupOptions" [disabled]="groupSaving" (groupsChange)="draft.groups = $event"></app-group-picker>
+      <div class="as-list-row-actions">
+        <button type="button" class="button as-action-add is-small" (click)="saveGroupEdit()" [disabled]="groupSaving" [class.is-loading]="groupSaving"><i class="fas fa-check" aria-hidden="true"></i><span i18n>Enregistrer</span></button>
+        <button class="button as-action-neutral is-small" type="button" [disabled]="groupSaving" (click)="cancelGroupEdit()" i18n>Annuler</button>
+      </div>
+      <p *ngIf="groupError" class="help is-danger" role="alert">{{ groupError }}</p>
+    </div>
+  </ng-container>
+  <ng-template #groupView>
+    <div class="planning-group-display">
+      <div class="planning-group-tags"><span class="as-list-tag" *ngFor="let gr of cours.groupes">{{ gr.nom }}</span><span *ngIf="!cours.groupes.length" class="planning-subline">—</span></div>
+      <button type="button" class="button as-action-edit as-list-icon-button" (click)="beginGroupEdit(cours)" title="Modifier les groupes" aria-label="Modifier les groupes" i18n-title i18n-aria-label *ngIf="canEditGroups(cours)" [disabled]="locked"><i class="fas fa-pen-to-square" aria-hidden="true"></i></button>
+    </div>
+  </ng-template>
+</td>
+            <td class="as-list-center">
+  <div class="as-list-row-actions planning-row-actions" *ngIf="inline?.id === cours.id; else detailButton">
+    <button type="button" class="button as-action-add as-list-icon-button" (click)="$event.stopPropagation(); saveInline()" title="Enregistrer" aria-label="Enregistrer" i18n-title i18n-aria-label [disabled]="!inlineValid || inlineSaving"><i class="fas fa-check" aria-hidden="true"></i></button>
+    <button type="button" class="button as-action-neutral as-list-icon-button" (click)="$event.stopPropagation(); cancelInline()" title="Annuler" aria-label="Annuler" i18n-title i18n-aria-label [disabled]="inlineSaving"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+  </div>
+  <ng-template #detailButton><button type="button" class="button as-action-edit as-list-icon-button" (click)="$event.stopPropagation(); open(cours)" title="Ouvrir la fiche" aria-label="Ouvrir la fiche" i18n-title i18n-aria-label [disabled]="locked"><i class="fas fa-pen" aria-hidden="true"></i></button></ng-template>
+</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="exg-mobile-quick-list as-list-mobile" *ngIf="compactMobile">
+      <div class="exg-mobile-quick-row" *ngFor="let cours of filtered; trackBy: trackItem">
+        <label *ngIf="isAdmin && vm.multiSelectMode" class="checkbox"><input type="checkbox" [checked]="isSelected(cours.id)" [disabled]="!!vm.action" (change)="toggleSelection(cours.id)" [attr.aria-label]="cours.nom" /></label>
+        <button type="button" class="exg-mobile-quick-name" (click)="open(cours)">{{ cours.nom || 'Cours sans nom' }}</button>
+        <span class="exg-mobile-quick-meta">{{ getJourLabel(cours.jour_semaine) }}</span>
+        <button *ngIf="cours.lieu_id" type="button" class="button as-action-neutral exg-mobile-quick-open" [appCopyLieuAddress]="cours.lieu_id" title="Copier l’adresse du lieu" aria-label="Copier l’adresse du lieu" i18n-title="@@planning.copyAddress" i18n-aria-label="@@planning.copyAddress"><i class="fas fa-copy" aria-hidden="true"></i></button>
+        <button type="button" class="button as-action-edit exg-mobile-quick-open" [disabled]="locked" (click)="open(cours)" title="Ouvrir la fiche" aria-label="Ouvrir la fiche" i18n-title i18n-aria-label><i class="fas fa-pen" aria-hidden="true"></i></button>
+      </div>
+    </div>
+    <div class="planning-mobile-cards as-list-mobile" *ngIf="!compactMobile">
+      <article class="planning-mobile-card" *ngFor="let cours of filtered; trackBy: trackItem">
+        <div class="planning-card-top">
+          <div class="planning-card-main">
+            <div class="planning-card-badges"><span class="as-list-tag">{{ getJourLabel(cours.jour_semaine) }}</span></div>
+            <button type="button" class="planning-name planning-card-title" (click)="open(cours)">{{ cours.nom }}</button>
+            <p class="planning-card-line"><i class="fas fa-clock"></i>{{ cours.heure?.slice(0,5) }} – {{ calculerHeureFin(cours.heure, cours.duree) }} · {{ cours.duree }} min</p>
+            <p class="planning-card-line" *ngIf="getLieuLabel(cours)"><i class="fas fa-location-dot"></i><span>{{ getLieuLabel(cours) }}</span><button *ngIf="cours.lieu_id" type="button" class="button as-action-neutral as-list-icon-button" [appCopyLieuAddress]="cours.lieu_id" title="Copier l’adresse du lieu" aria-label="Copier l’adresse du lieu" i18n-title="@@planning.copyAddress" i18n-aria-label="@@planning.copyAddress"><i class="fas fa-copy" aria-hidden="true"></i></button></p>
+            <p class="planning-card-line" *ngIf="getProfesseurLabel(cours)"><i class="fas fa-user"></i>{{ getProfesseurLabel(cours) }}</p>
+            <div class="planning-group-tags"><span class="as-list-tag" *ngFor="let g of cours.groupes">{{ g.nom }}</span></div>
+          </div>
+          <input *ngIf="isAdmin && vm.multiSelectMode" type="checkbox" [checked]="isSelected(cours.id)" [disabled]="!!vm.action" (change)="toggleSelection(cours.id)" [attr.aria-label]="cours.nom" />
+          <button type="button" class="button as-action-edit as-list-icon-button" (click)="open(cours)" title="Ouvrir la fiche" aria-label="Ouvrir la fiche" i18n-title i18n-aria-label *ngIf="!(isAdmin && vm.multiSelectMode)" [disabled]="locked"><i class="fas fa-pen" aria-hidden="true"></i></button>
+        </div>
+      </article>
+    </div>
+    <div *ngIf="!filtered.length" class="as-list-empty" i18n>Aucun cours ne correspond aux filtres.</div>
+  </div>
+</app-list-panel>

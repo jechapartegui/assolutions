@@ -21,6 +21,7 @@ import { SeanceEditorComponent } from './seance-editor/seance-editor.component';
 import { SeanceListComponent } from './seance-list/seance-list.component';
 import { CoursEditorComponent } from './cours-editor/cours-editor.component';
 import { CoursListComponent } from './cours-list/cours-list.component';
+import { GroupPickerComponent } from './component/group-picker/group-picker.component';
 import { ListPanelComponent } from './component/list-panel/list-panel.component';
 import { AdherentListComponent } from './adherent/list/adherent-list.component';
 import { AdherentEditorComponent } from './adherent/detail/adherent-editor.component';
@@ -110,6 +111,7 @@ import { CoursStore } from '../store/cours.store';
     AdherentComponent,
     AdherentListComponent,
     ListPanelComponent,
+    GroupPickerComponent,
     AdherentEditorComponent,
     GroupeComponent,
     AddInfoEditorComponent,

@@ -2,7 +2,7 @@
 import { ProjectId } from '../common/decorators/project-id.decorator';
 import { ProjectAdminGuard } from '../common/guards/project-admin.guard';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
-import { CreateLienGroupeDto, UpdateLienGroupeDto, UpdateGroupesForPersonneDto } from './lien_groupe.dto';
+import { CreateLienGroupeDto, UpdateLienGroupeDto, UpdateGroupesForPersonneDto, UpdatePlanningGroupesDto } from './lien_groupe.dto';
 import { LienGroupeService } from './lien_groupe.service';
 
 @Controller('lien-groupe')
@@ -31,6 +31,12 @@ export class LienGroupeController {
   @Post('updateGroupesForPersonne')
   updateGroupesForPersonne(@Req() req: { projectId: number }, @Body() dto: UpdateGroupesForPersonneDto) {
     return this.service.updateGroupesForPersonne(req.projectId, dto);
+  }
+
+  @UseGuards(JwtAuthGuard, ProjectAdminGuard)
+  @Post('updatePlanningGroupes')
+  updatePlanningGroupes(@Req() req: { projectId: number }, @Body() dto: UpdatePlanningGroupesDto) {
+    return this.service.updatePlanningGroupes(req.projectId, dto);
   }
 
   // ✅ UPDATE via POST

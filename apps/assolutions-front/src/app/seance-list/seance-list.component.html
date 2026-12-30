@@ -1,129 +1,154 @@
-<div class="seance-main-card">
-  <header class="seance-card-header">
-    <div class="seance-card-title">
-      <p class="title is-6 mb-1" i18n>Liste des séances ({{ getFilteredSeances().length }})</p>
-      <p class="subtitle is-7 mb-0" i18n>Saison {{ vm.activeSaison?.nom || 'non définie' }}</p>
+@let filtered = getFilteredSeances();
+<app-list-panel>
+  <div list-title class="as-list-heading">
+    <h1><span i18n>Séances</span><span class="as-list-count">{{ filtered.length }} / {{ vm.list.length }}</span></h1>
+    <div class="as-list-meta">
+      <span i18n>Saison {{ vm.activeSaison?.nom || 'non définie' }}</span>
+      <span *ngIf="vm.lastLoadedAt" i18n>Actualisé à {{ vm.lastLoadedAt | date:'HH:mm' }}</span>
     </div>
-
-    <div class="buttons is-flex-wrap-wrap seance-card-actions">
-      <label class="checkbox exg-mobile-list-toggle" title="Basculer entre liste simple et fiches détaillées" i18n i18n-title>
-        <input type="checkbox" [(ngModel)]="compactMobile" />
-        Liste simple
-      </label>
-      <button class="button is-light" type="button" (click)="vm.showFilterPanel = !vm.showFilterPanel"><span class="icon"><i class="fas fa-sliders"></i></span><span i18n>Filtres</span></button>
-      <button class="button is-success is-light mobile-optional-action" type="button" (click)="exportExcel()"><span class="icon"><i class="fas fa-file-excel"></i></span><span i18n>Excel</span></button>
-      <button class="button is-primary is-light" type="button" (click)="createSeance.emit(false)"><span class="icon"><i class="fas fa-plus"></i></span><span i18n>Créer</span></button>
-      <button class="button is-link is-light" type="button" (click)="createSeance.emit(true)"><span class="icon"><i class="fas fa-layer-group"></i></span><span i18n>Créer une série</span></button>
-      <button *ngIf="isAdmin" class="button is-warning is-light seance-multi-action" type="button" [disabled]="!!vm.action" (click)="toggleMultiSelectMode()"><span class="icon"><i class="fas fa-check-double"></i></span><span *ngIf="!vm.multiSelectMode" i18n>Sélection multiple</span><span *ngIf="vm.multiSelectMode" i18n>Quitter la sélection</span></button>
-    </div>
-
-    <div class="seance-bulk-toolbar" *ngIf="isAdmin && vm.multiSelectMode">
-      <span class="tag is-warning is-light" i18n>{{ vm.selectedIds?.length || 0 }} sélectionnée(s)</span>
-      <div class="buttons mb-0">
-        <button class="button is-danger is-light" type="button" [disabled]="!!vm.action || !(vm.selectedIds?.length)" (click)="deleteSelection()"><span class="icon"><i class="fas fa-trash"></i></span><span i18n>Supprimer</span></button>
-        <button class="button is-light" type="button" [disabled]="!!vm.action" (click)="store.clearSelection()"><span class="icon"><i class="fas fa-xmark"></i></span><span i18n>Annuler</span></button>
-      </div>
-    </div>
-  </header>
-
-  <div class="seance-card-body">
-    <div *ngIf="vm.showFilterPanel" class="seance-filter-panel">
-      <div class="seance-filter-panel-inner">
-        <div class="columns is-multiline is-variable is-2">
-          <div class="column is-12-mobile is-6-tablet is-4-desktop"><label class="label" i18n>Nom</label><input class="input" [(ngModel)]="vm.filter.filter_nom" /></div>
-          <div class="column is-12-mobile is-6-tablet is-4-desktop"><label class="label" i18n>Lieu</label><div class="select is-fullwidth"><select [(ngModel)]="vm.filter.filter_lieu"><option [ngValue]="null" i18n>Tous</option><option *ngFor="let lieu of vm.refs.liste_lieu_filter" [ngValue]="lieu">{{ lieu }}</option></select></div></div>
-          <div class="column is-12-mobile is-6-tablet is-4-desktop"><label class="label" i18n>Statut</label><div class="select is-fullwidth"><select [(ngModel)]="vm.filter.filter_statut"><option [ngValue]="null" i18n>Tous</option><option *ngFor="let s of vm.refs.listeStatuts" [ngValue]="s">{{ s }}</option></select></div></div>
-          <div class="column is-12-mobile is-6-tablet is-4-desktop">
-            <label class="label" for="seance-type-filter" i18n="@@session.type">Type</label>
-            <div class="select is-fullwidth">
-              <select id="seance-type-filter" [(ngModel)]="vm.filter.filter_type">
-                <option [ngValue]="null" i18n>Tous</option>
-                <option *ngFor="let type of seanceTypes" [ngValue]="type.value">{{ type.label }}</option>
-              </select>
-            </div>
-          </div>
-          <div class="column is-12-mobile is-6-tablet is-3-desktop"><label class="label" i18n>Du</label><input class="input" type="date" [(ngModel)]="vm.filter.filter_date_apres" /></div>
-          <div class="column is-12-mobile is-6-tablet is-3-desktop"><label class="label" i18n>Au</label><input class="input" type="date" [(ngModel)]="vm.filter.filter_date_avant" /></div>
-          <div class="column is-12-mobile is-6-tablet is-3-desktop"><label class="label" i18n>Professeur</label><input class="input" [(ngModel)]="vm.filter.filter_prof" /></div>
-          <div class="column is-12-mobile is-6-tablet is-3-desktop"><label class="label" i18n>Groupe</label><div class="select is-fullwidth"><select [(ngModel)]="vm.filter.filter_groupe"><option [ngValue]="null" i18n>Tous</option><option *ngFor="let g of vm.refs.liste_groupe_filter" [ngValue]="g.nom">{{ g.nom }}</option></select></div></div>
-        </div>
-        <div class="buttons mt-2 mb-0"><button class="button is-light" type="button" (click)="clearFilters()"><span class="icon"><i class="fas fa-eraser"></i></span><span i18n>Réinitialiser</span></button><button class="button is-light" type="button" (click)="vm.showFilterPanel = false"><span class="icon"><i class="fas fa-xmark"></i></span><span i18n>Fermer</span></button></div>
-      </div>
-    </div>
-
-    <div class="seance-scroll-zone" *ngIf="getFilteredSeances().length > 0">
-      <div class="seance-table-wrapper is-hidden-touch">
-        <table class="table is-fullwidth is-hoverable seance-table">
-          <thead><tr><th *ngIf="isAdmin && vm.multiSelectMode"></th><th (click)="sort('nom')" class="is-clickable" i18n>Nom</th><th (click)="sort('cours')" class="is-clickable" i18n>Cours / Type</th><th (click)="sort('date')" class="is-clickable" i18n>Date</th><th i18n>Heure / Durée</th><th i18n>Professeurs</th><th (click)="sort('lieu')" class="is-clickable" i18n>Lieu</th><th i18n>Groupes</th><th i18n>Statut</th><th i18n>Action</th></tr></thead>
-          <tbody><tr *ngFor="let seance of getFilteredSeances()" [class.inline-editable]="isAdmin && !vm.multiSelectMode && !inline" (click)="beginInline(seance)">
-            <td *ngIf="isAdmin && vm.multiSelectMode"><label class="checkbox"><input type="checkbox" [checked]="isSelected(seance.id)" [disabled]="!!vm.action" (change)="toggleSelection(seance.id)" /></label></td>
-<ng-container *ngIf="isAdmin && inline?.id === seance.id; else displayRow"><ng-container *ngIf="inline as d">
-<td><input class="input is-small inline-field" type="text" [(ngModel)]="d.nom" [disabled]="inlineSaving" aria-label="Nom" i18n-aria-label  /><p *ngIf="inlineError" class="help is-danger" role="alert">{{ inlineError }}</p></td>
-<td><span *ngIf="d.typeLocked">{{ getTypeLabel(seance) }}</span><div *ngIf="!d.typeLocked" class="select is-small inline-field"><select [(ngModel)]="d.type" [disabled]="inlineSaving" aria-label="Type" i18n-aria-label><ng-container *ngFor="let t of seanceTypes"><option *ngIf="t.value !== 'ENTRAINEMENT'" [ngValue]="t.value">{{ t.label }}</option></ng-container></select></div></td>
-<td><input class="input is-small inline-field" type="date" [(ngModel)]="d.date" [disabled]="inlineSaving" aria-label="Date" i18n-aria-label  /></td>
-<td><div class="inline-stack"><input class="input is-small inline-field" type="time" [(ngModel)]="d.heure" [disabled]="inlineSaving" aria-label="Heure de début" i18n-aria-label  /><input class="input is-small inline-field" type="number" [(ngModel)]="d.duree" [disabled]="inlineSaving" aria-label="Durée en minutes" i18n-aria-label min="0" step="1" /><span class="is-size-7" i18n>Fin : {{ calculerHeureFin(d.heure, d.duree) || '—' }}</span></div></td>
-<td><div class="tags is-small"><span class="tag is-success" *ngFor="let prof of seance.seanceProfesseurs">{{ prof.prenom }} {{ prof.nom }}</span></div></td>
-<td><div class="select is-small inline-field"><select [(ngModel)]="d.lieu" [disabled]="inlineSaving" aria-label="Lieu" i18n-aria-label><option *ngFor="let l of vm.refs.listeLieu" [ngValue]="l.key">{{ l.value }}</option></select></div></td>
-<td><div class="tags is-small"><span class="tag is-info is-light" *ngFor="let gr of seance.groupes">{{ gr.nom }}</span></div></td>
-<td><span class="tag" [ngClass]="getStatutClass(seance)">{{ seance.statut }}</span></td><td><div class="inline-row-actions">
-<button class="button is-small is-success" type="button" [disabled]="!inlineValid || inlineSaving" (click)="$event.stopPropagation(); saveInline()" title="Enregistrer" i18n-title aria-label="Enregistrer" i18n-aria-label><i class="fas fa-check"></i></button>
-<button class="button is-small is-light" type="button" [disabled]="inlineSaving" (click)="$event.stopPropagation(); cancelInline()" title="Annuler" i18n-title aria-label="Annuler" i18n-aria-label><i class="fas fa-xmark"></i></button>
-</div></td>
-</ng-container></ng-container><ng-template #displayRow>
-            <td><button class="seance-name-button" type="button" (click)="$event.stopPropagation(); isAdmin && !vm.multiSelectMode ? beginInline(seance) : open(seance)">{{ seance.nom }}</button></td>
-            <td>{{ getTypeLabel(seance) }}</td>
-            <td>{{ seance.date_seance | date:'dd/MM/yyyy' }}</td>
-            <td>{{ seance.heure_debut }} - {{ calculerHeureFin(seance.heure_debut, seance.duree_seance) }}</td>
-            <td><div class="tags is-small"><span class="tag is-success" *ngFor="let prof of seance.seanceProfesseurs">{{ prof.prenom }} {{ prof.nom }}</span></div></td>
-            <td>
-              <button *ngIf="seance.lieu_nom" type="button" class="button is-ghost is-small px-0" (click)="$event.stopPropagation()" [appCopyLieuAddress]="seance.lieu_id" i18n-title title="Cliquer pour copier l'adresse">
-                {{ seance.lieu_nom }}
-              </button>
-            </td>
-            <td><div class="tags is-small"><span class="tag is-info is-light" *ngFor="let gr of seance.groupes">{{ gr.nom }}</span></div></td>
-            <td><span class="tag" [ngClass]="getStatutClass(seance)">{{ seance.statut }}</span></td>
-            <td><button class="button is-small is-light" type="button" (click)="$event.stopPropagation(); open(seance)"><span class="icon"><i class="fas fa-pen"></i></span></button></td>
-          </ng-template>
-</tr></tbody>
-        </table>
-      </div>
-
-      <div class="exg-mobile-quick-list is-hidden-desktop" *ngIf="compactMobile">
-        <div class="exg-mobile-quick-row" *ngFor="let seance of getFilteredSeances()">
-          <label *ngIf="isAdmin && vm.multiSelectMode" class="checkbox exg-mobile-quick-check">
-            <input type="checkbox" [checked]="isSelected(seance.id)" [disabled]="!!vm.action" (change)="toggleSelection(seance.id)" />
-          </label>
-          <button type="button" class="exg-mobile-quick-name" (click)="open(seance)">
-            {{ seance.nom || 'Séance sans nom' }}
-          </button>
-          <span class="exg-mobile-quick-meta">{{ seance.date_seance | date:'dd/MM' }}</span>
-          <button type="button" class="exg-mobile-quick-open" (click)="open(seance)" aria-label="Ouvrir" title="Ouvrir" i18n-aria-label i18n-title>
-            <i class="fas fa-pen"></i>
-          </button>
-        </div>
-      </div>
-      <div class="seance-mobile-list is-hidden-desktop" *ngIf="!compactMobile">
-        <article class="seance-tile" *ngFor="let seance of getFilteredSeances()">
-          <div class="seance-tile-top">
-            <div class="seance-tile-main">
-              <div class="seance-tile-badges"><span class="tag is-primary is-light">{{ getTypeLabel(seance) }}</span><span class="tag" [ngClass]="getStatutClass(seance)">{{ seance.statut }}</span></div>
-              <button type="button" class="seance-name-button seance-tile-title" (click)="open(seance)">{{ seance.nom || 'Séance sans nom' }}</button>
-              <p class="seance-tile-line"><span class="icon-text"><span class="icon"><i class="fas fa-calendar-days"></i></span><span>{{ seance.date_seance | date:'dd/MM/yyyy' }}</span></span></p>
-              <p class="seance-tile-line"><span class="icon-text"><span class="icon"><i class="fas fa-clock"></i></span><span>{{ seance.heure_debut }} - {{ calculerHeureFin(seance.heure_debut, seance.duree_seance) }}</span></span></p>
-              <p class="seance-tile-line" *ngIf="seance.lieu_nom">
-                <button type="button" class="button is-ghost is-small px-0" [appCopyLieuAddress]="seance.lieu_id" i18n-title title="Cliquer pour copier l'adresse">
-                  <span class="icon-text"><span class="icon"><i class="fas fa-location-dot"></i></span><span>{{ seance.lieu_nom }}</span></span>
-                </button>
-              </p>
-              <p class="seance-tile-meta" *ngIf="getProfesseursLabel(seance)"><strong i18n>Encadrants :</strong> {{ getProfesseursLabel(seance) }}</p>
-              <p class="seance-tile-meta" *ngIf="getGroupesLabel(seance)"><strong i18n>Groupes :</strong> {{ getGroupesLabel(seance) }}</p>
-            </div>
-            <div class="seance-tile-action" *ngIf="isAdmin && vm.multiSelectMode"><label class="checkbox"><input type="checkbox" [checked]="isSelected(seance.id)" [disabled]="!!vm.action" (change)="toggleSelection(seance.id)" /></label></div>
-            <div class="seance-tile-action" *ngIf="!(isAdmin && vm.multiSelectMode)"><button class="button is-small is-light" type="button" (click)="open(seance)"><span class="icon"><i class="fas fa-pen"></i></span></button></div>
-          </div>
-        </article>
-      </div>
-    </div>
-    <div *ngIf="getFilteredSeances().length === 0" class="seance-empty" i18n>Pas de séances disponibles.</div>
   </div>
-</div>
+  <div list-actions class="as-list-actions">
+    <label class="checkbox exg-mobile-list-toggle"><input type="checkbox" [(ngModel)]="compactMobile" /> <span i18n>Liste simple</span></label>
+    <button class="button as-action-neutral" type="button" (click)="vm.showFilterPanel = !vm.showFilterPanel" [attr.aria-expanded]="vm.showFilterPanel" aria-controls="seance-filters"><i class="fas fa-sliders" aria-hidden="true"></i><span i18n>Filtres</span><span *ngIf="advancedFilterCount" class="as-list-count">{{ advancedFilterCount }}</span></button>
+    <button *ngIf="hasRefreshAvailable" class="button as-action-neutral" type="button" [disabled]="locked" (click)="applyRefresh.emit()"><i class="fas fa-rotate" aria-hidden="true"></i><span>{{ pendingCountLabel || 'Appliquer les nouveautés' }}</span></button>
+    <button type="button" class="button as-action-neutral" (click)="refreshNow.emit()" [disabled]="locked" title="Rafraîchir" aria-label="Rafraîchir" i18n-title i18n-aria-label><i class="fas fa-arrows-rotate" aria-hidden="true"></i><span class="planning-mobile-label-hidden" i18n>Rafraîchir</span></button>
+    <button type="button" class="button as-action-neutral as-list-desktop" (click)="exportExcel()" ><i class="fas fa-file-excel" aria-hidden="true"></i><span i18n>Excel</span></button>
+    <a class="button as-action-neutral" [routerLink]="locked ? null : ['/calendrier']" [attr.aria-disabled]="locked" title="Calendriers" aria-label="Calendriers" i18n-title i18n-aria-label><i class="fas fa-calendar-days" aria-hidden="true"></i><span class="planning-mobile-label-hidden" i18n>Calendriers</span></a>
+    <button *ngIf="isAdmin" class="button as-action-neutral" type="button" [disabled]="locked" (click)="toggleMultiSelectMode()" title="Sélection multiple" aria-label="Sélection multiple" i18n-title i18n-aria-label [attr.aria-pressed]="vm.multiSelectMode"><i class="fas fa-check-double" aria-hidden="true"></i><span class="planning-mobile-label-hidden" *ngIf="!vm.multiSelectMode" i18n>Sélection</span><span class="planning-mobile-label-hidden" *ngIf="vm.multiSelectMode" i18n>Quitter la sélection</span></button>
+    <button type="button" class="button as-action-add" (click)="createSeance.emit(false)" [disabled]="locked"><i class="fas fa-plus" aria-hidden="true"></i><span i18n>Créer</span></button>
+    <button type="button" class="button as-action-add" (click)="createSeance.emit(true)" [disabled]="locked" title="Créer une série" aria-label="Créer une série" i18n-title i18n-aria-label><i class="fas fa-layer-group" aria-hidden="true"></i><span class="planning-mobile-label-hidden" i18n>Créer une série</span><span class="as-list-mobile" i18n>Série</span></button>
+  </div>
+  <div list-filters class="as-list-filters" id="seance-filters" [class.filters-open]="vm.showFilterPanel">
+    <div class="as-list-quick-filters">
+      <div class="as-list-filter-group as-list-search">
+        <label for="seance-search" i18n>Rechercher une séance</label>
+        <div class="as-list-search-wrap"><i class="fas fa-search" aria-hidden="true"></i><input id="seance-search" class="input" type="search" [(ngModel)]="vm.filter.filter_nom" [disabled]="locked" placeholder="Nom" i18n-placeholder /></div>
+      </div>
+      <div class="as-list-filter-group">
+        <label for="seance-filter-type" i18n>Type</label>
+        <div class="select"><select id="seance-filter-type" [(ngModel)]="vm.filter.filter_type" [disabled]="locked">
+          <option [ngValue]="null" i18n>Tous</option><option *ngFor="let type of seanceTypes" [ngValue]="type.value">{{ type.label }}</option>
+        </select></div>
+      </div>
+      <div class="as-list-filter-group">
+        <label for="seance-filter-statut" i18n>Statut</label>
+        <div class="select"><select id="seance-filter-statut" [(ngModel)]="vm.filter.filter_statut" [disabled]="locked">
+          <option [ngValue]="null" i18n>Tous</option><option *ngFor="let statut of vm.refs.listeStatuts" [ngValue]="statut">{{ getStatusLabel(statut) }}</option>
+        </select></div>
+      </div>
+      <div class="as-list-filter-group planning-filter-date"><label for="seance-filter-date_apres" i18n>Du</label><input id="seance-filter-date_apres" class="input" type="date" [(ngModel)]="vm.filter.filter_date_apres" [disabled]="locked" /></div>
+      <div class="as-list-filter-group planning-filter-date"><label for="seance-filter-date_avant" i18n>Au</label><input id="seance-filter-date_avant" class="input" type="date" [(ngModel)]="vm.filter.filter_date_avant" [disabled]="locked" /></div>
+      <button type="button" class="button as-action-neutral" (click)="clearFilters()" [disabled]="locked"><i class="fas fa-eraser" aria-hidden="true"></i><span i18n>Réinitialiser</span></button>
+    </div>
+    <div *ngIf="vm.showFilterPanel" class="as-list-advanced">
+      <div class="as-list-filter-group planning-filter-wide">
+        <label for="seance-filter-lieu" i18n>Lieu</label>
+        <div class="select"><select id="seance-filter-lieu" [(ngModel)]="vm.filter.filter_lieu" [disabled]="locked">
+          <option [ngValue]="null" i18n>Tous</option><option *ngFor="let lieu of vm.refs.liste_lieu_filter" [ngValue]="lieu">{{ lieu }}</option>
+        </select></div>
+      </div>
+      <div class="as-list-filter-group planning-filter-wide"><label for="seance-prof" i18n>Professeur</label><input id="seance-prof" class="input" [(ngModel)]="vm.filter.filter_prof" [disabled]="locked" /></div>
+      <div class="as-list-filter-group planning-filter-wide">
+        <label for="seance-filter-groupe" i18n>Groupe</label>
+        <div class="select"><select id="seance-filter-groupe" [(ngModel)]="vm.filter.filter_groupe" [disabled]="locked">
+          <option [ngValue]="null" i18n>Tous</option><option *ngFor="let g of vm.refs.liste_groupe_filter" [ngValue]="g.nom">{{ g.nom }}</option>
+        </select></div>
+      </div>
+    </div>
+  </div>
+  <ng-container list-bulk>
+    <div class="as-list-bulk" *ngIf="isAdmin && vm.multiSelectMode">
+      <span i18n>{{ vm.selectedIds.length || 0 }} sélectionnée(s)</span>
+      <div class="as-list-row-actions">
+        <button class="button as-action-remove" type="button" [disabled]="!!vm.action || !vm.selectedIds.length" (click)="deleteSelection()"><i class="fas fa-trash"></i><span i18n>Supprimer</span></button>
+        <button class="button as-action-neutral" type="button" [disabled]="!!vm.action" (click)="store.clearSelection()"><i class="fas fa-xmark"></i><span i18n>Annuler</span></button>
+      </div>
+    </div>
+    <p class="planning-notice" *ngIf="groupNotice" role="status">{{ groupNotice }} <button type="button" class="notice-dismiss" (click)="groupNotice = ''" title="Fermer" aria-label="Fermer" i18n-title i18n-aria-label><i class="fas fa-xmark"></i></button></p>
+  </ng-container>
+  <div list-content>
+    <div class="as-list-mobile mobile-draft" *ngIf="editing">
+      <span i18n="@@member.mobileDraft">Une modification est en cours.</span>
+      <button class="button as-action-neutral is-small" type="button" [disabled]="groupSaving || inlineSaving" (click)="cancelGroupEdit(); cancelInline()" i18n>Annuler</button>
+    </div>
+    <div *ngIf="filtered.length" class="as-list-desktop">
+      <table class="as-list-table planning-table session-table">
+        <colgroup><col *ngIf="isAdmin && vm.multiSelectMode" class="col-select"><col class="col-name"><col class="col-type"><col class="col-date"><col class="col-time"><col class="col-prof"><col class="col-place"><col class="col-groups"><col class="col-status"><col class="col-action"></colgroup>
+        <thead><tr><th *ngIf="isAdmin && vm.multiSelectMode" scope="col" aria-label="Sélection"></th><th scope="col" [attr.aria-sort]="vm.selectedSort === 'nom' ? (vm.selectedSortSens === 'ASC' ? 'ascending' : 'descending') : 'none'"><button class="as-list-sort" type="button" (click)="sort('nom')"><span i18n>Nom</span><i class="fas" [ngClass]="vm.selectedSort === 'nom' ? (vm.selectedSortSens === 'ASC' ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'" aria-hidden="true"></i></button></th><th scope="col" [attr.aria-sort]="vm.selectedSort === 'cours' ? (vm.selectedSortSens === 'ASC' ? 'ascending' : 'descending') : 'none'"><button class="as-list-sort" type="button" (click)="sort('cours')"><span i18n>Cours / Type</span><i class="fas" [ngClass]="vm.selectedSort === 'cours' ? (vm.selectedSortSens === 'ASC' ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'" aria-hidden="true"></i></button></th><th scope="col" [attr.aria-sort]="vm.selectedSort === 'date' ? (vm.selectedSortSens === 'ASC' ? 'ascending' : 'descending') : 'none'"><button class="as-list-sort" type="button" (click)="sort('date')"><span i18n>Date</span><i class="fas" [ngClass]="vm.selectedSort === 'date' ? (vm.selectedSortSens === 'ASC' ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'" aria-hidden="true"></i></button></th><th scope="col" i18n>Horaire</th><th scope="col" i18n>Encadrants</th><th scope="col" [attr.aria-sort]="vm.selectedSort === 'lieu' ? (vm.selectedSortSens === 'ASC' ? 'ascending' : 'descending') : 'none'"><button class="as-list-sort" type="button" (click)="sort('lieu')"><span i18n>Lieu</span><i class="fas" [ngClass]="vm.selectedSort === 'lieu' ? (vm.selectedSortSens === 'ASC' ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'" aria-hidden="true"></i></button></th><th scope="col" i18n>Groupes</th><th scope="col" i18n>Statut</th><th scope="col" class="as-list-center" i18n>Action</th></tr></thead>
+        <tbody>
+          <tr *ngFor="let seance of filtered; trackBy: trackItem" [class.inline-editable]="isAdmin && !vm.multiSelectMode && !locked" [class.planning-editing]="inline?.id === seance.id || groupDraft?.objectId === seance.id" (click)="beginInline(seance)">
+            <td *ngIf="isAdmin && vm.multiSelectMode" class="as-list-center"><input type="checkbox" [checked]="isSelected(seance.id)" [disabled]="!!vm.action" (change)="toggleSelection(seance.id)" [attr.aria-label]="seance.nom" /></td>
+            <ng-container *ngIf="(inline?.id === seance.id ? inline : null) as d; else displayMain">
+              <td><input class="input" type="text" [(ngModel)]="d.nom" [disabled]="inlineSaving" aria-label="Nom" i18n-aria-label /><p *ngIf="inlineError" class="help is-danger" role="alert">{{ inlineError }}</p></td>
+              <td><span *ngIf="d.typeLocked">{{ getTypeLabel(seance) }}</span><div *ngIf="!d.typeLocked" class="select"><select [(ngModel)]="d.type" [disabled]="inlineSaving" aria-label="Type" i18n-aria-label><ng-container *ngFor="let t of seanceTypes"><option *ngIf="t.value !== 'ENTRAINEMENT'" [ngValue]="t.value">{{ t.label }}</option></ng-container></select></div></td>
+              <td><input class="input" type="date" [(ngModel)]="d.date" [disabled]="inlineSaving" aria-label="Date" i18n-aria-label /></td>
+              <td><div class="inline-stack"><input class="input" type="time" [(ngModel)]="d.heure" [disabled]="inlineSaving" aria-label="Heure de début" i18n-aria-label /><input class="input" type="number" [(ngModel)]="d.duree" [disabled]="inlineSaving" aria-label="Durée en minutes" i18n-aria-label min="0" step="1" /><span class="planning-subline" i18n>Fin : {{ calculerHeureFin(d.heure, d.duree) || '—' }}</span></div></td>
+              <td><div class="planning-group-tags"><span class="as-list-tag" *ngFor="let prof of seance.seanceProfesseurs">{{ prof.prenom }} {{ prof.nom }}</span></div></td>
+              <td><div class="select"><select [(ngModel)]="d.lieu" [disabled]="inlineSaving" aria-label="Lieu" i18n-aria-label><option *ngFor="let l of vm.refs.listeLieu" [ngValue]="l.key">{{ l.value }}</option></select></div></td>
+            </ng-container>
+            <ng-template #displayMain>
+              <td><button class="planning-name" type="button" (click)="$event.stopPropagation(); isAdmin && !vm.multiSelectMode ? beginInline(seance) : open(seance)">{{ seance.nom }}</button></td>
+              <td>{{ getTypeLabel(seance) }}</td><td class="planning-time">{{ seance.date_seance | date:'dd/MM/yyyy' }}</td>
+              <td><span class="planning-time">{{ seance.heure_debut?.slice(0,5) }} – {{ calculerHeureFin(seance.heure_debut, seance.duree_seance) }}</span><div class="planning-subline">{{ seance.duree_seance }} min</div></td>
+              <td><div class="planning-group-tags"><span class="as-list-tag" *ngFor="let prof of seance.seanceProfesseurs">{{ prof.prenom }} {{ prof.nom }}</span></div></td>
+              <td (click)="$event.stopPropagation()"><div class="planning-place"><span [title]="seance.lieu_nom">{{ seance.lieu_nom || "—" }}</span><button *ngIf="seance.lieu_id" type="button" class="button as-action-neutral as-list-icon-button" [appCopyLieuAddress]="seance.lieu_id" title="Copier l’adresse du lieu" aria-label="Copier l’adresse du lieu" i18n-title="@@planning.copyAddress" i18n-aria-label="@@planning.copyAddress"><i class="fas fa-copy" aria-hidden="true"></i></button></div></td>
+            </ng-template>
+            <td (click)="$event.stopPropagation()">
+  <ng-container *ngIf="(groupDraft?.objectId === seance.id ? groupDraft : null) as draft; else groupView">
+    <div class="planning-group-edit">
+      <app-group-picker [groups]="draft.groups" [options]="groupOptions" [disabled]="groupSaving" (groupsChange)="draft.groups = $event"></app-group-picker>
+      <div class="as-list-row-actions">
+        <button type="button" class="button as-action-add is-small" (click)="saveGroupEdit()" [disabled]="groupSaving" [class.is-loading]="groupSaving"><i class="fas fa-check" aria-hidden="true"></i><span i18n>Enregistrer</span></button>
+        <button class="button as-action-neutral is-small" type="button" [disabled]="groupSaving" (click)="cancelGroupEdit()" i18n>Annuler</button>
+      </div>
+      <p *ngIf="groupError" class="help is-danger" role="alert">{{ groupError }}</p>
+    </div>
+  </ng-container>
+  <ng-template #groupView>
+    <div class="planning-group-display">
+      <div class="planning-group-tags"><span class="as-list-tag" *ngFor="let gr of seance.groupes">{{ gr.nom }}</span><span *ngIf="!seance.groupes.length" class="planning-subline">—</span></div>
+      <button type="button" class="button as-action-edit as-list-icon-button" (click)="beginGroupEdit(seance)" title="Modifier les groupes" aria-label="Modifier les groupes" i18n-title i18n-aria-label *ngIf="canEditGroups(seance)" [disabled]="locked"><i class="fas fa-pen-to-square" aria-hidden="true"></i></button>
+    </div>
+  </ng-template>
+</td>
+            <td><span class="status-chip" [class.status-planned]="seance.statut === 'prévue'" [class.status-completed]="seance.statut === 'réalisée'" [class.status-cancelled]="seance.statut === 'annulée'">{{ getStatusLabel(seance.statut) }}</span></td>
+            <td class="as-list-center">
+  <div class="as-list-row-actions planning-row-actions" *ngIf="inline?.id === seance.id; else detailButton">
+    <button type="button" class="button as-action-add as-list-icon-button" (click)="$event.stopPropagation(); saveInline()" title="Enregistrer" aria-label="Enregistrer" i18n-title i18n-aria-label [disabled]="!inlineValid || inlineSaving"><i class="fas fa-check" aria-hidden="true"></i></button>
+    <button type="button" class="button as-action-neutral as-list-icon-button" (click)="$event.stopPropagation(); cancelInline()" title="Annuler" aria-label="Annuler" i18n-title i18n-aria-label [disabled]="inlineSaving"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+  </div>
+  <ng-template #detailButton><button type="button" class="button as-action-edit as-list-icon-button" (click)="$event.stopPropagation(); open(seance)" title="Ouvrir la fiche" aria-label="Ouvrir la fiche" i18n-title i18n-aria-label [disabled]="locked"><i class="fas fa-pen" aria-hidden="true"></i></button></ng-template>
+</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="exg-mobile-quick-list as-list-mobile" *ngIf="compactMobile">
+      <div class="exg-mobile-quick-row" *ngFor="let seance of filtered; trackBy: trackItem">
+        <label *ngIf="isAdmin && vm.multiSelectMode" class="checkbox"><input type="checkbox" [checked]="isSelected(seance.id)" [disabled]="!!vm.action" (change)="toggleSelection(seance.id)" [attr.aria-label]="seance.nom" /></label>
+        <button type="button" class="exg-mobile-quick-name" (click)="open(seance)">{{ seance.nom || 'Séance sans nom' }}</button>
+        <span class="exg-mobile-quick-meta">{{ seance.date_seance | date:'dd/MM' }}</span>
+        <button *ngIf="seance.lieu_id" type="button" class="button as-action-neutral exg-mobile-quick-open" [appCopyLieuAddress]="seance.lieu_id" title="Copier l’adresse du lieu" aria-label="Copier l’adresse du lieu" i18n-title="@@planning.copyAddress" i18n-aria-label="@@planning.copyAddress"><i class="fas fa-copy" aria-hidden="true"></i></button>
+        <button type="button" class="button as-action-edit exg-mobile-quick-open" [disabled]="locked" (click)="open(seance)" title="Ouvrir la fiche" aria-label="Ouvrir la fiche" i18n-title i18n-aria-label><i class="fas fa-pen" aria-hidden="true"></i></button>
+      </div>
+    </div>
+    <div class="planning-mobile-cards as-list-mobile" *ngIf="!compactMobile">
+      <article class="planning-mobile-card" *ngFor="let seance of filtered; trackBy: trackItem">
+        <div class="planning-card-top">
+          <div class="planning-card-main">
+            <div class="planning-card-badges"><span class="as-list-tag">{{ getTypeLabel(seance) }}</span><span class="status-chip" [class.status-planned]="seance.statut === 'prévue'" [class.status-completed]="seance.statut === 'réalisée'" [class.status-cancelled]="seance.statut === 'annulée'">{{ getStatusLabel(seance.statut) }}</span></div>
+            <button type="button" class="planning-name planning-card-title" (click)="open(seance)">{{ seance.nom }}</button>
+            <p class="planning-card-line"><i class="fas fa-calendar-days"></i>{{ seance.date_seance | date:"dd/MM/yyyy" }}</p>
+            <p class="planning-card-line"><i class="fas fa-clock"></i>{{ seance.heure_debut?.slice(0,5) }} – {{ calculerHeureFin(seance.heure_debut, seance.duree_seance) }} · {{ seance.duree_seance }} min</p>
+            <p class="planning-card-line" *ngIf="seance.lieu_nom"><i class="fas fa-location-dot"></i><span>{{ seance.lieu_nom }}</span><button *ngIf="seance.lieu_id" type="button" class="button as-action-neutral as-list-icon-button" [appCopyLieuAddress]="seance.lieu_id" title="Copier l’adresse du lieu" aria-label="Copier l’adresse du lieu" i18n-title="@@planning.copyAddress" i18n-aria-label="@@planning.copyAddress"><i class="fas fa-copy" aria-hidden="true"></i></button></p>
+            <p class="planning-card-line" *ngIf="getProfesseursLabel(seance)"><i class="fas fa-user"></i>{{ getProfesseursLabel(seance) }}</p>
+            <div class="planning-group-tags"><span class="as-list-tag" *ngFor="let g of seance.groupes">{{ g.nom }}</span></div>
+          </div>
+          <input *ngIf="isAdmin && vm.multiSelectMode" type="checkbox" [checked]="isSelected(seance.id)" [disabled]="!!vm.action" (change)="toggleSelection(seance.id)" [attr.aria-label]="seance.nom" />
+          <button type="button" class="button as-action-edit as-list-icon-button" (click)="open(seance)" title="Ouvrir la fiche" aria-label="Ouvrir la fiche" i18n-title i18n-aria-label *ngIf="!(isAdmin && vm.multiSelectMode)" [disabled]="locked"><i class="fas fa-pen" aria-hidden="true"></i></button>
+        </div>
+      </article>
+    </div>
+    <div *ngIf="!filtered.length" class="as-list-empty" i18n>Aucun résultat ne correspond aux filtres.</div>
+  </div>
+</app-list-panel>

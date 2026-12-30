@@ -1,5 +1,5 @@
 import { computed, Injectable, signal } from '@angular/core';
-import { Seance_VM } from '@shared/index';
+import { Groupe, Seance_VM } from '@shared/index';
 import { SeanceRepository } from '../repository/seance.repository';
 import { ApiError } from '../services/api-client.service';
 
@@ -267,6 +267,13 @@ replaceFullFromExternal(seances: Seance_VM[], saisonId: number): void {
     } finally {
       this.setLoading(false);
     }
+  }
+
+  replaceGroupesLocal(id: number, saisonId: number, groupes: Groupe[]): void {
+    if (this.saisonId() !== saisonId) return;
+    this.entitiesSig.update(items => items[id]
+      ? { ...items, [id]: Object.assign(new Seance_VM(), items[id], { groupes: groupes.map(g => ({ ...g })) }) }
+      : items);
   }
 
   async updateGroupes(seanceId: number, groupeIds: number[], saisonId: number): Promise<Seance_VM> {

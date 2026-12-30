@@ -119,6 +119,12 @@ Toutes ces issues sont fermées avec l'état **completed**.
 |---:|---|---:|---|
 | 141 | Liste Adhérents : tableau compact, filtres accessibles, édition des groupes, copie du contact, socle de liste partagé | GH #141 | Open |
 
+## Fix 142 — en développement
+
+| Fix | Objet fonctionnel | Issue | État |
+|---:|---|---:|---|
+| 142 | Cours et séances : listes compactes, fiches harmonisées, groupes en tags et copie des lieux | GH #142 | Open |
+
 ## Règle de livraison à partir du Fix 77
 
 1. **Fix N = issue GitHub #N** ;

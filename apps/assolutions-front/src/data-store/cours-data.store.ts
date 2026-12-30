@@ -1,5 +1,5 @@
 import { computed, Injectable, signal } from '@angular/core';
-import { Cours_VM } from '@shared/index';
+import { Groupe, Cours_VM } from '@shared/index';
 import { CoursRepository } from '../repository/cours.repository';
 
 export type CoursLoadMode = 'partial' | 'full';
@@ -234,6 +234,13 @@ export class CoursDataStore {
     } finally {
       this.setLoading(false);
     }
+  }
+
+  replaceGroupesLocal(id: number, saisonId: number, groupes: Groupe[]): void {
+    if (this.activeSaisonId() !== saisonId) return;
+    this.entitiesSig.update(items => items[id]
+      ? { ...items, [id]: Object.assign(new Cours_VM(), items[id], { groupes: groupes.map(g => ({ ...g })) }) }
+      : items);
   }
 
   async updateCoursGroupes(

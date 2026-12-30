@@ -1,0 +1,28 @@
+/* Compact record variation, based on the same tokens as the person record. */
+.as-record.planning-record .as-record-header { padding:.75rem clamp(.8rem,2vw,1.4rem); gap:.65rem 1rem; }
+.planning-record .as-record-avatar { flex-basis:48px; width:48px; height:48px; border-radius:12px; font-size:1.15rem; }
+.planning-record .as-record-name { font-size:clamp(1.05rem,2vw,1.4rem); }
+.as-record.planning-record .as-record-actions .button { min-height:38px; font-size:.8rem; font-weight:500; }
+.as-record.planning-record .as-record-actions .as-record-save { font-weight:600; }
+.as-record.planning-record .as-record-grid { max-width:1370px; grid-template-columns:minmax(0,1fr) minmax(290px,.46fr); }
+.planning-record .editor-fields--two { gap:.7rem .85rem; }
+.planning-record .editor-check-stack { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.55rem .75rem; }
+.planning-record-tags { display:flex; flex-wrap:wrap; gap:.3rem; min-width:0; }
+.planning-record-tag {
+  display:inline-flex; align-items:center; gap:.35rem; max-width:100%;
+  border:1px solid var(--record-ui-border,#dce5e9); background:var(--record-ui-soft,#edf2f4); color:var(--record-ui-text,#132d36);
+  border-radius:6px; padding:.2rem .4rem; font-weight:500; font-size:.75rem; overflow-wrap:anywhere;
+}
+.as-record .as-record-section .planning-tag-remove.button { min-height:1.3rem; height:1.3rem; width:1.3rem; padding:0; flex:0 0 1.3rem; font-size:.72rem; border-radius:5px; }
+.planning-field-action { display:flex; align-items:stretch; gap:.35rem; min-width:0; }
+.planning-field-action .select { min-width:0; flex:1 1 0; }
+.planning-field-action .button { flex:0 0 auto; align-self:stretch; }
+@media(max-width:1000px) {
+  .as-record.planning-record .as-record-grid { grid-template-columns:minmax(0,1fr); max-width:850px; }
+}
+@media(max-width:600px) {
+  .as-record.planning-record .as-record-header { padding:.65rem .7rem; }
+  .as-record.planning-record .as-record-actions .button { min-height:44px; }
+  .planning-record .editor-check-stack { grid-template-columns:minmax(0,1fr); }
+  .as-record .as-record-section .planning-tag-remove.button { min-height:1.8rem; height:1.8rem; width:1.8rem; flex-basis:1.8rem; }
+}

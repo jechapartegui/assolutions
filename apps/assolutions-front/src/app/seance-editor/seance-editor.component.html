@@ -1,4 +1,4 @@
-<div class="seance-editor-card as-record">
+<div class="seance-editor-card as-record planning-record">
   <header class="seance-editor-header as-record-header">
     <div class="as-record-heading">
       <span class="as-record-avatar" aria-hidden="true"><i class="fas fa-calendar-day"></i></span>
@@ -19,11 +19,11 @@
     </div>
 
     <div class="buttons seance-editor-actions as-record-actions">
-      <button class="button is-light" type="button" [disabled]="saving" (click)="back.emit()">
+      <button class="button as-action-neutral" type="button" [disabled]="saving" (click)="back.emit()">
         <span class="icon"><i class="fas fa-arrow-left"></i></span><span i18n>Retour</span>
       </button>
       <button
-        class="button is-success as-record-save"
+        class="button as-action-add as-record-save"
         [class.is-loading]="saving"
         type="button"
         [disabled]="!vm.isValid || saving"
@@ -32,16 +32,16 @@
         <span class="icon"><i class="fas fa-floppy-disk"></i></span>
         <span>{{ vm.editModeSerie ? 'Créer la série' : 'Sauvegarder' }}</span>
       </button>
-      <button *ngIf="!vm.editModeSerie" class="button as-record-secondary is-warning is-light" type="button" [disabled]="saving" (click)="duplicateSeance()" aria-label="Dupliquer" i18n-aria-label title="Dupliquer" i18n-title>
+      <button *ngIf="!vm.editModeSerie" class="button as-record-secondary as-action-neutral" type="button" [disabled]="saving" (click)="duplicateSeance()" aria-label="Dupliquer" i18n-aria-label title="Dupliquer" i18n-title>
         <span class="icon"><i class="fas fa-copy"></i></span><span i18n>Dupliquer</span>
       </button>
-      <button *ngIf="seance.id > 0" class="button as-record-secondary is-info is-light" type="button" [disabled]="saving" (click)="openMaSeance()" aria-label="Ma séance" i18n-aria-label title="Ma séance" i18n-title>
+      <button *ngIf="seance.id > 0" class="button as-record-secondary as-action-neutral" type="button" [disabled]="saving" (click)="openMaSeance()" aria-label="Ma séance" i18n-aria-label title="Ma séance" i18n-title>
         <span class="icon"><i class="fas fa-binoculars"></i></span><span i18n>Ma séance</span>
       </button>
-      <button *ngIf="seance.id > 0" class="button as-record-secondary is-success is-light" type="button" [disabled]="saving" (click)="copyWhatsappSurvey()" aria-label="Sondage" i18n-aria-label title="Sondage" i18n-title>
+      <button *ngIf="seance.id > 0" class="button as-record-secondary as-action-neutral" type="button" [disabled]="saving" (click)="copyWhatsappSurvey()" aria-label="Sondage" i18n-aria-label title="Sondage" i18n-title>
         <span class="icon"><i class="fab fa-whatsapp"></i></span><span i18n>Sondage</span>
       </button>
-      <button *ngIf="isAdmin && seance.id > 0" class="button as-record-secondary is-danger is-light" type="button" [disabled]="saving" (click)="deleteSeance()" aria-label="Supprimer" i18n-aria-label title="Supprimer" i18n-title>
+      <button *ngIf="isAdmin && seance.id > 0" class="button as-record-secondary as-action-remove" type="button" [disabled]="saving" (click)="deleteSeance()" aria-label="Supprimer" i18n-aria-label title="Supprimer" i18n-title>
         <span class="icon"><i class="fas fa-trash"></i></span><span i18n>Supprimer</span>
       </button>
     </div>
@@ -129,13 +129,13 @@
             <input class="input" [value]="seance.heure_fin || ''" readonly />
           </div>
           <div class="field">
-            <label class="label" i18n>Lieu</label>
-            <div class="select is-fullwidth">
-              <select [(ngModel)]="seance.lieu_id" (ngModelChange)="onLieuChange()">
+            <label class="label" for="sessionPlace" i18n>Lieu</label>
+            <div class="planning-field-action"><div class="select is-fullwidth">
+              <select id="sessionPlace" [(ngModel)]="seance.lieu_id" (ngModelChange)="onLieuChange()">
                 <option [ngValue]="0">--</option>
                 <option *ngFor="let lieu of lieuxDisponibles" [ngValue]="lieu.key">{{ lieu.value }}</option>
               </select>
-            </div>
+            </div><button *ngIf="seance.lieu_id" class="button as-action-neutral" type="button" [appCopyLieuAddress]="seance.lieu_id" title="Copier l’adresse du lieu" aria-label="Copier l’adresse du lieu" i18n-title="@@planning.copyAddress" i18n-aria-label="@@planning.copyAddress"><i class="fas fa-copy" aria-hidden="true"></i></button></div>
           </div>
           <div class="field">
             <label class="label" i18n>Rendez-vous</label>
@@ -175,26 +175,34 @@
       <div class="as-record-col">
       <section class="box editor-box as-record-section">
         <h3 class="subtitle is-6 has-text-primary mb-4" i18n>Encadrants</h3>
-        <div class="tags mb-3">
-          <span class="tag is-success is-medium" *ngFor="let p of seance.seanceProfesseurs">
+        <div class="planning-record-tags mb-3">
+          <span class="planning-record-tag" *ngFor="let p of seance.seanceProfesseurs">
             {{ getProfLabel(p) }}
-            <button class="delete is-small" type="button" (click)="removeProf(p)"></button>
+            <button class="button as-action-remove planning-tag-remove" type="button" [disabled]="saving" (click)="removeProf(p)" [attr.aria-label]="'Retirer ' + getProfLabel(p)" title="Retirer cet encadrant" i18n-title><i class="fas fa-xmark" aria-hidden="true"></i></button>
           </span>
         </div>
         <p *ngIf="!rProf.key" class="help is-danger mb-3">{{ rProf.value }}</p>
         <div class="field is-grouped">
           <div class="control is-expanded">
             <div class="select is-fullwidth">
-              <select [(ngModel)]="currentProfId">
+              <select [(ngModel)]="currentProfId" [disabled]="saving || !profDispo.length" aria-label="Choisir un encadrant" i18n-aria-label>
                 <option [ngValue]="null" i18n>Choisir un encadrant</option>
                 <option *ngFor="let p of profDispo" [ngValue]="p.key">{{ p.value }}</option>
               </select>
             </div>
           </div>
-          <button class="button is-primary is-light" type="button" (click)="ajouterProf()" aria-label="Ajouter un encadrant" i18n-aria-label="@@record.addSupervisor" title="Ajouter un encadrant" i18n-title="@@record.addSupervisor">
+          <button class="button as-action-add" type="button" [disabled]="saving || !currentProfId" (click)="ajouterProf()" aria-label="Ajouter un encadrant" i18n-aria-label="@@record.addSupervisor" title="Ajouter un encadrant" i18n-title="@@record.addSupervisor">
             <span class="icon"><i class="fas fa-plus"></i></span>
           </button>
         </div>
+      </section>
+
+
+
+      <section class="box editor-box as-record-section">
+        <h3 class="subtitle is-6 has-text-primary mb-4" i18n>Groupes</h3>
+        <app-group-picker [groups]="seance.groupes" [options]="groupesDisponibles" [disabled]="saving" (groupsChange)="seance.groupes = $event"></app-group-picker>
+        <p class="help mt-2" i18n="@@planning.groupsSaveHint">Les groupes seront enregistrés avec la fiche.</p>
       </section>
 
       <section class="box editor-box as-record-section">
@@ -211,24 +219,14 @@
         <p *ngIf="!isAdmin" class="help" i18n>Calendrier associé : {{ calendrierAssocie?.nom || 'Aucun' }}</p>
         <p class="help" i18n>L'agenda Google est informatif ; les convocations et réponses restent dans Assolutions.</p>
         <div class="buttons mt-3">
-          <button class="button is-link is-light" type="button" (click)="allerCalendrier()" i18n>
+          <button class="button as-action-neutral" type="button" [disabled]="saving" (click)="allerCalendrier()" i18n>
             <i class="fas fa-calendar-days mr-2"></i>Calendriers
           </button>
           <button *ngIf="isAdmin && seance.id > 0 && seance.calendrier_id"
-            class="button is-warning is-light" type="button" (click)="forcerGoogle()"
+            class="button as-action-neutral" type="button" (click)="forcerGoogle()"
             [disabled]="saving || syncGoogleBusy" i18n>
             <i class="fas fa-arrows-rotate mr-2"></i>Forcer la synchronisation
           </button>
-        </div>
-      </section>
-
-      <section class="box editor-box as-record-section">
-        <h3 class="subtitle is-6 has-text-primary mb-4" i18n>Groupes</h3>
-        <div class="editor-check-grid">
-          <label class="checkbox editor-check-item" *ngFor="let groupe of groupesDisponibles">
-            <input type="checkbox" [checked]="hasGroupe(groupe.id)" (change)="toggleGroupe(groupe.id)" />
-            <span>{{ groupe.nom }}</span>
-          </label>
         </div>
       </section>
       </div>

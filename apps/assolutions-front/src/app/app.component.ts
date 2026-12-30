@@ -66,16 +66,6 @@ export class AppComponent implements OnInit, OnDestroy {
       description: 'Définir les pièces et validations attendues selon les groupes et les licences.',
       icon: 'fa-list-check',
     },
-    '/cours': {
-      title: 'Cours',
-      description: 'Organiser les séries récurrentes qui servent de base aux séances de la saison.',
-      icon: 'fa-chalkboard-user',
-    },
-    '/seance': {
-      title: 'Séances',
-      description: 'Consulter et ajuster les séances, leurs groupes, leurs encadrants et leurs participants.',
-      icon: 'fa-calendar-days',
-    },
     '/groupe': {
       title: 'Groupes',
       description: 'Structurer les adhérents et définir les critères d’accès aux activités du club.',

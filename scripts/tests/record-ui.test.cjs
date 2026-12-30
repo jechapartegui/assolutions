@@ -20,7 +20,8 @@ test('all five records opt into the shared layout with one reachable action bar 
   }
   for (const name of ['cours', 'seance']) {
     const html = template(name);
-    assert.match(html, new RegExp('class="' + name + '-hero" \\*ngIf="!vm.edit'));
+    assert.doesNotMatch(html, new RegExp('class="' + name + '-hero"'));
+    assert.match(html, /\(refreshNow\)="onRefreshNow\(\)"/);
   }
   const styles = read(front + 'record-form.css');
   assert.match(read(front + 'record-ui.css'), /--as-brand:\s*#087c72/);

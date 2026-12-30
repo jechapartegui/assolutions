@@ -17,7 +17,7 @@ import { AddInfoEditorComponent } from '../add-info-editor/add-info-editor.compo
 @Component({
   selector: 'app-seance-editor',
   templateUrl: './seance-editor.component.html',
-  styleUrls: ['../../record-form.css', './seance-editor.component.css'],
+  styleUrls: ['../../record-form.css', './seance-editor.component.css', '../../planning-form.css', '../../action-buttons.css'],
   standalone: false,
 })
 export class SeanceEditorComponent implements OnInit, OnChanges {
@@ -127,7 +127,10 @@ export class SeanceEditorComponent implements OnInit, OnChanges {
 
   get coursDisponibles() { return this.vm?.refs?.listeCours ?? []; }
   get lieuxDisponibles() { return this.vm?.refs?.listeLieu ?? []; }
-  get groupesDisponibles() { return this.vm?.refs?.listeGroupe ?? []; }
+  get groupesDisponibles() {
+    const season = this.seance?.saison_id || this.vm?.activeSaison?.id;
+    return (this.vm?.refs?.listeGroupe ?? []).filter(g => g.saison_id === season);
+  }
   get isTraining(): boolean { return this.seance?.type_seance === 'ENTRAINEMENT'; }
 
   async save(): Promise<void> {

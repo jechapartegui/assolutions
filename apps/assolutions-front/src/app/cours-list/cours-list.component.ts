@@ -1,6 +1,6 @@
-import { calculerHeureFin } from '@shared/index';
+import { LienGroupeApiService } from '../../services/lien-groupe-api.service';
 import { Component, EventEmitter, Input, Output } from '@angular/core';
-import { Cours_VM } from '@shared/index';
+import { calculerHeureFin, Cours_VM, Groupe } from '@shared/index';
 import { CoursPageVm } from '../../vm/cours-page.vm';
 import { CoursStore } from '../../store/cours.store';
 import { ExcelExportService, ExcelColumn } from 'apps/assolutions-front/src/services/excel-export.service';
@@ -8,12 +8,16 @@ import { ExcelExportService, ExcelColumn } from 'apps/assolutions-front/src/serv
 @Component({
   selector: 'app-cours-list',
   templateUrl: './cours-list.component.html',
-  styleUrls: ['./cours-list.component.css'],
+  styleUrls: ['./cours-list.component.css', '../../list-ui.css', '../../planning-list.css', '../../action-buttons.css'],
   standalone: false,
 })
 export class CoursListComponent {
   @Input({ required: true }) vm!: CoursPageVm;
   @Input() isAdmin = false;
+  @Input() hasRefreshAvailable = false;
+  @Input() pendingCountLabel = '';
+  @Output() refreshNow = new EventEmitter<void>();
+  @Output() applyRefresh = new EventEmitter<void>();
   /** EXG-35 : choix mobile, liste simple par défaut. */
   compactMobile = true;
   @Output() openCours = new EventEmitter<number>();
@@ -22,14 +26,67 @@ export class CoursListComponent {
   constructor(
     public readonly store: CoursStore,
     private readonly excel: ExcelExportService,
+    private readonly lienGroupeApi: LienGroupeApiService,
   ) {}
+
+  groupDraft: { objectId: number; saisonId: number; initialIds: number[]; groups: Groupe[] } | null = null;
+  groupSaving = false;
+  groupError = '';
+  groupNotice = '';
+
+  get editing(): boolean { return !!this.inline || !!this.groupDraft || this.inlineSaving || this.groupSaving; }
+  get locked(): boolean { return this.editing || !!this.vm.action; }
+  get advancedFilterCount(): number {
+    const f = this.vm.filter;
+    return Number(!!f.filter_prof) + Number(!!f.filter_lieu);
+  }
+
+  trackItem(_index: number, item: Cours_VM): number { return item.id; }
+
+  canEditGroups(item: Cours_VM): boolean {
+    return this.isAdmin && !this.vm.readonly && !!this.vm.activeSaison?.active &&
+      item.saison_id === this.vm.activeSaison.id && !this.vm.multiSelectMode;
+  }
+
+  beginGroupEdit(item: Cours_VM): void {
+    if (!this.canEditGroups(item) || this.locked) return;
+    const groups = [...new Map((item.groupes ?? []).map(g => [Number(g.id), { ...g }])).values()];
+    this.groupDraft = { objectId: item.id, saisonId: item.saison_id, initialIds: groups.map(g => Number(g.id)), groups };
+    this.groupError = '';
+    this.groupNotice = '';
+  }
+
+  get groupOptions(): Groupe[] {
+    return this.vm.refs.listeGroupe.filter(g => g.saison_id === this.groupDraft?.saisonId);
+  }
+
+  cancelGroupEdit(): void {
+    if (!this.groupSaving) { this.groupDraft = null; this.groupError = ''; }
+  }
+
+  async saveGroupEdit(): Promise<void> {
+    const draft = this.groupDraft;
+    const item = this.vm.list.find(i => i.id === draft?.objectId);
+    if (!draft || !item || !this.canEditGroups(item) || this.groupSaving || this.vm.action || this.vm.activeSaison?.id !== draft.saisonId) return;
+    this.groupSaving = true;
+    this.groupError = '';
+    try {
+      const groups = await this.lienGroupeApi.updatePlanningGroupes('cours', draft.objectId, draft.saisonId,
+        draft.groups.map(g => Number(g.id)), draft.initialIds);
+      this.store.applyGroupUpdate(draft.objectId, draft.saisonId, groups);
+      this.groupDraft = null;
+      this.groupNotice = $localize`:@@member.groupsSaved:Groupes enregistrés.`;
+    } catch (error) {
+      this.groupError = error instanceof Error ? error.message : $localize`:@@member.groupsSaveError:Enregistrement des groupes impossible. Actualisez la liste si nécessaire.`;
+    } finally { this.groupSaving = false; }
+  }
 
   inline: { id: number; nom: string; heure: string; duree: number; lieu: number } | null = null;
   inlineSaving = false;
   inlineError = '';
 
   beginInline(item: Cours_VM): void {
-    if (!this.isAdmin || this.vm.multiSelectMode || this.inline || this.inlineSaving) return;
+    if (!this.isAdmin || this.vm.readonly || this.vm.multiSelectMode || this.locked) return;
     this.inlineError = '';
     this.inline = { id: item.id, nom: item.nom ?? '', heure: (item.heure ?? '').slice(0, 5),
       duree: Number(item.duree), lieu: item.lieu_id };
@@ -67,13 +124,13 @@ export class CoursListComponent {
   }
 
   toggleMultiSelectMode(): void {
-    if (this.inlineSaving) return;
+    if (this.locked) return;
     this.cancelInline();
     this.store.toggleMultiSelectMode();
   }
 
   exportExcel(): void {
-    const rows = this.vm.list ?? [];
+    const rows = this.getFilteredCours();
 
     const columns: ExcelColumn<Cours_VM>[] = [
       { header: $localize`:@@common.id:ID`, value: c => c.id },
@@ -132,7 +189,7 @@ export class CoursListComponent {
   }
 
   open(item: Cours_VM): void {
-    this.openCours.emit(item.id);
+    if (!this.locked) this.openCours.emit(item.id);
   }
 
   clearFilters(): void {
@@ -140,21 +197,24 @@ export class CoursListComponent {
   }
 
   getFilteredCours(): Cours_VM[] {
+    const normalize = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    const tokens = normalize(this.vm.filter.filter_nom ?? '').split(/\s+/).filter(Boolean);
     return (this.vm.list ?? []).filter((cours) => {
       return (
-        (!this.vm.filter.filter_nom ||
-          (cours.nom ?? '').toLowerCase().includes(this.vm.filter.filter_nom.toLowerCase())) &&
+        tokens.every(token => normalize(cours.nom ?? '').includes(token)) &&
         (!this.vm.filter.filter_jour ||
           (cours.jour_semaine ?? '').toLowerCase() === this.vm.filter.filter_jour.toLowerCase()) &&
         (!this.vm.filter.filter_lieu || cours.lieu_id === this.vm.filter.filter_lieu) &&
         (!this.vm.filter.filter_prof || cours.prof_principal_id === this.vm.filter.filter_prof) &&
         (!this.vm.filter.filter_groupe ||
           (cours.groupes ?? []).some((g: any) =>
-            (g.nom ?? '').toLowerCase().includes(this.vm.filter.filter_groupe!.toLowerCase()),
+            g.nom === this.vm.filter.filter_groupe,
           ))
       );
     });
   }
+
+  calculerHeureFin = calculerHeureFin;
 
   getJourLabel(jour: string): string {
     switch ((jour ?? '').toLowerCase()) {
