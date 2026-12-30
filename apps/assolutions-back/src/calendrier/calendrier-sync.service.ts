@@ -4,6 +4,7 @@ import { createHash } from 'crypto';
 import { CalendrierService } from './calendrier.service';
 import { GoogleCalendrierClient } from './google-calendrier.client';
 import { ImportGoogleReponsesDto } from './calendrier.dto';
+import { estJourneeEntiere } from '@shared/index';
 
 /** Convertit une heure locale IANA en instant UTC ; rejette une heure DST inexistante. */
 function instantLocal(date: string, heure: string, timezone: string): Date {
@@ -126,7 +127,7 @@ export class CalendrierSyncService {
     // DATE PostgreSQL conserve son jour civil en SQL ; conversion UTC interdite.
     const date = String(seance.date_iso ?? '');
     const dateFr = formatDateFr(date);
-    const allDay = seance.journee_entiere === true;
+    const allDay = estJourneeEntiere(seance);
     const start = allDay ? null : instantLocal(date, seance.heure_debut, calendrier.timezone);
     if (!allDay && Number(seance.duree_seance) <= 0) throw new BadRequestException('SEANCE_DURATION_INVALID');
     const end = start ? new Date(start.getTime() + Number(seance.duree_seance) * 60_000) : null;

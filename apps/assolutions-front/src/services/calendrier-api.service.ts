@@ -35,7 +35,6 @@ export interface CalendrierSeance {
   seance_id: number;
   date_seance: string;
   heure_debut: string;
-  journee_entiere?: boolean;
   duree_seance: number;
   label: string | null;
   type_seance: string;
@@ -56,7 +55,6 @@ export interface MesCalendriersEvenement {
   seance_id: number;
   date_seance: string;
   heure_debut: string;
-  journee_entiere?: boolean;
   duree_seance: number;
   label: string | null;
   type_seance: string;

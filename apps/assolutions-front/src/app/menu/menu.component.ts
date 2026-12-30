@@ -1,3 +1,4 @@
+import { estJourneeEntiere } from '@shared/lib/seance.interface';
 import { ChangeDetectorRef, Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import {
@@ -29,6 +30,7 @@ import { StaticClass } from '../global';
   styleUrls: ['./menu.component.css'],
 })
 export class MenuComponent implements OnInit, OnDestroy {
+  readonly estJourneeEntiere = estJourneeEntiere;
   @ViewChild('scrollableContent', { static: false })
   scrollableContent?: ElementRef<HTMLElement>;
 
@@ -240,7 +242,7 @@ export class MenuComponent implements OnInit, OnDestroy {
 
     const confirme = window.confirm(
       `Confirmez-vous la demande de séance d'essai pour ${rider.prenom} ${rider.nom} ?\n\n` +
-        `${ms.seance.nom || ms.seance.cours_nom} - ${new Date(ms.seance.date_seance).toLocaleDateString('fr-FR')} ${ms.seance.journee_entiere ? $localize`(journée entière)` : 'à ' + ms.seance.heure_debut}`,
+        `${ms.seance.nom || ms.seance.cours_nom} - ${new Date(ms.seance.date_seance).toLocaleDateString('fr-FR')} ${estJourneeEntiere(ms.seance) ? $localize`(journée entière)` : 'à ' + ms.seance.heure_debut}`,
     );
     if (!confirme) return;
 
@@ -298,7 +300,7 @@ export class MenuComponent implements OnInit, OnDestroy {
           name: `${rider.prenom ?? ''} ${rider.nom ?? ''}`.trim() || email,
         },
         subject: `Confirmation de séance d'essai - ${ms.seance.nom || ms.seance.cours_nom}`,
-        html: `<p>Bonjour,</p><p>La demande de séance d'essai pour <strong>${rider.prenom ?? ''} ${rider.nom ?? ''}</strong> est bien enregistrée.</p><p><strong>${ms.seance.nom || ms.seance.cours_nom}</strong><br>${new Date(ms.seance.date_seance).toLocaleDateString('fr-FR')} ${ms.seance.journee_entiere ? $localize`(journée entière)` : 'à ' + ms.seance.heure_debut}<br>${ms.seance.lieu_nom ?? ''}</p><p>Le club dispose désormais de cette information dans la feuille de présence.</p>`,
+        html: `<p>Bonjour,</p><p>La demande de séance d'essai pour <strong>${rider.prenom ?? ''} ${rider.nom ?? ''}</strong> est bien enregistrée.</p><p><strong>${ms.seance.nom || ms.seance.cours_nom}</strong><br>${new Date(ms.seance.date_seance).toLocaleDateString('fr-FR')} ${estJourneeEntiere(ms.seance) ? $localize`(journée entière)` : 'à ' + ms.seance.heure_debut}<br>${ms.seance.lieu_nom ?? ''}</p><p>Le club dispose désormais de cette information dans la feuille de présence.</p>`,
       });
     } catch (error) {
       ErrorService.instance.emitChange(

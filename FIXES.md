@@ -131,8 +131,7 @@ Toutes ces issues sont fermées avec l'état **completed**.
 |---:|---|---:|---|
 | 143 | Horaires calculés, séances journée entière et accès Ma séance, quota d’essais transactionnel, charte Calendriers et Groupes | GH #143 | Open |
 
-**Migration avant le backend** : `database/migrations/20261230_fix143_seance_journee_entiere.sql`.
-À appliquer sur chaque environnement cible. L'ancienne heure et la durée d'activité restent intactes ; la journée entière est un mode d'affichage/synchronisation Google, distinct des minutes professeur. La série d'un cours conserve les exceptions journée entière déjà configurées.
+**Correctif sans migration SQL** : journée entière = `heure_debut = '00:00'` et `duree_seance = 1440`. Aucun nouveau champ en base. L'ancienne migration du Fix 143 est retirée : ne pas l'exécuter. Les minutes d'encadrement sont indépendantes (0 par défaut pour une journée entière ; saisir les heures réelles lors du CRA). La série d'un cours conserve les exceptions journée entière déjà configurées.
 Le quota d’essais est un nombre maximal d’inscriptions au statut `essai` par séance ; vide = illimité, zéro = aucune nouvelle place. Les essais existants ne sont pas supprimés quand le paramètre est modifié.
 
 ## Règle de livraison à partir du Fix 77

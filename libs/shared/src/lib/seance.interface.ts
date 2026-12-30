@@ -19,7 +19,6 @@ export interface Seance {
   type_seance: string;
   date_seance: string;
   heure_debut: string;
-  journee_entiere?: boolean;
   duree_seance: number;
   heure_fin?: string;
   lieu_id: number;
@@ -74,7 +73,6 @@ export class Seance_VM extends corelistobject {
   type_seance: 'ENTRAINEMENT' | 'MATCH' | 'SORTIE' | 'EVENEMENT';
   date_seance: Date = new Date();
   heure_debut: string = "11:00";
-  journee_entiere = false;
   duree_seance: number = 0;
   heure_fin: string = calculerHeureFin(this.heure_debut, this.duree_seance);
   lieu_id: number = 0;
@@ -112,6 +110,19 @@ export class SeanceProfesseur_VM {
   minutes: number;
   cout: number;
   info: string;
+}
+
+/** Convention de stockage : minuit + 1440 minutes = une journée civile.
+ * Aucune colonne ni information supplémentaire ne doit être persistée.
+ */
+export function estJourneeEntiere(seance: { heure_debut?: string | null; duree_seance?: number | null } | null | undefined): boolean {
+  return /^0{1,2}:00(?::00)?$/.test(String(seance?.heure_debut ?? '').trim()) &&
+    Number(seance?.duree_seance) === 1440;
+}
+
+/** L'amplitude calendaire d'une journée entière n'est pas une prestation de 24h. */
+export function minutesEncadrementParDefaut(seance: { heure_debut?: string | null; duree_seance?: number | null }): number {
+  return estJourneeEntiere(seance) ? 0 : Number(seance.duree_seance ?? 0);
 }
 
 export function calculerHeureFin(heureDebut: string, dureeMinutes: number): string {
@@ -157,7 +168,6 @@ export function mapSeanceToVM(
 
   vm.type_seance = s.type_seance as any;
   vm.date_seance = toDate(s.date_seance);
-  vm.journee_entiere = !!s.journee_entiere;
   vm.heure_debut = s.heure_debut ?? '11:00';
   vm.duree_seance = s.duree_seance ?? 0;
   vm.heure_fin = calculerHeureFin(vm.heure_debut, vm.duree_seance);

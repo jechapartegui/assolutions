@@ -9,7 +9,6 @@ export class CreateSeanceDto {
   @IsString() type_seance: string;
   @IsDateString() date_seance: string;
   @IsString() @MaxLength(10) heure_debut: string;
-  @IsOptional() @IsBoolean() journee_entiere?: boolean;
   @IsInt() duree_seance: number;
   @IsInt() lieu_id: number;
   @IsString() statut: string;
@@ -50,7 +49,6 @@ export class UpdateSeanceDto {
   @IsOptional() @IsString() type_seance?: string;
   @IsOptional() @IsDateString() date_seance?: string;
   @IsOptional() @IsString() @MaxLength(10) heure_debut?: string;
-  @IsOptional() @IsBoolean() journee_entiere?: boolean;
   @IsOptional() @IsInt() duree_seance?: number;
   @IsOptional() @IsInt() lieu_id?: number;
   @IsOptional() @IsString() statut?: string;

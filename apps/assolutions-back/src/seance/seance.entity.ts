@@ -26,9 +26,6 @@ export class SeanceEntity {
   @Column({ type: 'varchar', length: 10 })
   heure_debut: string;
 
-  @Column({ type: 'boolean', default: false })
-  journee_entiere: boolean;
-
   @Column({ type: 'int' })
   duree_seance: number;
 

@@ -68,7 +68,6 @@ export class SeanceApiService {
       type_seance: dto?.type_seance,
       date_seance: this.normalizeDate(dto?.date_seance),
       heure_debut: dto?.heure_debut,
-      journee_entiere: dto?.journee_entiere,
       duree_seance: dto?.duree_seance,
       lieu_id: dto?.lieu_id,
       statut: dto?.statut,

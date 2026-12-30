@@ -1,3 +1,4 @@
+import { estJourneeEntiere } from '@shared/lib/seance.interface';
 import { LienGroupeApiService } from '../../services/lien-groupe-api.service';
 import { dateInputValue, Groupe, parseDateInput, Seance_VM } from '@shared/index';
 import { CalendrierApiService } from '../../services/calendrier-api.service';
@@ -16,6 +17,7 @@ import { ExcelExportService, ExcelColumn } from 'apps/assolutions-front/src/serv
   standalone: false,
 })
 export class SeanceListComponent {
+  readonly estJourneeEntiere = estJourneeEntiere;
   @Input({ required: true }) vm!: SeancePageVm;
   @Input() isAdmin = false;
   @Input() hasRefreshAvailable = false;
@@ -103,7 +105,7 @@ export class SeanceListComponent {
     if (!this.isAdmin || this.vm.readonly || this.vm.multiSelectMode || this.locked) return;
     this.inlineError = '';
     this.inline = { id: item.id, nom: item.nom ?? '', date: dateInputValue(item.date_seance),
-      heure: (item.heure_debut ?? '').slice(0, 5), duree: Number(item.duree_seance),
+      heure: estJourneeEntiere(item) ? '00:00' : (item.heure_debut ?? '').slice(0, 5), duree: Number(item.duree_seance),
       lieu: item.lieu_id, type: item.type_seance, typeLocked: !!item.cours || item.type_seance === 'ENTRAINEMENT' };
   }
 
@@ -161,9 +163,9 @@ export class SeanceListComponent {
       { header: $localize`:@@course.name:Cours`, value: s => s.cours_nom ?? '' },
       { header: $localize`:@@session.type:Type`, value: s => this.seanceTypes.find(t => t.value === s.type_seance)?.label ?? s.type_seance ?? '' },
       { header: $localize`:@@session.date:Date`, value: s => this.dateOnly(s.date_seance) },
-      { header: $localize`:@@session.start:Heure début`, value: s => s.journee_entiere ? "" : s.heure_debut },
-      { header: $localize`:@@session.end:Heure fin`, value: s => s.journee_entiere ? "" : this.calculerHeureFin(s.heure_debut, s.duree_seance) },
-      { header: $localize`Journée entière`, value: s => !!s.journee_entiere },
+      { header: $localize`:@@session.start:Heure début`, value: s => estJourneeEntiere(s) ? "" : s.heure_debut },
+      { header: $localize`:@@session.end:Heure fin`, value: s => estJourneeEntiere(s) ? "" : this.calculerHeureFin(s.heure_debut, s.duree_seance) },
+      { header: $localize`Journée entière`, value: s => !!estJourneeEntiere(s) },
       { header: $localize`:@@course.duration:Durée`, value: s => s.duree_seance },
       { header: $localize`:@@place.name:Lieu`, value: s => s.lieu_nom ?? '' },
       { header: $localize`:@@group.list:Groupes`, value: s => (s.groupes ?? []).map(g => g.nom).join(', ') },

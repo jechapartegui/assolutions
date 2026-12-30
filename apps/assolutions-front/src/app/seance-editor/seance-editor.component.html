@@ -11,7 +11,7 @@
         {{ getType(seance.type_seance) || 'Séance' }}
         <span *ngIf="!vm.editModeSerie && dateValue">· {{ dateValue | date:'dd/MM/yyyy' }}</span>
         <span *ngIf="vm.editModeSerie && serieDateDebut && serieDateFin" i18n>· du {{ serieDateDebut | date:'dd/MM/yyyy' }} au {{ serieDateFin | date:'dd/MM/yyyy' }}</span>
-        <span i18n *ngIf="seance.journee_entiere">· Journée entière</span><span *ngIf="!seance.journee_entiere && seance.heure_debut">· {{ seance.heure_debut }} – {{ heureFin }}</span>
+        <span i18n *ngIf="journeeEntiere">· Journée entière</span><span *ngIf="!journeeEntiere && seance.heure_debut">· {{ seance.heure_debut }} – {{ heureFin }}</span>
         <span *ngIf="seance.lieu_nom">· {{ seance.lieu_nom }}</span>
       </p>
 
@@ -116,16 +116,16 @@
             </div>
           </ng-template>
 
-          <div class="field planning-all-day"><label class="checkbox"><input type="checkbox" [(ngModel)]="seance.journee_entiere" (ngModelChange)="onAllDayChange()" /><span i18n>Journée entière</span></label><p class="help" *ngIf="seance.journee_entiere" i18n>Sans horaire dans le calendrier. La durée d’activité reste indépendante pour l’encadrement.</p></div>
-          <div class="field" *ngIf="!seance.journee_entiere">
+          <div class="field planning-all-day"><label class="checkbox"><input type="checkbox" [ngModel]="journeeEntiere" (ngModelChange)="onAllDayChange($event)" /><span i18n>Journée entière</span></label><p class="help" *ngIf="journeeEntiere" i18n>De 00:00 à minuit le lendemain. Les heures d’encadrement sont à renseigner séparément.</p></div>
+          <div class="field" *ngIf="!journeeEntiere">
             <label class="label" for="sessionTime" i18n>Heure de début</label>
             <input id="sessionTime" class="input as-record-native" type="time" [ngModel]="seance.heure_debut" (ngModelChange)="seance.heure_debut = $event; onDureeChange()" />
           </div>
-          <div class="field">
-            <label class="label" for="sessionDuration" *ngIf="!seance.journee_entiere" i18n>Durée (minutes)</label><label class="label" for="sessionDuration" *ngIf="seance.journee_entiere" i18n>Durée d’activité (minutes)</label>
+          <div class="field" *ngIf="!journeeEntiere">
+            <label class="label" for="sessionDuration" i18n>Durée (minutes)</label>
             <input id="sessionDuration" class="input" type="number" min="0" step="1" [ngModel]="seance.duree_seance" (ngModelChange)="seance.duree_seance = $event; onDureeChange()" />
           </div>
-          <div class="field" *ngIf="!seance.journee_entiere">
+          <div class="field" *ngIf="!journeeEntiere">
             <label class="label" for="sessionEnd" i18n>Heure de fin (calculée)</label>
             <input id="sessionEnd" class="input planning-computed" [value]="heureFin" readonly />
           </div>

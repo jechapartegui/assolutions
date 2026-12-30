@@ -182,7 +182,7 @@
                                   <p class="mobile-item-title mb-1">{{ getCoursLabel(ms) }}</p>
                                   <p class="mobile-item-meta">
                                     {{ ms.seance.date_seance | date : 'dd/MM/yyyy' }}
-                                    <span *ngIf="ms.seance.journee_entiere" i18n>Journée entière</span><span *ngIf="!ms.seance.journee_entiere">{{ ms.seance.heure_debut }} -
+                                    <span *ngIf="estJourneeEntiere(ms.seance)" i18n>Journée entière</span><span *ngIf="!estJourneeEntiere(ms.seance)">{{ ms.seance.heure_debut }} -
                                     {{ calculerHeureFin(ms.seance.heure_debut, ms.seance.duree_seance) }}</span>
                                   </p>
                                   <p class="is-size-7 mb-1">
@@ -243,7 +243,7 @@
                                 <p class="mb-1"><strong>{{ getCoursLabel(ms) }}</strong></p>
                                 <p class="is-size-7 mb-1">
                                   {{ ms.seance.date_seance | date : 'dd/MM/yyyy' }}
-                                  <span *ngIf="ms.seance.journee_entiere" i18n>Journée entière</span><span *ngIf="!ms.seance.journee_entiere">{{ ms.seance.heure_debut }}</span> · {{ getLieuLabel(ms) }}
+                                  <span *ngIf="estJourneeEntiere(ms.seance)" i18n>Journée entière</span><span *ngIf="!estJourneeEntiere(ms.seance)">{{ ms.seance.heure_debut }}</span> · {{ getLieuLabel(ms) }}
                                 </p>
                                 <div class="tags is-small">
                                   <span class="tag is-warning is-light" i18n>Séance hors groupe</span>

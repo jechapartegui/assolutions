@@ -1,3 +1,4 @@
+import { estJourneeEntiere } from '@shared/lib/seance.interface';
 import {
   ChangeDetectorRef,
   Component,
@@ -78,6 +79,7 @@ type DashboardVm = {
   styleUrls: ['../menu/menu.component.css'],
 })
 export class DashboardComponent implements OnInit, OnDestroy {
+  readonly estJourneeEntiere = estJourneeEntiere;
   @ViewChild('scrollableContent', { static: false })
   scrollableContent?: ElementRef<HTMLElement>;
 
@@ -403,7 +405,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
           s.statut,
           s.date_seance,
           s.heure_debut,
-          !!s.journee_entiere,
+          !!estJourneeEntiere(s),
           s.duree_seance,
           s.lieu_id,
           s.lieu_nom,
@@ -681,7 +683,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   private getSeanceTimestamp(ms: MesSeances_VM): number {
     const seance: any = ms.seance ?? {};
     const date = new Date(seance.date_seance ?? seance.date ?? 0);
-    if (seance.journee_entiere) {
+    if (estJourneeEntiere(seance)) {
       date.setHours(23, 59, 59, 999);
       return date.getTime();
     }

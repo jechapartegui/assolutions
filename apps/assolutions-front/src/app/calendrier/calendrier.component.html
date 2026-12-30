@@ -163,7 +163,7 @@
             <thead><tr><th i18n>Date / heure</th><th i18n>Type</th><th i18n>Groupe</th><th i18n>Nom</th><th i18n>Action</th></tr></thead>
             <tbody>
               <tr *ngFor="let s of selectedSessions">
-                <td class="is-nowrap">{{ s.date_seance | date:'dd/MM/yyyy' }} <span *ngIf="s.journee_entiere" i18n>Journée entière</span><span *ngIf="!s.journee_entiere">{{ s.heure_debut?.slice(0,5) }}</span></td>
+                <td class="is-nowrap">{{ s.date_seance | date:'dd/MM/yyyy' }} <span *ngIf="estJourneeEntiere(s)" i18n>Journée entière</span><span *ngIf="!estJourneeEntiere(s)">{{ s.heure_debut?.slice(0,5) }}</span></td>
                 <td>{{ typeLabel(s.type_seance) }}</td>
                 <td>{{ s.noms_groupes || '—' }}</td>
                 <td>{{ s.label || '—' }}</td>
@@ -223,7 +223,7 @@
                   <button type="button" class="button as-action-add as-list-icon-button" (click)="sessionToggle(s.seance_id)"
                          [disabled]="!canEdit" [attr.aria-label]="'Ajouter la séance ' + (s.label || s.seance_id)" title="Ajouter" i18n-title><i class="fas fa-plus" aria-hidden="true"></i></button>
                 </td>
-                <td class="is-nowrap">{{ s.date_seance | date:'dd/MM/yyyy' }} <span *ngIf="s.journee_entiere" i18n>Journée entière</span><span *ngIf="!s.journee_entiere">{{ s.heure_debut?.slice(0,5) }}</span></td>
+                <td class="is-nowrap">{{ s.date_seance | date:'dd/MM/yyyy' }} <span *ngIf="estJourneeEntiere(s)" i18n>Journée entière</span><span *ngIf="!estJourneeEntiere(s)">{{ s.heure_debut?.slice(0,5) }}</span></td>
                 <td>{{ typeLabel(s.type_seance) }}</td>
                 <td>{{ s.noms_groupes || '—' }}</td>
                 <td>{{ s.label || '—' }}</td>

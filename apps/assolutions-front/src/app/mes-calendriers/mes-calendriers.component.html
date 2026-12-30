@@ -72,7 +72,7 @@
               {{ e.label || typeLabel(e.type_seance) }}
             </button>
             <div class="mes-calendar-mobile-meta">
-              {{ dateFr(e.date_seance) }} · <span *ngIf="e.journee_entiere" i18n>Journée entière</span><span *ngIf="!e.journee_entiere">{{ e.heure_debut }} – {{ heureFin(e) }}</span>
+              {{ dateFr(e.date_seance) }} · <span *ngIf="estJourneeEntiere(e)" i18n>Journée entière</span><span *ngIf="!estJourneeEntiere(e)">{{ e.heure_debut }} – {{ heureFin(e) }}</span>
             </div>
             <div class="mes-calendar-mobile-location" *ngIf="e.lieu_nom">
               <i class="fas fa-location-dot" aria-hidden="true"></i> {{ e.lieu_nom }}
@@ -140,8 +140,8 @@
                 <span class="is-block is-size-7 has-text-grey">{{ typeLabel(e.type_seance) }}</span>
               </td>
               <td class="is-nowrap">
-                {{ dateFr(e.date_seance) }} <span *ngIf="e.journee_entiere" i18n>Journée entière</span><span *ngIf="!e.journee_entiere">{{ e.heure_debut }} – {{ heureFin(e) }}</span>
-                <span *ngIf="!e.journee_entiere && e.duree_seance" class="is-block has-text-grey is-size-7" i18n>({{ e.duree_seance }} min)</span>
+                {{ dateFr(e.date_seance) }} <span *ngIf="estJourneeEntiere(e)" i18n>Journée entière</span><span *ngIf="!estJourneeEntiere(e)">{{ e.heure_debut }} – {{ heureFin(e) }}</span>
+                <span *ngIf="!estJourneeEntiere(e) && e.duree_seance" class="is-block has-text-grey is-size-7" i18n>({{ e.duree_seance }} min)</span>
               </td>
               <td>{{ e.groupes || '—' }}</td>
               <td>{{ e.lieu_nom || '—' }}</td>

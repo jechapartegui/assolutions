@@ -1,10 +1,12 @@
 import { Component, OnInit } from '@angular/core';
+import { estJourneeEntiere } from '@shared/lib/seance.interface';
 import { CraAdminRow, CraApiService, CraLine, CraManualLine, CraReturn, CraSession, CraView } from '../../services/cra-api.service';
 
 type DraftLine = Omit<CraLine, 'quantite'|'taux'> & { quantite:number|null; taux:number|null; sessionId?:number };
 
 @Component({selector:'app-cra-admin',templateUrl:'./cra-admin.component.html',styleUrls:['./cra-admin.component.css'],standalone:false})
 export class CraAdminComponent implements OnInit {
+  readonly estJourneeEntiere = estJourneeEntiere;
   rows:CraAdminRow[]=[];
   selected:CraView|null=null;
   loading=true;
@@ -98,7 +100,7 @@ export class CraAdminComponent implements OnInit {
   chooseSession(id:number|null){
     this.selectedSessionId=id;
     const session=this.sessions.find(s=>s.seance_id===id);
-    if(session)this.sessionQty=Number((Number(session.duree_seance)/60).toFixed(2));
+    if(session)this.sessionQty=estJourneeEntiere(session) ? null : Number((Number(session.duree_seance)/60).toFixed(2));
   }
   get canAddManual(){
     return this.validAmount(this.manual.quantite,this.manual.taux)&&!!this.manual.libelle.trim()&&this.manual.date>=this.periodMin&&this.manual.date<=this.periodMax;

@@ -24,7 +24,9 @@ class BadRequestException extends Error {}
 class Session {}
 class Season {}
 class Inscription {}
+const schedule = load('libs/shared/src/lib/seance.interface.ts', name => name.endsWith('corelistobject.interface') ? {corelistobject:class {}} : {});
 const backendImports = name => {
+  if (name === '@shared/index') return schedule;
   if (name === '@nestjs/common') return { Injectable: decorator, ConflictException, ForbiddenException, NotFoundException, BadRequestException, Logger: class {} };
   if (name === '@nestjs/typeorm') return { InjectRepository: decorator };
   if (name.endsWith('/seance.entity')) return { SeanceEntity: Session };
@@ -110,21 +112,20 @@ test('quota total continue de bloquer les essais même si quota essai illimité'
   await f.service.update(1,3,{statut_inscription:'essai'},7);
   assert.equal(f.rows.get(1).statut_inscription,'essai');
 });
-test('Google journée entière en jour civil (y compris changement d’heure), un jour exclusif, durée activité inchangée', async () => {
+test('Google journée entière en jour civil (y compris changement d’heure), avec stockage 00:00 + 1440', async () => {
   const { CalendrierSyncService } = load(B + 'calendrier/calendrier-sync.service.ts', backendImports);
-  const event = { date_iso:'2027-03-28', heure_debut:'14:30', duree_seance:90, journee_entiere:true, type_seance:'MATCH', label:'Test' };
+  const event = { date_iso:'2027-03-28', heure_debut:'00:00', duree_seance:1440, type_seance:'MATCH', label:'Test' };
   const service = new CalendrierSyncService({ query:async()=>[event] },{}, { isProduction:()=>true });
   const body = await service.eventBody(3,{ id:1,saison_id:5,timezone:'Europe/Paris' },[]);
   assert.deepEqual(body.start,{date:'2027-03-28'});
   assert.deepEqual(body.end,{date:'2027-03-29'});
-  assert.equal(event.duree_seance,90);
-  event.journee_entiere=false;
+  assert.equal(event.duree_seance,1440);
+  event.heure_debut='14:30'; event.duree_seance=90;
   const timed = await service.eventBody(3,{ id:1,saison_id:5,timezone:'Europe/Paris' },[]);
   assert.equal(timed.start.dateTime,'2027-03-28T12:30:00.000Z');
   assert.equal(timed.end.dateTime,'2027-03-28T14:00:00.000Z');
-  const sql = read('database/migrations/20261230_fix143_seance_journee_entiere.sql');
-  assert.match(sql,/ADD COLUMN IF NOT EXISTS journee_entiere boolean NOT NULL DEFAULT false/);
-  assert.match(sql,/AFTER UPDATE OF journee_entiere/);
+  assert.ok(!fs.existsSync(path.join(root,'database/migrations/20261230_fix143_seance_journee_entiere.sql')));
+  for(const file of ['seance/seance.entity.ts','seance/seance.dto.ts','calendrier/calendrier.service.ts']) assert.doesNotMatch(read(B+file),/journee_entiere/);
 });
 test('fin calculée pendant l’édition, sans implémentation editable; affichage conditionnel du quota et accès Ma séance', async () => {
   const { calculerHeureFin } = load('libs/shared/src/lib/seance.interface.ts', name => name.endsWith('corelistobject.interface') ? {corelistobject:class {}} : {});
@@ -135,11 +136,11 @@ test('fin calculée pendant l’édition, sans implémentation editable; afficha
   const course = read(F+'app/cours-editor/cours-editor.component.html');
   for(const s of [session,course]) assert.match(s, /\[value\]="heureFin" readonly/);
   assert.match(session, /\*ngIf="seance.essai_possible"[^>]*>\s*<label[^>]*>Places d’essai disponibles/);
-  assert.match(session, /\[\(ngModel\)\]="seance.journee_entiere"/);
+  assert.match(session, /\[ngModel\]="journeeEntiere" \(ngModelChange\)="onAllDayChange\(\$event\)"/);
   const list = read(F+'app/seance-list/seance-list.component.html');
   assert.equal((list.match(/\(click\)="openMaSeance\(seance, \$event\)"/g)||[]).length,3);
-  assert.match(read(F+'mapper/seance.mapper.ts'), /journee_entiere: !!vm.journee_entiere/);
-  assert.match(read(F+'services/seance-api.service.ts'), /journee_entiere: dto\?\.journee_entiere/);
+  assert.doesNotMatch(read(F+'mapper/seance.mapper.ts'), /journee_entiere/);
+  assert.doesNotMatch(read(F+'services/seance-api.service.ts'), /journee_entiere/);
 });
 test('Calendrier et Groupes conservent leurs actions métier avec composants et styles partagés', async () => {
   const { parseTemplate } = await import('@angular/compiler');
@@ -160,4 +161,39 @@ test('Calendrier et Groupes conservent leurs actions métier avec composants et 
   const group = read(F+'app/groupe/groupe.component.html');
   for(const action of ['saveGroupe()', 'deleteGroupe(groupe)', 'addAdherent()', 'removeAdherent(adherent)']) assert.ok(group.includes(action),action);
   assert.match(group,/appCopyText/);
+});
+
+test('Journée entière dérivée des deux champs existants, sans faux positifs ni 24 h d’encadrement', () => {
+  const { estJourneeEntiere, minutesEncadrementParDefaut } = schedule;
+  for (const heure_debut of ['00:00','00:00:00','0:00','0:00:00']) {
+    assert.equal(estJourneeEntiere({heure_debut,duree_seance:1440}),true);
+    assert.equal(minutesEncadrementParDefaut({heure_debut,duree_seance:1440}),0);
+  }
+  for(const row of [{heure_debut:'00:00',duree_seance:90},{heure_debut:'01:00',duree_seance:1440},{heure_debut:'00:00:01',duree_seance:1440}]) {
+    assert.equal(estJourneeEntiere(row),false);
+    assert.equal(minutesEncadrementParDefaut(row),row.duree_seance);
+  }
+  assert.equal(estJourneeEntiere(undefined),false);
+  assert.match(read(B+'seance_professeur/seance_professeur.service.ts'), /minutesEncadrementParDefaut\(seance\)/);
+  assert.match(read(F+'app/cra-admin/cra-admin.component.ts'),/estJourneeEntiere\(session\) \? null/);
+});
+test('cocher et décocher journée entière ne nécessite aucun champ supplémentaire, restaure les horaires', () => {
+  const { SeanceEditorComponent } = load(F+'app/seance-editor/seance-editor.component.ts', name => {
+    if(name==='@angular/core')return {Component:decorator, Input:decorator, Output:decorator, ViewChild:decorator, EventEmitter:class{}};
+    if(name==='@shared/index')return schedule;
+    return {};
+  });
+  const e=new SeanceEditorComponent({}, {}, {}, {}, {}, {});
+  e.vm={editSeance:{id:5,heure_debut:'14:00',duree_seance:90}};
+  e.onDureeChange=()=>{};
+  e.onAllDayChange(true);
+  assert.deepEqual(e.seance,{id:5,heure_debut:'00:00',duree_seance:1440});
+  assert.equal(e.journeeEntiere,true);
+  e.onAllDayChange(false);
+  assert.deepEqual(e.seance,{id:5,heure_debut:'14:00',duree_seance:90});
+  e.vm={editSeance:{id:9,heure_debut:'00:00:00',duree_seance:1440}};
+  assert.equal(e.journeeEntiere,true);
+  e.onAllDayChange(false);
+  assert.equal(e.journeeEntiere,false);
+  assert.equal(e.seance.duree_seance,60);
 });

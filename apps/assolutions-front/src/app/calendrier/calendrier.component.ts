@@ -1,3 +1,4 @@
+import { estJourneeEntiere } from '@shared/lib/seance.interface';
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { AppStore } from '../app.store';
@@ -20,6 +21,7 @@ type SessionRow = Seance & { noms_groupes: string; reserve: number | null };
   standalone: false,
 })
 export class CalendrierComponent implements OnInit {
+  readonly estJourneeEntiere = estJourneeEntiere;
   loading = false;
   saving = false;
   syncing = false;

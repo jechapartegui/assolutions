@@ -3,7 +3,7 @@ import { Component, EventEmitter, Input, OnChanges, OnInit, Output, SimpleChange
 import { Router } from '@angular/router';
 import { CalendrierApiService, Calendrier } from '../../services/calendrier-api.service';
 import { ValidationItem } from '@shared/lib/autres.interface';
-import { SeanceProfesseur_VM, Seance_VM } from '@shared/index';
+import { estJourneeEntiere, minutesEncadrementParDefaut, SeanceProfesseur_VM, Seance_VM } from '@shared/index';
 
 import { ContratProfDataStore } from '../../data-store/contrat-prof-data.store';
 import { environment } from '../../environments/environment';
@@ -283,7 +283,7 @@ export class SeanceEditorComponent implements OnInit, OnChanges {
 
     this.seance.nom = cours.nom ?? this.seance.nom;
     this.seance.cours_nom = cours.nom ?? '';
-    this.seance.journee_entiere = false;
+    this.horaireAvantJournee = null;
     this.seance.heure_debut = cours.heure ?? this.seance.heure_debut;
     this.seance.duree_seance = Number(cours.duree ?? this.seance.duree_seance);
     this.seance.lieu_id = Number(cours.lieu_id ?? 0);
@@ -314,9 +314,24 @@ export class SeanceEditorComponent implements OnInit, OnChanges {
     this.seance.lieu_nom = lieu?.value ?? '';
   }
 
-  onAllDayChange(): void {
-    if (this.seance.journee_entiere && !this.mapper.calculerHeureFin(this.seance.heure_debut, 0)) {
-      this.seance.heure_debut = "00:00";
+  private horaireAvantJournee: { seance: Seance_VM; heure: string; duree: number } | null = null;
+
+  get journeeEntiere(): boolean {
+    return estJourneeEntiere(this.seance);
+  }
+
+  onAllDayChange(checked: boolean): void {
+    if (checked && !this.journeeEntiere) {
+      this.horaireAvantJournee = {
+        seance: this.seance, heure: this.seance.heure_debut, duree: this.seance.duree_seance,
+      };
+      this.seance.heure_debut = '00:00';
+      this.seance.duree_seance = 1440;
+    } else if (!checked && this.journeeEntiere) {
+      const previous = this.horaireAvantJournee?.seance === this.seance ? this.horaireAvantJournee : null;
+      this.seance.heure_debut = previous?.heure || '09:00';
+      this.seance.duree_seance = previous?.duree ?? 60;
+      this.horaireAvantJournee = null;
     }
     this.onDureeChange();
   }
@@ -376,7 +391,7 @@ export class SeanceEditorComponent implements OnInit, OnChanges {
     const result = new SeanceProfesseur_VM();
     result.seance_id = this.seance.id;
     result.statut = this.seance.statut;
-    result.minutes = this.seance.duree_seance;
+    result.minutes = minutesEncadrementParDefaut(this.seance);
     result.personne = { id: personneId, prenom, nom } as any;
     (result as any).prenom = prenom;
     (result as any).nom = nom;
@@ -396,7 +411,7 @@ export class SeanceEditorComponent implements OnInit, OnChanges {
 
   private buildWhatsappSurveyText(): string {
     const type = this.getType(this.seance.type_seance);
-    return `${type} ${this.seance.nom ?? ''} le ${this.formatDateFr(this.seance.date_seance)} ${this.seance.journee_entiere ? $localize`(journée entière)` : 'à ' + (this.seance.heure_debut ?? '')} ${this.seance.rdv ?? ''}. Vous venez ?\nOui : ${this.buildShortLink(1)}\nNon : ${this.buildShortLink(0)}`;
+    return `${type} ${this.seance.nom ?? ''} le ${this.formatDateFr(this.seance.date_seance)} ${this.journeeEntiere ? $localize`(journée entière)` : 'à ' + (this.seance.heure_debut ?? '')} ${this.seance.rdv ?? ''}. Vous venez ?\nOui : ${this.buildShortLink(1)}\nNon : ${this.buildShortLink(0)}`;
   }
 
   private buildShortLink(reponse: 0 | 1): string {

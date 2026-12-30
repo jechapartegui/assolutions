@@ -1,4 +1,5 @@
 import { Component } from '@angular/core';
+import { estJourneeEntiere } from '@shared/lib/seance.interface';
 import { Router } from '@angular/router';
 import { CraApiService, CraContext, CraMonth, CraView } from '../../services/cra-api.service';
 import { ErrorService } from '../../services/error.service';
@@ -6,6 +7,7 @@ import { DossierPersonneApiService } from '../../services/dossier-personne-api.s
 
 @Component({selector:'app-cra',templateUrl:'./cra.component.html',styleUrls:['./cra.component.css'],standalone:false})
 export class CraComponent {
+  readonly estJourneeEntiere = estJourneeEntiere;
   context:CraContext|null=null;
   selected:CraMonth|null=null;
   cra:CraView|null=null;
@@ -13,7 +15,7 @@ export class CraComponent {
   loadingCra=false;
   saving=false;
   line={date:'',type:'PRESTATION',libelle:'',quantite:1,taux:0};
-  sessions:any[]=[]; selectedSessionId:number|null=null; sessionQty=1; sessionRate=0;
+  sessions:any[]=[]; selectedSessionId:number|null=null; sessionQty:number|null=1; sessionRate=0;
   invoiceFile:File|null=null; invoiceNumber=''; invoiceDate=new Date().toISOString().slice(0,10);
 
   constructor(private readonly api:CraApiService,private readonly router:Router,private readonly dossierApi:DossierPersonneApiService){}
@@ -60,8 +62,14 @@ export class CraComponent {
 
   get availableSessions(){return this.sessions.filter(s=>!s.alreadyLinked);}
 
+  chooseSession(id:number|null){
+    this.selectedSessionId=id;
+    const session=this.availableSessions.find(s=>s.seance_id===id);
+    this.sessionQty=estJourneeEntiere(session) ? null : 1;
+  }
+
   async addSession(){
-    if(!this.cra||!this.selectedSessionId||this.saving)return;this.saving=true;
+    if(!this.cra||!this.selectedSessionId||this.saving||Number(this.sessionQty)<=0||!Number.isFinite(Number(this.sessionQty)))return;this.saving=true;
     try{
       this.cra=await this.api.addSession(this.cra.id,this.selectedSessionId,Number(this.sessionQty),Number(this.sessionRate),this.cra.updated_at);
       this.sessions=await this.api.sessions(this.cra.id);this.selectedSessionId=null;this.syncStatus();

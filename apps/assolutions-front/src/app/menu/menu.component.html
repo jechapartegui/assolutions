@@ -424,7 +424,7 @@
 
                               <td class="cell-click" (click)="GotoSeance(ms.seance.id)">
                                 {{ ms.seance.date_seance | date : "dd/MM/yyyy" }}
-                                <span *ngIf="ms.seance.journee_entiere" i18n>Journée entière</span><span *ngIf="!ms.seance.journee_entiere">{{ ms.seance.heure_debut }} -
+                                <span *ngIf="estJourneeEntiere(ms.seance)" i18n>Journée entière</span><span *ngIf="!estJourneeEntiere(ms.seance)">{{ ms.seance.heure_debut }} -
                                 {{ calculerHeureFin(ms.seance.heure_debut, ms.seance.duree_seance) }}
                                 ({{ ms.seance.duree_seance | dureeHHMM }})</span>
                               </td>
@@ -613,7 +613,7 @@
 
                                   <p class="mobile-item-meta">
                                     {{ ms.seance.date_seance | date : 'dd/MM/yyyy' }}
-                                    <span *ngIf="ms.seance.journee_entiere" i18n>Journée entière</span><span *ngIf="!ms.seance.journee_entiere">{{ ms.seance.heure_debut }} -
+                                    <span *ngIf="estJourneeEntiere(ms.seance)" i18n>Journée entière</span><span *ngIf="!estJourneeEntiere(ms.seance)">{{ ms.seance.heure_debut }} -
                                     {{ calculerHeureFin(ms.seance.heure_debut, ms.seance.duree_seance) }}
                                     ({{ ms.seance.duree_seance | dureeHHMM }})</span>
                                   </p>

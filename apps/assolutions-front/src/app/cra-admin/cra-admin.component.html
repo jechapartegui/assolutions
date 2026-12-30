@@ -21,7 +21,7 @@
         <section class="cra-add-panel">
           <h3 class="title is-6 mb-2" i18n>Ajouter une séance</h3>
           <p class="help has-text-danger" *ngIf="sessionError">{{sessionError}}</p>
-          <div class="select is-fullwidth mb-2" [class.is-loading]="loadingSessions"><select [ngModel]="selectedSessionId" (ngModelChange)="chooseSession($event)" [disabled]="saving || loadingSessions"><option [ngValue]="null" i18n>Choisir une séance…</option><option *ngFor="let s of availableSessions" [ngValue]="s.seance_id">{{s.date|date:'dd/MM'}} · {{s.heure_debut}} · {{s.label}}</option></select></div>
+          <div class="select is-fullwidth mb-2" [class.is-loading]="loadingSessions"><select [ngModel]="selectedSessionId" (ngModelChange)="chooseSession($event)" [disabled]="saving || loadingSessions"><option [ngValue]="null" i18n>Choisir une séance…</option><option *ngFor="let s of availableSessions" [ngValue]="s.seance_id">{{s.date|date:'dd/MM'}} · {{estJourneeEntiere(s) ? "Journée entière" : s.heure_debut}} · {{s.label}}</option></select></div>
           <div class="cra-add-grid"><div><label class="label is-size-7" i18n>Heures</label><input class="input is-small" type="number" min=".01" step=".01" [(ngModel)]="sessionQty" [disabled]="saving"></div><div><label class="label is-size-7" i18n>Taux (€)</label><input class="input is-small" type="number" min="0" step=".01" [(ngModel)]="sessionRate" [disabled]="saving"></div><button class="button is-small is-link is-light" (click)="addSession()" [disabled]="saving || !selectedSessionId || !validAmount(sessionQty,sessionRate)" i18n>Ajouter</button></div>
         </section>
         <section class="cra-add-panel">
