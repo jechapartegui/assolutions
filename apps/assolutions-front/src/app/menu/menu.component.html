@@ -1,4 +1,4 @@
-<div class="menu-shell">
+<div class="menu-shell as-space" [class.contact-open]="showContactClub">
   <ng-container *ngIf="loading">
     <div class="menu-loading">
       <progress class="progress is-large is-info" max="100">60%</progress>
@@ -7,18 +7,16 @@
   </ng-container>
 
   <ng-container *ngIf="!loading">
-    <section class="menu-hero">
+    <section class="menu-hero as-surface">
       <div class="menu-hero-header">
         <div class="menu-hero-title">
-          <h1 class="title is-5 mb-0" i18n>Mon menu</h1>
-          <p class="subtitle is-6" i18n>
-            Vue rapide de vos séances, inscriptions et actions principales
-          </p>
+          <h1 class="title is-4 mb-0" i18n>Mon menu</h1>
+          <p class="subtitle is-6" *ngIf="store.selectedProject()">{{store.selectedProject()?.nom}}</p>
         </div>
 
         <div class="menu-hero-actions" [class.has-calendar-shortcut]="showMesCalendriers">
           <button
-            class="button is-link is-light menu-contact-toggle"
+            class="button as-action-neutral menu-contact-toggle"
             type="button"
             (click)="toggleContactClub()"
           >
@@ -31,7 +29,7 @@
           </button>
           <a
             *ngIf="showMesCalendriers"
-            class="button is-link is-light menu-contact-toggle menu-calendar-toggle"
+            class="button as-action-neutral menu-contact-toggle menu-calendar-toggle"
             [routerLink]="['/mes-calendriers']"
             i18n-title title="Consulter mes calendriers et répondre aux séances"
           >
@@ -40,7 +38,7 @@
           </a>
           <button
             *ngIf="refreshAvailable"
-            class="button is-warning is-light"
+            class="button as-action-neutral"
             type="button"
             (click)="applyRefresh()"
           >
@@ -52,7 +50,7 @@
         </div>
       </div>
 
-      <div *ngIf="showContactClub" class="contact-panel">
+      <div *ngIf="showContactClub" class="contact-panel as-surface">
         <div class="contact-panel-head">
           <div>
             <p class="title is-6" i18n>Contacter le club</p>
@@ -89,12 +87,12 @@
         </div>
 
         <div class="buttons is-right mt-3">
-          <button class="button is-success" type="button" (click)="envoyerContactClub()">
+          <button class="button as-action-add" type="button" (click)="envoyerContactClub()">
             <span class="icon"><i class="fas fa-paper-plane"></i></span>
             <span i18n>Envoyer</span>
           </button>
 
-          <button class="button is-light" type="button" (click)="annulerContactClub()">
+          <button class="button as-action-neutral" type="button" (click)="annulerContactClub()">
             <span class="icon"><i class="fas fa-xmark"></i></span>
             <span i18n>Annuler</span>
           </button>
@@ -115,7 +113,7 @@
           class="rider-card-button"
           type="button"
           *ngFor="let personne of Riders"
-          (click)="AfficherProfil(personne)"
+          (click)="AfficherProfil(personne)" [attr.aria-pressed]="!!personne.afficher"
           [ngClass]="{
             'rider-card-button--compact': hasOpenedRider(),
             'is-active-rider': personne.afficher,
@@ -193,7 +191,7 @@
 
       <section
         *ngIf="anniversaire?.length && !hasOpenedRider()"
-        class="anniv-banner"
+        class="anniv-banner as-surface"
       >
         <div class="anniv-banner-head">
           <div class="emoji" aria-hidden="true">🎂</div>
@@ -218,7 +216,7 @@
             <ng-container *ngIf="rider.afficher">
               <div class="column is-12 menu-content-column">
                 <div
-                  class="menu-main-card"
+                  class="menu-main-card as-surface"
                   [ngClass]="{
                     'border-primary': rider.profil === 'ADH',
                     'border-info': rider.profil === 'PROF'
@@ -255,10 +253,16 @@
                     </div>
 
                     <div class="menu-card-header-actions">
+                      <button type="button" class="button as-action-neutral menu-footer-toggle"
+                        (click)="rider.filtre_et_option = !rider.filtre_et_option"
+                        [attr.aria-expanded]="!!rider.filtre_et_option" aria-label="Filtres et options" i18n-aria-label>
+                        <i class="fas fa-sliders" aria-hidden="true"></i>
+                        <span i18n>Filtres</span>
+                      </button>
                       <button
                         i18n-title
                         title="Éditer"
-                        class="button is-small is-light is-rounded menu-icon-btn"
+                        class="button as-action-edit menu-icon-btn"
                         type="button"
                         (click)="Voir(rider.id)"
                       >
@@ -267,11 +271,209 @@
                     </div>
                   </header>
 
+                  <section class="menu-filters" *ngIf="rider.filtre_et_option">
+                    <div class="menu-footer-panel">
+                      <ng-container>
+                        <div class="menu-filter-grid">
+                          <div class="menu-filter-col-3">
+                            <label class="label" i18n>Sélection du filtre</label>
+                            <div class="select is-fullwidth">
+                              <select [(ngModel)]="rider.selected_filter">
+                                <option value="nom" i18n>Nom</option>
+                                <option
+                                  *ngIf="rider.profil === 'ADH' && rider.inscrit"
+                                  value="groupe"
+                                  i18n
+                                >
+                                  Groupe
+                                </option>
+                                <option value="date" i18n>Date</option>
+                                <option value="statut" i18n>Statut</option>
+                                <option value="prof" i18n>Professeur</option>
+                                <option value="lieu" i18n>Lieu</option>
+                              </select>
+                            </div>
+                          </div>
+
+                          <div class="menu-filter-col-4" *ngIf="rider.selected_filter == 'nom'">
+                            <label class="label" i18n>Valeur</label>
+                            <input
+                              class="input"
+                              i18n-placeholder
+                              placeholder="Nom du cours"
+                              type="text"
+                              [(ngModel)]="rider.filters.filter_nom"
+                            />
+                          </div>
+
+                          <div
+                            class="menu-filter-col-4"
+                            *ngIf="rider.selected_filter == 'groupe' && rider.profil === 'ADH' && rider.inscrit"
+                          >
+                            <label class="label" i18n>Valeur</label>
+                            <div class="select is-fullwidth">
+                              <select [(ngModel)]="rider.filters.filter_groupe">
+                                <option [ngValue]="'__MES_GROUPES__'" i18n>Mes groupes</option>
+                                <option [ngValue]="null" i18n>Tous les groupes</option>
+                                <ng-container *ngFor="let groupe of listegroupe">
+                                  <option [ngValue]="groupe.nom">{{ groupe.nom }}</option>
+                                </ng-container>
+                              </select>
+                            </div>
+                            <p class="help" i18n>
+                              Les séances des autres groupes restent soumises aux limites d'âge et de places.
+                            </p>
+                          </div>
+
+                          <div class="menu-filter-col-4" *ngIf="rider.selected_filter == 'statut'">
+                            <label class="label" i18n>Valeur</label>
+                            <div class="select is-fullwidth">
+                              <select [(ngModel)]="rider.filters.filter_statut">
+                                <option [ngValue]="null" i18n>Tous</option>
+                                <option [ngValue]="'prévue'" i18n>Prévue</option>
+                                <option [ngValue]="'réalisée'" i18n>Réalisée</option>
+                                <option [ngValue]="'annulée'" i18n>Annulée</option>
+                              </select>
+                            </div>
+                          </div>
+
+                          <div class="menu-filter-col-4" *ngIf="rider.selected_filter == 'prof'">
+                            <label class="label" i18n>Valeur</label>
+                            <div class="select is-fullwidth">
+                              <select [(ngModel)]="rider.filters.filter_prof">
+                                <option [ngValue]="null" i18n>Tous</option>
+                                <ng-container *ngFor="let prof of liste_prof_filter">
+                                  <option [ngValue]="prof.value">{{ prof.value }}</option>
+                                </ng-container>
+                              </select>
+                            </div>
+                          </div>
+
+                          <div class="menu-filter-col-4" *ngIf="rider.selected_filter == 'lieu'">
+                            <label class="label" i18n>Valeur</label>
+                            <div class="select is-fullwidth">
+                              <select [(ngModel)]="rider.filters.filter_lieu">
+                                <option [ngValue]="null" i18n>Tous</option>
+                                <ng-container *ngFor="let lieu of liste_lieu_filter">
+                                  <option [ngValue]="lieu">{{ lieu }}</option>
+                                </ng-container>
+                              </select>
+                            </div>
+                          </div>
+
+                          <ng-container *ngIf="rider.selected_filter == 'date'">
+                            <div class="menu-filter-col-3">
+                              <label class="label" i18n>Du</label>
+                              <input
+                                class="input"
+                                type="date"
+                                [(ngModel)]="rider.filters.filter_date_avant"
+                              />
+                            </div>
+
+                            <div class="menu-filter-col-3">
+                              <label class="label" i18n>Au</label>
+                              <input
+                                class="input"
+                                type="date"
+                                [(ngModel)]="rider.filters.filter_date_apres"
+                              />
+                            </div>
+                          </ng-container>
+                        </div>
+
+                        <div class="menu-filter-tags">
+                          <span *ngIf="rider.filters.filter_nom" class="tag as-space-tag">
+                            <span i18n>Nom :&nbsp;</span>
+                            <span>{{ rider.filters.filter_nom }}</span>
+                            <button class="delete" type="button" aria-label="Retirer ce filtre" i18n-aria-label (click)="rider.filters.filter_nom = null"></button>
+                          </span>
+
+                          <span *ngIf="rider.filters.filter_groupe" class="tag as-space-tag">
+                            <span i18n>Groupe :&nbsp;</span>
+                            <span>
+                              {{
+                                rider.filters.filter_groupe === '__MES_GROUPES__'
+                                  ? 'Mes groupes'
+                                  : rider.filters.filter_groupe
+                              }}
+                            </span>
+                            <button class="delete" type="button" aria-label="Retirer ce filtre" i18n-aria-label (click)="rider.filters.filter_groupe = null"></button>
+                          </span>
+
+                          <span *ngIf="rider.filters.filter_statut != null" class="tag as-space-tag">
+                            <span i18n>Statut :&nbsp;</span>
+                            <span *ngIf="rider.filters.filter_statut == 'prévue'" i18n>Prévue</span>
+                            <span *ngIf="rider.filters.filter_statut == 'réalisée'" i18n>Réalisée</span>
+                            <span *ngIf="rider.filters.filter_statut == 'annulée'" i18n>Annulée</span>
+                            <button class="delete" type="button" aria-label="Retirer ce filtre" i18n-aria-label (click)="rider.filters.filter_statut = null"></button>
+                          </span>
+
+                          <span
+                            *ngIf="rider.filters.filter_date_avant || rider.filters.filter_date_apres"
+                            class="tag as-space-tag"
+                          >
+                            <span class="mx-1" *ngIf="rider.filters.filter_date_avant">
+                              {{ rider.filters.filter_date_avant | date : 'dd/MM/yyyy' }}
+                            </span>
+                            <span class="mx-1" *ngIf="rider.filters.filter_date_avant">&lt;=</span>
+                            <span class="mx-1" i18n>Date</span>
+                            <span class="mx-1" *ngIf="rider.filters.filter_date_apres">&gt;=</span>
+                            <span class="mx-1" *ngIf="rider.filters.filter_date_apres">
+                              {{ rider.filters.filter_date_apres | date : 'dd/MM/yyyy' }}
+                            </span>
+                            <button
+                              class="delete" type="button" aria-label="Retirer ce filtre" i18n-aria-label
+                              (click)="
+                                rider.filters.filter_date_avant = null;
+                                rider.filters.filter_date_apres = null
+                              "
+                            ></button>
+                          </span>
+
+                          <span *ngIf="rider.filters.filter_lieu != null" class="tag as-space-tag">
+                            <span i18n>Lieu :&nbsp;</span>
+                            <span>{{ rider.filters.filter_lieu }}</span>
+                            <button class="delete" type="button" aria-label="Retirer ce filtre" i18n-aria-label (click)="rider.filters.filter_lieu = null"></button>
+                          </span>
+
+                          <span *ngIf="rider.filters.filter_prof != null" class="tag as-space-tag">
+                            <span i18n>Prof :&nbsp;</span>
+                            <span>{{ rider.filters.filter_prof }}</span>
+                            <button class="delete" type="button" aria-label="Retirer ce filtre" i18n-aria-label (click)="rider.filters.filter_prof = null"></button>
+                          </span>
+
+                          <button type="button" class="button as-action-neutral" (click)="ReinitFiltre(rider)"
+                            *ngIf="
+                              rider.filters.filter_date_apres ||
+                              rider.filters.filter_date_avant ||
+                              rider.filters.filter_groupe ||
+                              rider.filters.filter_statut ||
+                              rider.filters.filter_nom ||
+                              rider.filters.filter_lieu ||
+                              rider.filters.filter_prof
+                            "
+                          ><i class="fas fa-rotate-left" aria-hidden="true"></i><span i18n>Réinitialiser</span></button>
+                        </div>
+
+                        <div class="menu-bulk-actions" *ngIf="rider.profil == 'ADH'">
+                          <span class="menu-bulk-actions-title" i18n>
+                            Action sur les séances affichées
+                          </span>
+                          <button type="button" class="button as-action-add" (click)="MAJInscriptionAffichee(rider, true)"><i class="fas fa-thumbs-up" aria-hidden="true"></i><span i18n>Présent</span></button>
+                          <button type="button" class="button as-action-remove" (click)="MAJInscriptionAffichee(rider, false)"><i class="fas fa-thumbs-down" aria-hidden="true"></i><span i18n>Absent</span></button>
+                        </div>
+                      </ng-container>
+
+
+                    </div>
+                  </section>
+
                   <div class="menu-card-body">
                     <div class="menu-scroll-zone" #scrollableContent>
                       <!-- DESKTOP -->
                       <div class="desktop-view">
-                        <table class="table is-fullwidth is-hoverable menu-table">
+                        <table class="table is-fullwidth is-hoverable menu-table as-compact-table">
                           <thead>
                             <tr>
                               <th class="col-nom">
@@ -405,7 +607,7 @@
                                     <i class="fas fa-hiking icon-type-seance"></i> Sortie
                                   </span>
                                 </ng-container>
-                                : {{ ms.seance.cours_nom }}
+                                : {{ ms.seance.nom || ms.seance.cours_nom }}
                                 <span *ngIf="isEssaiPossible(ms, rider)" class="tag is-warning is-light trial-status-tag" i18n>
                                   <i class="fas fa-flask mr-1"></i> Essai possible
                                 </span>
@@ -432,7 +634,7 @@
                               <td>
                                 <div class="tags is-small tags-prof">
                                   <ng-container *ngFor="let gr of ms.seance.seanceProfesseurs">
-                                    <span class="tag is-success" [title]="gr.prenom + ' ' + gr.nom">
+                                    <span class="tag as-space-tag" [title]="gr.prenom + ' ' + gr.nom">
                                       <ng-container *ngIf="gr.surnom && gr.surnom.length > 0">
                                         {{ gr.surnom }}
                                       </ng-container>
@@ -445,13 +647,10 @@
                               </td>
 
                               <td>
-                                <span
-                                  [title]="getadresse(ms.seance.lieu_id)"
-                                  (click)="copierDansPressePapier(getadresse(ms.seance.lieu_id))"
-                                  class="cell-link"
-                                >
-                                  {{ ms.seance.lieu_nom }}
-                                </span>
+                                <button type="button" class="cell-link-button" [title]="getadresse(ms.seance.lieu_id)"
+                                  (click)="copierDansPressePapier(getadresse(ms.seance.lieu_id))">
+                                  {{ ms.seance.lieu_nom }} <i class="far fa-copy" aria-hidden="true"></i>
+                                </button>
                               </td>
 
                               <td>
@@ -477,93 +676,89 @@
                               <td>
                                 <div class="presence-actions">
                                   <button
-                                    *ngIf="ms.seance.afficher_present && (rider.profil === 'PROF' || ms.accesInscription === true)"
+                                    *ngIf="rider.profil === 'PROF' || (ms.seance.afficher_present && ms.accesInscription === true)"
                                     type="button"
                                     class="presence-view-btn"
-                                    title="Afficher les présents"
+                                    title="Afficher les présents" aria-label="Afficher les présents" i18n-aria-label
                                     (click)="VoirMaSeance(ms.seance)"
                                     i18n-title
                                   ><i class="fas fa-binoculars"></i></button>
-                                  <ng-container *ngIf="rider.profil == 'PROF'; else ProfilAdherentDesktop">
-                                    <btn
-                                      [type_button]="'VoirLight'"
-                                      (click)="VoirMaSeance(ms.seance)"
-                                    ></btn>
-                                  </ng-container>
+                                  <ng-container *ngIf="rider.profil !== 'PROF'"><ng-container *ngTemplateOutlet="ProfilAdherentDesktop"></ng-container></ng-container>
 
                                   <ng-template #ProfilAdherentDesktop>
                                     <ng-container *ngIf="ms.seance.statut == 'prévue'">
                                       <span class="d-flex align-items-center is-flex-wrap-nowrap">
-                                        <span
-                                          (click)="MAJInscription(ms, rider, null)"
+                                        <button type="button"
+                                          (click)="MAJInscription(ms, rider, null)" aria-label="Annuler ma réponse" i18n-aria-label
                                           *ngIf="ms.statutInscription == 'présent'"
-                                          class="icon is-large action-icon"
+                                          class="button action-icon as-presence-yes as-presence-selected" aria-pressed="true"
                                         >
                                           <span class="fa-stack fa-lg">
                                             <i class="fas fa-lg fa-thumbs-up has-text-success"></i>
                                           </span>
-                                        </span>
+                                        </button>
 
-                                        <span
-                                          (click)="demanderEssai(ms, rider)"
+                                        <button type="button"
+                                          (click)="demanderEssai(ms, rider)" aria-label="Demander un essai" i18n-aria-label
                                           *ngIf="isEssaiPossible(ms, rider)"
-                                          class="icon is-large action-icon trial-action-icon"
+                                          class="button action-icon trial-action-icon"
                                           title="Demander un essai"
                                           i18n-title
-                                        ><i class="fas fa-flask has-text-warning"></i></span>
+                                        ><i class="fas fa-flask has-text-warning"></i></button>
 
-                                        <span
-                                          (click)="MAJInscription(ms, rider, null)"
+                                        <button type="button"
+                                          (click)="MAJInscription(ms, rider, null)" aria-label="Annuler ma réponse" i18n-aria-label
                                           *ngIf="isEssai(ms)"
-                                          class="icon is-large action-icon trial-action-icon"
+                                          class="button action-icon trial-action-icon"
                                           title="Essai demandé"
                                           i18n-title
-                                        ><i class="fas fa-flask has-text-warning"></i></span>
+                                        ><i class="fas fa-flask has-text-warning"></i></button>
 
-                                        <span
-                                          (click)="MAJInscription(ms, rider, true)"
+                                        <button type="button"
+                                          (click)="MAJInscription(ms, rider, true)" aria-label="Indiquer présent" i18n-aria-label
                                           *ngIf="
                                             ms.statutInscription == 'absent' ||
                                             ms.statutInscription == 'convoqué' ||
                                             (ms.statutInscription == null && !isEssaiPossible(ms, rider))
                                           "
-                                          class="icon is-large action-icon"
+                                          class="button action-icon as-presence-yes"
                                         >
                                           <span class="fa-stack fa-lg">
                                             <i class="far fa-lg fa-thumbs-up has-text-success"></i>
                                           </span>
-                                        </span>
+                                        </button>
 
-                                        <span
-                                          (click)="MAJInscription(ms, rider, false)"
+                                        <button type="button"
+                                          (click)="MAJInscription(ms, rider, false)" aria-label="Indiquer absent" i18n-aria-label
                                           *ngIf="ms.statutInscription == 'absent'"
-                                          class="icon is-large action-icon"
+                                          class="button action-icon as-presence-no as-presence-selected" aria-pressed="true"
                                         >
                                           <span class="fa-stack fa-lg">
                                             <i class="fas fa-lg fa-thumbs-down has-text-danger"></i>
                                           </span>
-                                        </span>
+                                        </button>
 
-                                        <span
-                                          (click)="MAJInscription(ms, rider, false)"
+                                        <button type="button"
+                                          (click)="MAJInscription(ms, rider, false)" aria-label="Indiquer absent" i18n-aria-label
                                           *ngIf="
                                             ms.statutInscription == 'présent' ||
                                             ms.statutInscription == 'convoqué' ||
                                             (ms.statutInscription == null && !isEssaiPossible(ms, rider)) ||
                                             ms.statutInscription == 'essai'
                                           "
-                                          class="icon is-large action-icon"
+                                          class="button action-icon as-presence-no"
                                         >
                                           <span class="fa-stack fa-lg">
                                             <i class="far fa-lg fa-thumbs-down has-text-danger"></i>
                                           </span>
-                                        </span>
+                                        </button>
                                       </span>
                                     </ng-container>
                                   </ng-template>
                                 </div>
                               </td>
                             </tr>
+                            <tr *ngIf="!(rider.MesSeances | multifiltersMenu : rider.filters).length"><td colspan="6" class="as-empty" i18n>Aucune séance ne correspond aux filtres.</td></tr>
                           </tbody>
                         </table>
                       </div>
@@ -611,6 +806,10 @@
                                     </span>
                                   </button>
 
+                                  <div class="mobile-status" *ngIf="ms.seance.statut !== 'prévue'">
+                                    <span *ngIf="ms.seance.statut === 'annulée'" class="tag is-danger is-light" i18n>Annulée</span>
+                                    <span *ngIf="ms.seance.statut === 'réalisée'" class="tag as-space-tag" i18n>Réalisée</span>
+                                  </div>
                                   <p class="mobile-item-meta">
                                     {{ ms.seance.date_seance | date : 'dd/MM/yyyy' }}
                                     <span *ngIf="estJourneeEntiere(ms.seance)" i18n>Journée entière</span><span *ngIf="!estJourneeEntiere(ms.seance)">{{ ms.seance.heure_debut }} -
@@ -620,7 +819,7 @@
 
                                   <div class="tags is-small mb-1">
                                     <ng-container *ngFor="let gr of ms.seance.seanceProfesseurs">
-                                      <span class="tag is-success" [title]="gr.prenom + ' ' + gr.nom">
+                                      <span class="tag as-space-tag" [title]="gr.prenom + ' ' + gr.nom">
                                         <ng-container *ngIf="gr.surnom">
                                           {{ gr.surnom }}
                                         </ng-container>
@@ -645,26 +844,21 @@
 
                                 <div class="mobile-item-actions">
                                   <button
-                                    *ngIf="ms.seance.afficher_present && (rider.profil === 'PROF' || ms.accesInscription === true)"
+                                    *ngIf="rider.profil === 'PROF' || (ms.seance.afficher_present && ms.accesInscription === true)"
                                     type="button"
                                     class="mobile-action-btn presence-view-btn"
-                                    title="Afficher les présents"
+                                    title="Afficher les présents" aria-label="Afficher les présents" i18n-aria-label
                                     (click)="VoirMaSeance(ms.seance)"
                                     i18n-title
                                   ><i class="fas fa-binoculars"></i></button>
-                                  <ng-container *ngIf="rider.profil === 'PROF'; else ProfilAdherentMobile">
-                                    <btn
-                                      [type_button]="'VoirLight'"
-                                      (click)="VoirMaSeance(ms.seance)"
-                                    ></btn>
-                                  </ng-container>
+                                  <ng-container *ngIf="rider.profil !== 'PROF'"><ng-container *ngTemplateOutlet="ProfilAdherentMobile"></ng-container></ng-container>
 
                                   <ng-template #ProfilAdherentMobile>
                                     <ng-container *ngIf="ms.seance.statut === 'prévue'">
                                       <button
                                         type="button"
                                         class="mobile-action-btn trial-action-btn"
-                                        (click)="demanderEssai(ms, rider)"
+                                        (click)="demanderEssai(ms, rider)" aria-label="Demander un essai" i18n-aria-label
                                         *ngIf="isEssaiPossible(ms, rider)"
                                         title="Demander un essai"
                                         i18n-title
@@ -674,7 +868,7 @@
                                       <button
                                         type="button"
                                         class="mobile-action-btn trial-action-btn"
-                                        (click)="MAJInscription(ms, rider, null)"
+                                        (click)="MAJInscription(ms, rider, null)" aria-label="Annuler ma réponse" i18n-aria-label
                                         *ngIf="isEssai(ms)"
                                         title="Essai demandé"
                                         i18n-title
@@ -684,8 +878,8 @@
 
                                       <button
                                         type="button"
-                                        class="mobile-action-btn"
-                                        (click)="MAJInscription(ms, rider, true)"
+                                        class="mobile-action-btn as-presence-yes"
+                                        (click)="MAJInscription(ms, rider, true)" aria-label="Indiquer présent" i18n-aria-label
                                         *ngIf="
                                           ms.statutInscription == 'absent' ||
                                           ms.statutInscription == 'convoqué' ||
@@ -697,8 +891,8 @@
 
                                       <button
                                         type="button"
-                                        class="mobile-action-btn"
-                                        (click)="MAJInscription(ms, rider, null)"
+                                        class="mobile-action-btn as-presence-yes as-presence-selected" aria-pressed="true"
+                                        (click)="MAJInscription(ms, rider, null)" aria-label="Annuler ma réponse" i18n-aria-label
                                         *ngIf="
                                           ms.statutInscription == 'présent' ||
                                           ms.statutInscription === 'essai'
@@ -709,8 +903,8 @@
 
                                       <button
                                         type="button"
-                                        class="mobile-action-btn"
-                                        (click)="MAJInscription(ms, rider, false)"
+                                        class="mobile-action-btn as-presence-no"
+                                        (click)="MAJInscription(ms, rider, false)" aria-label="Indiquer absent" i18n-aria-label
                                         *ngIf="
                                           ms.statutInscription == 'présent' ||
                                           ms.statutInscription == 'convoqué' ||
@@ -723,8 +917,8 @@
 
                                       <button
                                         type="button"
-                                        class="mobile-action-btn"
-                                        (click)="MAJInscription(ms, rider, null)"
+                                        class="mobile-action-btn as-presence-no as-presence-selected" aria-pressed="true"
+                                        (click)="MAJInscription(ms, rider, null)" aria-label="Annuler ma réponse" i18n-aria-label
                                         *ngIf="ms.statutInscription === 'absent'"
                                       >
                                         <i class="fas fa-thumbs-down has-text-danger"></i>
@@ -736,7 +930,7 @@
                             </article>
                           </ng-container>
 
-                          <p *ngIf="!rider.MesSeances || rider.MesSeances.length == 0" class="menu-empty" i18n>
+                          <p *ngIf="!(rider.MesSeances | multifiltersMenu : rider.filters).length" class="menu-empty" i18n>
                             Pas de séances disponible
                           </p>
                         </div>
@@ -755,233 +949,7 @@
                     </button>
                   </div>
 
-                  <footer class="card-footer">
-                    <div class="menu-footer-panel">
-                      <ng-container *ngIf="rider.filtre_et_option; else PasFiltre">
-                        <div class="menu-footer-row menu-footer-top">
-                          <div class="menu-footer-actions">
-                            <button
-                              class="button is-light is-danger menu-footer-toggle"
-                              (click)="rider.filtre_et_option = false;"
-                              type="button"
-                            >
-                              <span class="icon"><i class="fas fa-sliders"></i></span>
-                              <span i18n>Masquer les filtres et options</span>
-                            </button>
-                          </div>
-                        </div>
 
-                        <div class="menu-filter-grid">
-                          <div class="menu-filter-col-3">
-                            <label class="label" i18n>Sélection du filtre</label>
-                            <div class="select is-fullwidth">
-                              <select [(ngModel)]="rider.selected_filter">
-                                <option value="nom" i18n>Nom</option>
-                                <option
-                                  *ngIf="rider.profil === 'ADH' && rider.inscrit"
-                                  value="groupe"
-                                  i18n
-                                >
-                                  Groupe
-                                </option>
-                                <option value="date" i18n>Date</option>
-                                <option value="statut" i18n>Statut</option>
-                                <option value="prof" i18n>Professeur</option>
-                                <option value="lieu" i18n>Lieu</option>
-                              </select>
-                            </div>
-                          </div>
-
-                          <div class="menu-filter-col-4" *ngIf="rider.selected_filter == 'nom'">
-                            <label class="label" i18n>Valeur</label>
-                            <input
-                              class="input"
-                              i18n-placeholder
-                              placeholder="Nom du cours"
-                              type="text"
-                              [(ngModel)]="rider.filters.filter_nom"
-                            />
-                          </div>
-
-                          <div
-                            class="menu-filter-col-4"
-                            *ngIf="rider.selected_filter == 'groupe' && rider.profil === 'ADH' && rider.inscrit"
-                          >
-                            <label class="label" i18n>Valeur</label>
-                            <div class="select is-fullwidth">
-                              <select [(ngModel)]="rider.filters.filter_groupe">
-                                <option [ngValue]="'__MES_GROUPES__'" i18n>Mes groupes</option>
-                                <option [ngValue]="null" i18n>Tous les groupes</option>
-                                <ng-container *ngFor="let groupe of listegroupe">
-                                  <option [ngValue]="groupe.nom">{{ groupe.nom }}</option>
-                                </ng-container>
-                              </select>
-                            </div>
-                            <p class="help" i18n>
-                              Les séances des autres groupes restent soumises aux limites d'âge et de places.
-                            </p>
-                          </div>
-
-                          <div class="menu-filter-col-4" *ngIf="rider.selected_filter == 'statut'">
-                            <label class="label" i18n>Valeur</label>
-                            <div class="select is-fullwidth">
-                              <select [(ngModel)]="rider.filters.filter_statut">
-                                <option [ngValue]="null" i18n>Tous</option>
-                                <option [ngValue]="'prévue'" i18n>Prévue</option>
-                                <option [ngValue]="'réalisée'" i18n>Réalisée</option>
-                                <option [ngValue]="'annulée'" i18n>Annulée</option>
-                              </select>
-                            </div>
-                          </div>
-
-                          <div class="menu-filter-col-4" *ngIf="rider.selected_filter == 'prof'">
-                            <label class="label" i18n>Valeur</label>
-                            <div class="select is-fullwidth">
-                              <select [(ngModel)]="rider.filters.filter_prof">
-                                <option [ngValue]="null" i18n>Tous</option>
-                                <ng-container *ngFor="let prof of liste_prof_filter">
-                                  <option [ngValue]="prof.value">{{ prof.value }}</option>
-                                </ng-container>
-                              </select>
-                            </div>
-                          </div>
-
-                          <div class="menu-filter-col-4" *ngIf="rider.selected_filter == 'lieu'">
-                            <label class="label" i18n>Valeur</label>
-                            <div class="select is-fullwidth">
-                              <select [(ngModel)]="rider.filters.filter_lieu">
-                                <option [ngValue]="null" i18n>Tous</option>
-                                <ng-container *ngFor="let lieu of liste_lieu_filter">
-                                  <option [ngValue]="lieu">{{ lieu }}</option>
-                                </ng-container>
-                              </select>
-                            </div>
-                          </div>
-
-                          <ng-container *ngIf="rider.selected_filter == 'date'">
-                            <div class="menu-filter-col-3">
-                              <label class="label" i18n>Du</label>
-                              <input
-                                class="input"
-                                type="date"
-                                [(ngModel)]="rider.filters.filter_date_avant"
-                              />
-                            </div>
-
-                            <div class="menu-filter-col-3">
-                              <label class="label" i18n>Au</label>
-                              <input
-                                class="input"
-                                type="date"
-                                [(ngModel)]="rider.filters.filter_date_apres"
-                              />
-                            </div>
-                          </ng-container>
-                        </div>
-
-                        <div class="menu-filter-tags">
-                          <span *ngIf="rider.filters.filter_nom" class="tag is-success">
-                            <span i18n>Nom :&nbsp;</span>
-                            <span>{{ rider.filters.filter_nom }}</span>
-                            <button class="delete" (click)="rider.filters.filter_nom = null"></button>
-                          </span>
-
-                          <span *ngIf="rider.filters.filter_groupe" class="tag is-info">
-                            <span i18n>Groupe :&nbsp;</span>
-                            <span>
-                              {{
-                                rider.filters.filter_groupe === '__MES_GROUPES__'
-                                  ? 'Mes groupes'
-                                  : rider.filters.filter_groupe
-                              }}
-                            </span>
-                            <button class="delete" (click)="rider.filters.filter_groupe = null"></button>
-                          </span>
-
-                          <span *ngIf="rider.filters.filter_statut != null" class="tag is-success">
-                            <span i18n>Statut :&nbsp;</span>
-                            <span *ngIf="rider.filters.filter_statut == 'prévue'" i18n>Prévue</span>
-                            <span *ngIf="rider.filters.filter_statut == 'réalisée'" i18n>Réalisée</span>
-                            <span *ngIf="rider.filters.filter_statut == 'annulée'" i18n>Annulée</span>
-                            <button class="delete" (click)="rider.filters.filter_statut = null"></button>
-                          </span>
-
-                          <span
-                            *ngIf="rider.filters.filter_date_avant || rider.filters.filter_date_apres"
-                            class="tag is-success"
-                          >
-                            <span class="mx-1" *ngIf="rider.filters.filter_date_avant">
-                              {{ rider.filters.filter_date_avant | date : 'dd/MM/yyyy' }}
-                            </span>
-                            <span class="mx-1" *ngIf="rider.filters.filter_date_avant">&lt;=</span>
-                            <span class="mx-1" i18n>Date</span>
-                            <span class="mx-1" *ngIf="rider.filters.filter_date_apres">&gt;=</span>
-                            <span class="mx-1" *ngIf="rider.filters.filter_date_apres">
-                              {{ rider.filters.filter_date_apres | date : 'dd/MM/yyyy' }}
-                            </span>
-                            <button
-                              class="delete"
-                              (click)="
-                                rider.filters.filter_date_avant = null;
-                                rider.filters.filter_date_apres = null
-                              "
-                            ></button>
-                          </span>
-
-                          <span *ngIf="rider.filters.filter_lieu != null" class="tag is-success">
-                            <span i18n>Lieu :&nbsp;</span>
-                            <span>{{ rider.filters.filter_lieu }}</span>
-                            <button class="delete" (click)="rider.filters.filter_lieu = null"></button>
-                          </span>
-
-                          <span *ngIf="rider.filters.filter_prof != null" class="tag is-success">
-                            <span i18n>Prof :&nbsp;</span>
-                            <span>{{ rider.filters.filter_prof }}</span>
-                            <button class="delete" (click)="rider.filters.filter_prof = null"></button>
-                          </span>
-
-                          <btn
-                            [type_button]="'SupprimerLight'"
-                            (click)="ReinitFiltre(rider)"
-                            *ngIf="
-                              rider.filters.filter_date_apres ||
-                              rider.filters.filter_date_avant ||
-                              rider.filters.filter_groupe ||
-                              rider.filters.filter_statut ||
-                              rider.filters.filter_nom ||
-                              rider.filters.filter_lieu ||
-                              rider.filters.filter_prof
-                            "
-                          ></btn>
-                        </div>
-
-                        <div class="menu-bulk-actions" *ngIf="rider.profil == 'ADH'">
-                          <span class="menu-bulk-actions-title" i18n>
-                            Action sur les séances affichées
-                          </span>
-                          <btn
-                            [type_button]="'PresentLight'"
-                            (click)="MAJInscriptionAffichee(rider, true)"
-                          ></btn>
-                          <btn
-                            [type_button]="'AbsentLight'"
-                            (click)="MAJInscriptionAffichee(rider, false)"
-                          ></btn>
-                        </div>
-                      </ng-container>
-
-                      <ng-template #PasFiltre>
-                        <button
-                          class="button is-primary is-light menu-footer-toggle"
-                          (click)="rider.filtre_et_option = true;"
-                          type="button"
-                        >
-                          <span class="icon"><i class="fas fa-sliders"></i></span>
-                          <span i18n>Afficher les filtres et options</span>
-                        </button>
-                      </ng-template>
-                    </div>
-                  </footer>
                 </div>
               </div>
             </ng-container>

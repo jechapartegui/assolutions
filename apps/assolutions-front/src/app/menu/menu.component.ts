@@ -27,7 +27,7 @@ import { StaticClass } from '../global';
   standalone: false,
   selector: 'app-menu',
   templateUrl: './menu.component.html',
-  styleUrls: ['./menu.component.css'],
+  styleUrls: ['../../workspace-ui.css', './menu.component.css', '../../action-buttons.css'],
 })
 export class MenuComponent implements OnInit, OnDestroy {
   readonly estJourneeEntiere = estJourneeEntiere;

@@ -134,6 +134,14 @@ Toutes ces issues sont fermées avec l'état **completed**.
 **Correctif sans migration SQL** : journée entière = `heure_debut = '00:00'` et `duree_seance = 1440`. Aucun nouveau champ en base. L'ancienne migration du Fix 143 est retirée : ne pas l'exécuter. Les minutes d'encadrement sont indépendantes (0 par défaut pour une journée entière ; saisir les heures réelles lors du CRA). La série d'un cours conserve les exceptions journée entière déjà configurées.
 Le quota d’essais est un nombre maximal d’inscriptions au statut `essai` par séance ; vide = illimité, zéro = aucune nouvelle place. Les essais existants ne sont pas supprimés quand le paramètre est modifié.
 
+## Fix 144 — en développement
+
+| Fix | Objet fonctionnel | Issue | État |
+|---:|---|---:|---|
+| 144 | Menu, Login, Mon compte et CRA : charte partagée, filtres accessibles, actions sémantiques et cartes mobiles | GH #144 | Open |
+
+Aucune migration SQL. Les contrôles d’accès, les actions de présence, les inscriptions, les règles CRA et la facturation ne changent pas.
+
 ## Règle de livraison à partir du Fix 77
 
 1. **Fix N = issue GitHub #N** ;

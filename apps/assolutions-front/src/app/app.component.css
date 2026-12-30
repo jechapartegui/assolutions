@@ -204,7 +204,7 @@
   /* #15 : garder un indice visuel lorsqu'il existe d'autres personnes à droite. */
   :host ::ng-deep .riders-scroll-container {
     scrollbar-width: auto !important;
-    scrollbar-color: rgba(0, 209, 178, 0.75) rgba(255, 255, 255, 0.08);
+    scrollbar-color: var(--as-brand, #087c72) rgba(255, 255, 255, 0.08);
     padding-bottom: 0.45rem !important;
   }
 
@@ -219,7 +219,7 @@
   }
 
   :host ::ng-deep .riders-scroll-container::-webkit-scrollbar-thumb {
-    background: rgba(0, 209, 178, 0.78);
+    background: var(--as-brand, #087c72);
     border-radius: 999px;
   }
 
@@ -235,8 +235,8 @@
     place-items: center;
     border-radius: 999px;
     background: rgba(15, 28, 39, 0.92);
-    border: 1px solid rgba(0, 209, 178, 0.55);
-    color: #55e5cf;
+    border: 1px solid var(--as-brand, #087c72);
+    color: #fff;
     font-size: 1.5rem;
     font-weight: 800;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);

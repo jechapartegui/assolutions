@@ -1,144 +1,37 @@
-/* =========================
-   LOGIN PAGE MODERNE
-   ========================= */
-
+:host { display:block; min-height:0; }
 .login-wrapper {
-  min-height: 100dvh;
-  width: 100%;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1.5rem 1rem;
-  background:
-    radial-gradient(ellipse at top, rgba(50, 115, 220, 0.08), transparent 60%),
-    radial-gradient(ellipse at bottom, rgba(72, 199, 116, 0.12), transparent 55%);
+  height:calc(100dvh - var(--app-topbar-height,52px)); min-height:0!important;
+  display:flex; flex-direction:column; overflow:auto; padding:1rem; background:var(--as-ui-bg)!important;
+  align-items:center; justify-content:flex-start;
 }
-
-/* Les columns Bulma ont des marges négatives et, dans un parent flex,
-   ne prennent pas toujours toute la largeur. On force un vrai axe centré. */
-.login-wrapper > .columns {
-  width: 100%;
-  margin: 0 !important;
-  display: flex;
-  justify-content: center;
-}
-
-.login-wrapper > .columns > .column {
-  margin-left: auto;
-  margin-right: auto;
-}
-
-.login-card {
-  width: 100%;
-  border-radius: 1.25rem;
-  border: 1px solid rgba(0, 0, 0, 0.04);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.16);
-  padding: 1.75rem 1.5rem;
-}
-
-.login-header {
-  margin-bottom: 1.5rem;
-}
-
-.login-logo {
-  width: 3rem;
-  height: 3rem;
-  margin: 0 auto 0.75rem;
-  border-radius: 999px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(50, 115, 220, 0.07);
-}
-
-.login-logo .icon i {
-  font-size: 1.6rem;
-}
-
-.login-body .field:not(:last-child) {
-  margin-bottom: 1rem;
-}
-
-.login-footer {
-  margin-top: 1.25rem;
-  border-top: 1px solid rgba(0, 0, 0, 0.04);
-  padding-top: 1rem;
-}
-
-/* Loading login centré */
-.login-loading {
-  min-height: 40vh;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-/* Petits labels dans le formulaire */
-.login-card .label.is-small {
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: #7a7a7a;
-}
-
-/* Mobile : neutraliser complètement la grille Bulma pour garder
-   exactement la même marge à gauche et à droite sur les petits iPhone. */
-@media (max-width: 767px) {
-  .login-wrapper {
-    width: 100vw;
-    max-width: 100vw;
-    min-height: 100dvh;
-    padding: 1rem !important;
-    margin: 0 !important;
-    overflow-x: hidden;
-  }
-
-  .login-wrapper > .columns {
-    display: flex !important;
-    flex: 0 1 100%;
-    width: 100% !important;
-    max-width: 100% !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    justify-content: center !important;
-    align-items: center !important;
-  }
-
-  .login-wrapper > .columns > .column {
-    flex: 0 1 30rem !important;
-    width: 100% !important;
-    max-width: 30rem !important;
-    margin: 0 auto !important;
-    padding: 0 !important;
-  }
-
-  .login-card {
-    display: block;
-    width: 100%;
-    max-width: 100%;
-    box-sizing: border-box;
-    margin: 0 auto !important;
-    padding: 1.25rem 1rem;
-    border-radius: 1rem;
-  }
-}
-
-/* Mode sombre : adapter le fond de la page login */
-@media (prefers-color-scheme: dark) {
-  .login-wrapper {
-    background:
-      radial-gradient(ellipse at top, rgba(50, 115, 220, 0.18), transparent 60%),
-      radial-gradient(ellipse at bottom, rgba(72, 199, 116, 0.22), transparent 55%),
-      #0f1115;
-  }
-  .login-card {
-    border-color: rgba(255, 255, 255, 0.10);
-    box-shadow: 0 18px 45px rgba(0, 0, 0, 0.75);
-  }
-  .login-card .label.is-small {
-    color: #a9acb5;
-  }
+.login-center { flex:1 0 auto; width:100%; display:grid; place-items:center; min-height:0; padding:1rem 0; }
+.login-card { width:min(440px,100%)!important; max-width:440px!important; padding:clamp(1.25rem,3vw,2rem); margin:0 auto; }
+.login-header { margin-bottom:1.35rem; }
+.login-logo { width:46px; height:46px; margin:0 auto .65rem; border-radius:12px; background:var(--as-brand,#087c72); color:white; display:grid; place-items:center; font-size:1.18rem; font-weight:600; letter-spacing:-.06em; }
+.login-brand { font-size:.86rem; font-weight:500; color:var(--as-ui-muted); margin-bottom:.75rem; }
+.login-card .title { font-size:1.55rem!important; }
+.login-header .subtitle { margin:.4rem 0 0; }
+.login-body .field { margin-bottom:.95rem; }
+.login-card .input,.login-card .select select { min-height:44px; }
+.login-card .label.is-small { font-size:.78rem; }
+.login-card .control.has-icons-left .icon.is-left { color:var(--as-ui-muted); height:44px; }
+.login-card .control.has-icons-right .icon.is-right { height:44px; }
+.login-card .login-password-toggle { pointer-events:auto; border:0; background:transparent; color:var(--as-ui-muted); cursor:pointer; width:44px; }
+.login-card .control.has-icons-right input { padding-right:2.7rem; }
+.login-selected-email { display:flex; align-items:center; justify-content:space-between; gap:.6rem; padding:.55rem .65rem; border:1px solid var(--as-ui-border); border-radius:8px; background:var(--as-ui-bg); overflow-wrap:anywhere; }
+.login-selected-email span { min-width:0; }
+.login-footer { padding-top:.35rem; }
+.login-actions,.login-actions .stack-3 { display:grid; gap:.6rem; }
+.login-actions .field { margin:0; }
+.login-actions .login-action { width:100%; min-height:44px; font-size:.86rem; white-space:normal; }
+.login-card .btn-link { border:0; background:transparent; color:var(--as-brand-text); font:inherit; font-size:.78rem; padding:.45rem; cursor:pointer; }
+.login-card .btn-link:hover { text-decoration:underline; }
+.login-legal { flex:0 0 auto; display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:.35rem; font-size:.72rem; padding:.65rem 0; color:var(--as-ui-muted); text-align:center; }
+.login-legal a { color:var(--as-ui-muted); text-decoration:underline; text-underline-offset:2px; }
+.login-loading { flex:1 0 auto; display:grid; align-content:center; justify-items:center; width:min(250px,100%); gap:.75rem; }
+@media (max-width:767px) {
+  .login-wrapper { height:100dvh; padding:.85rem; }
+  .login-center { padding:.6rem 0; }
+  .login-card { padding:1.2rem 1rem; }
+  .login-card .input,.login-card .select select { font-size:16px; }
 }

@@ -1,7 +1,9 @@
-<div class="account-wrapper">
+<div class="account-wrapper as-space">
   <div class="account-inner">
     <header class="account-header">
-      <h1 class="account-title" i18n>Mon compte</h1>
+      <div><h1 class="account-title as-page-title" i18n>Mon compte</h1>
+      <p *ngIf="store.compte?.()?.login" class="account-muted account-identity">{{ store.compte?.()?.login }}</p></div>
+      <span *ngIf="selectedProject()" class="as-space-tag"><i class="fas fa-diagram-project" aria-hidden="true"></i>{{selectedProject()?.nom}}</span>
     </header>
 
     <div *ngIf="loading" class="account-loading" role="status">
@@ -11,37 +13,37 @@
 
     <ng-container *ngIf="!loading">
       <div class="account-actions" *ngIf="selectedProject() && (canStartSubscription || store.isProf())">
-        <section class="account-card account-task-card" *ngIf="canStartSubscription">
+        <section class="account-card as-surface account-task-card" *ngIf="canStartSubscription">
           <div class="account-task-icon"><i class="fas fa-id-card" aria-hidden="true"></i></div>
           <div class="account-task-copy">
             <h2 class="account-section-title" i18n>Inscription au club</h2>
             <p class="account-muted" i18n>Inscrire ou renouveler une personne pour {{ selectedProject()?.nom }}.</p>
           </div>
-          <a class="button is-primary account-primary-action" [routerLink]="['/souscription']">
+          <a class="button as-action-add account-primary-action" [routerLink]="['/souscription']">
             <span i18n>Commencer une inscription</span><span class="icon" aria-hidden="true"><i class="fas fa-arrow-right"></i></span>
           </a>
         </section>
 
-        <section class="account-card account-task-card" *ngIf="store.isProf()">
+        <section class="account-card as-surface account-task-card" *ngIf="store.isProf()">
           <div class="account-task-icon"><i class="fas fa-clock" aria-hidden="true"></i></div>
           <div class="account-task-copy">
             <h2 class="account-section-title" i18n>Mes heures et prestations</h2>
             <p class="account-muted" i18n>Consultez vos séances, complétez puis validez votre CRA mensuel.</p>
           </div>
-          <a class="button is-link account-primary-action" [routerLink]="['/cra']">
+          <a class="button as-action-edit account-primary-action" [routerLink]="['/cra']">
             <span i18n>Accéder à mes CRA</span><span class="icon" aria-hidden="true"><i class="fas fa-arrow-right"></i></span>
           </a>
         </section>
       </div>
 
       <div class="account-content">
-        <section class="account-card account-people-card">
+        <section class="account-card as-surface account-people-card">
           <div class="account-section-heading">
             <div class="account-heading-text">
               <h2 class="account-section-title" i18n>Mes personnes</h2>
               <span class="account-count">{{ personnes.length }}</span>
             </div>
-            <button type="button" class="button is-primary account-add-person" (click)="addPersonne()">
+            <button type="button" class="button as-action-add account-add-person" (click)="addPersonne()">
               <span class="icon" aria-hidden="true"><i class="fas fa-plus"></i></span>
               <span i18n="@@account.addPerson">Ajouter une personne</span>
             </button>
@@ -64,9 +66,9 @@
                   <ng-template #noProjectForPersonne><span class="person-tag" i18n>Aucune inscription projet</span></ng-template>
                 </span>
               </span>
-              <span class="person-chevron" aria-hidden="true"><i class="fas fa-chevron-right"></i></span>
+              <span class="person-chevron" aria-hidden="true"><i class="fas fa-pen"></i></span>
             </button>
-            <button *ngIf="canDeletePersonne(personne)" type="button" class="button is-light person-delete"
+            <button *ngIf="canDeletePersonne(personne)" type="button" class="button as-action-remove person-delete"
               (click)="deletePersonne(personne)" aria-label="Supprimer" i18n-aria-label title="Supprimer" i18n-title>
               <span class="icon" aria-hidden="true"><i class="fas fa-trash"></i></span>
             </button>
@@ -74,7 +76,7 @@
         </section>
 
         <aside class="account-sidebar">
-          <section class="account-card account-project-card">
+          <section class="account-card as-surface account-project-card">
             <div class="account-section-heading">
               <h2 class="account-section-title" i18n>Mes projets</h2>
             </div>
@@ -85,13 +87,13 @@
                 <span *ngIf="selectedProject()?.id === project.id" class="person-tag person-tag--active" i18n>Projet courant</span>
               </div>
               <div class="project-actions">
-                <button type="button" class="button is-light" (click)="enterProject(project)" i18n>Entrer</button>
-                <a *ngIf="registrationsOpen(project)" class="button is-primary is-light" (click)="store.selectProject(project.id)" [routerLink]="['/souscription']" i18n>S'inscrire</a>
+                <button type="button" class="button as-action-neutral" (click)="enterProject(project)" i18n>Entrer</button>
+                <a *ngIf="registrationsOpen(project)" class="button as-action-add" (click)="store.selectProject(project.id)" [routerLink]="['/souscription']" i18n>S'inscrire</a>
               </div>
             </div>
           </section>
 
-          <section class="account-card account-join-card">
+          <section class="account-card as-surface account-join-card">
             <h2 class="account-section-title" i18n>Rejoindre un projet</h2>
             <div class="public-projects" *ngIf="publicProjectsToJoin.length">
               <div *ngFor="let project of publicProjectsToJoin" class="project-row public-project-row">
@@ -99,7 +101,7 @@
                   <strong>{{ project.nom }}</strong>
                   <p class="account-muted" *ngIf="project.activite">{{ project.activite }}</p>
                 </div>
-                <button type="button" class="button is-primary is-light" (click)="joinPublicProject(project)" i18n>Rejoindre</button>
+                <button type="button" class="button as-action-add" (click)="joinPublicProject(project)" i18n>Rejoindre</button>
               </div>
             </div>
             <p *ngIf="!publicProjectsToJoin.length" class="account-muted mt-2" i18n>Tous les projets publics disponibles sont déjà rattachés à votre compte.</p>
@@ -107,18 +109,17 @@
               <label class="label" for="joinToken" i18n>Code ou token d’invitation</label>
               <div class="invite-controls">
                 <input id="joinToken" class="input" type="text" [(ngModel)]="joinToken" placeholder="Code d’invitation" i18n-placeholder />
-                <button type="button" class="button is-light" [disabled]="!joinToken.trim()" (click)="joinWithToken()" i18n>Rejoindre</button>
+                <button type="button" class="button as-action-add" [disabled]="!joinToken.trim()" (click)="joinWithToken()" i18n>Rejoindre</button>
               </div>
             </div>
           </section>
 
-          <section class="account-card account-security-card">
+          <section class="account-card as-surface account-security-card">
             <div class="account-section-heading">
               <h2 class="account-section-title" i18n>Accès au compte</h2>
               <span class="account-security-icon" aria-hidden="true"><i class="fas fa-shield-halved"></i></span>
             </div>
-            <p class="account-email">{{ store.compte?.()?.login || '—' }}</p>
-            <button type="button" class="button is-light account-password-action" (click)="reinitPassword()">
+            <button type="button" class="button as-action-edit account-password-action" (click)="reinitPassword()">
               <span class="icon" aria-hidden="true"><i class="fas fa-key"></i></span>
               <span i18n>Réinitialiser le mot de passe</span>
             </button>

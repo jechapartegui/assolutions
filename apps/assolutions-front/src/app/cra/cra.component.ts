@@ -5,7 +5,7 @@ import { CraApiService, CraContext, CraMonth, CraView } from '../../services/cra
 import { ErrorService } from '../../services/error.service';
 import { DossierPersonneApiService } from '../../services/dossier-personne-api.service';
 
-@Component({selector:'app-cra',templateUrl:'./cra.component.html',styleUrls:['./cra.component.css'],standalone:false})
+@Component({selector:'app-cra',templateUrl:'./cra.component.html',styleUrls: ['../../workspace-ui.css', '../../cra-ui.css', './cra.component.css', '../../action-buttons.css'],standalone:false})
 export class CraComponent {
   readonly estJourneeEntiere = estJourneeEntiere;
   context:CraContext|null=null;

@@ -1,4 +1,4 @@
-<div class="login-wrapper">
+<div class="login-wrapper as-space">
   <ng-container *ngIf="loading">
     <div class="login-loading">
       <progress class="progress is-small is-info" max="100">60%</progress>
@@ -7,16 +7,14 @@
   </ng-container>
 
   <ng-container *ngIf="!loading">
-    <div class="columns is-centered">
-      <div class="column is-11-mobile is-8-tablet is-5-desktop is-4-widescreen">
-        <div class="box login-card">
+    <div class="login-center">
+        <div class="login-card as-surface">
           <!-- HEADER -->
           <header class="login-header has-text-centered">
             <div class="login-logo">
-              <span class="icon is-medium">
-                <i class="fas fa-user-circle"></i>
-              </span>
+              <span aria-hidden="true">AS</span>
             </div>
+            <p class="login-brand">Assolutions</p>
             <h1 class="title is-4 mb-1" i18n>Connexion</h1>
             <p class="subtitle is-6 has-text-grey">
               {{ libelle_titre }}
@@ -25,7 +23,7 @@
 
           <div *ngIf="sessionRestoreError" class="notification is-warning is-light">
             <p i18n>Votre session est conservée, mais nous n'avons pas pu la vérifier. Vous pouvez réessayer sans ressaisir votre email.</p>
-            <button type="button" class="button is-link is-light mt-2"
+            <button type="button" class="button as-action-neutral mt-2"
               (click)="retryStoredSession()" i18n>
               Réessayer ma connexion
             </button>
@@ -40,8 +38,8 @@
               <p *ngIf="!selectedLogin" class="control has-icons-left has-icons-right">
                 <input
                   id="loginEmail"
-                  [class]="VM.isLoginValid ? 'input' : 'input is-danger'"
-                  type="email"
+                  [class]="VM.isLoginValid || !VM.compte.login ? 'input' : 'input is-danger'"
+                  type="email" autocomplete="username" inputmode="email" autocapitalize="none"
                   placeholder="vous@exemple.fr"
                   i18n-placeholder
                   [(ngModel)]="VM.compte.login"
@@ -59,7 +57,7 @@
 
               <p
                 *ngIf="selectedLogin"
-                class="is-flex is-justify-content-space-between is-align-items-center"
+                class="login-selected-email"
               >
                 <span>{{ VM.compte.login }}</span>
                 <btn [type_button]="'AnnulerSmallLight'" (click)="selectedLogin=false; VM.mdp_requis=false"></btn>
@@ -67,17 +65,17 @@
             </div>
 
             <div *ngIf="resetMode" class="field">
-              <label class="label is-small" i18n>Nouveau mot de passe</label>
+              <label class="label is-small" for="newPassword" i18n>Nouveau mot de passe</label>
               <input
-                class="input"
+                class="input" id="newPassword" autocomplete="new-password"
                 [type]="showPassword ? 'text' : 'password'"
                 [(ngModel)]="newPassword"
                 placeholder="••••••••"
               />
 
-              <label class="label is-small mt-3" i18n>Confirmer le mot de passe</label>
+              <label class="label is-small mt-3" for="newPasswordConfirm" i18n>Confirmer le mot de passe</label>
               <input
-                class="input"
+                class="input" id="newPasswordConfirm" autocomplete="new-password"
                 [type]="showPassword ? 'text' : 'password'"
                 [(ngModel)]="newPasswordConfirm"
                 placeholder="••••••••"
@@ -95,8 +93,8 @@
 
               <p class="control has-icons-left has-icons-right">
                 <input
-                  id="loginPassword"
-                  [class]="VM.isPasswordValid ? 'input' : 'input is-danger'"
+                  id="loginPassword" autocomplete="current-password"
+                  [class]="VM.isPasswordValid || !VM.compte.password ? 'input' : 'input is-danger'"
                   [type]="showPassword ? 'text' : 'password'"
                   placeholder="••••••••"
                   i18n-placeholder
@@ -109,13 +107,11 @@
                   <i class="fas fa-lock"></i>
                 </span>
 
-                <span
-                  class="icon is-small is-right is-clickable"
-                  (click)="togglePassword()"
-                  style="cursor:pointer"
-                >
+                <button type="button" class="login-password-toggle icon is-small is-right"
+                  (click)="togglePassword()" [attr.aria-pressed]="showPassword"
+                  aria-label="Afficher ou masquer le mot de passe" i18n-aria-label>
                   <i class="fas" [ngClass]="showPassword ? 'fa-eye-slash' : 'fa-eye'"></i>
-                </span>
+                </button>
               </p>
               <p class="help is-danger" *ngIf="!VM.isPasswordValid" i18n>
                 Le mot de passe doit contenir au moins 8 caractères et un nombre.
@@ -144,12 +140,11 @@
 
           <!-- BOUTONS D’ACTION -->
           <footer class="login-footer">
-            <div class="columns">
-              <div class="column">
+            <div class="login-actions">
                 <button
                   *ngIf="resetMode"
                   type="button"
-                  class="button is-success is-light btn-mobile btn-elevated btn-lg btn-block-mobile"
+                  class="button as-action-add login-action"
                   (click)="ValiderNouveauMotDePasse()"
                   i18n
                 >
@@ -162,7 +157,7 @@
                     <button
                       *ngIf="!resetMode && (!store.isLoggedIn()) && !VM.mdp_requis"
                       [disabled]="!VM.isValid"
-                      class="button is-success is-light btn-mobile btn-elevated btn-lg btn-block-mobile"
+                      class="button as-action-add login-action"
                       (click)="Login()"
                       i18n
                     >
@@ -172,7 +167,7 @@
                     <button
                       *ngIf="!resetMode && VM.mdp_requis && !store.isLoggedIn()"
                       [disabled]="!VM.isValid"
-                      class="button is-success is-light btn-mobile btn-elevated btn-lg btn-block-mobile"
+                      class="button as-action-add login-action"
                       (click)="Login()"
                       i18n
                     >
@@ -190,14 +185,14 @@
                     </button>
 
                     <a *ngIf="!requestedProjectId && !resetMode && !store.isLoggedIn()"
-                      class="button is-link is-light btn-mobile btn-elevated btn-lg btn-block-mobile"
+                      class="button as-action-edit login-action"
                       [routerLink]="['/projets-publics']" i18n="@@directory.loginJoin">Rejoindre une association</a>
 
                     <!-- Création depuis un lien CREATE + projet -->
                     <button
                       *ngIf="requestedProjectId"
                       type="button"
-                      class="button is-link is-light btn-mobile btn-elevated btn-lg btn-block-mobile"
+                      class="button as-action-add login-action"
                       (click)="goCreateAccount()"
                       i18n
                     >
@@ -210,14 +205,14 @@
                 <div class="field" *ngIf="projets">
                   <p class="control stack-3">
                     <button
-                      class="button is-success is-light btn-mobile btn-elevated btn-lg btn-block-mobile"
+                      class="button as-action-add login-action"
                       (click)="ConnectToProject()"
                       i18n
                     >
                       Se connecter au projet
                     </button>
                     <button
-                      class="button is-danger is-light btn-mobile btn-elevated btn-lg btn-block-mobile"
+                      class="button as-action-remove login-action"
                       (click)="LogOut()"
                       i18n
                     >
@@ -225,17 +220,14 @@
                     </button>
                   </p>
                 </div>
-              </div>
             </div>
           </footer>
         </div>
-      </div>
     </div>
   </ng-container>
-</div>
-
-<footer class="has-text-centered py-3 px-2 is-size-7">
+  <footer class="login-legal">
   <a href="/public/" i18n>Découvrir Assolutions</a>
   <span> · </span><a href="/confidentialite/" i18n>Confidentialité</a>
   <span> · </span><a href="/conditions/" i18n>Conditions d'utilisation</a>
 </footer>
+</div>

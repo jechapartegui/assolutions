@@ -16,7 +16,7 @@ import { MenuStore } from '../../store/menu.store';
   standalone: false,
   selector: 'app-login',
   templateUrl: './login.component.html',
-  styleUrls: ['./login.component.css'],
+  styleUrls: ['../../workspace-ui.css', './login.component.css', '../../action-buttons.css'],
 })
 export class LoginComponent implements OnInit {
   @Output() loggedIn = new EventEmitter<void>();

@@ -116,3 +116,20 @@
 .app-shell.is-admin-mode > router-outlet + :is(app-adherent, app-cours, app-seance):has(app-list-panel) {
   flex: 1 1 0 !important; height: auto !important; min-height: 0 !important; overflow: hidden !important;
 }
+
+/* CRA admin has the contextual admin header as well as the global navigation.
+   The route must take the remaining height, with one internal vertical scroll. */
+.app-shell.is-admin-mode:has(> app-cra-admin) {
+  height:100dvh; min-height:0; display:flex; flex-direction:column; overflow:hidden;
+}
+.app-shell.is-admin-mode:has(> app-cra-admin)>section { flex:0 0 auto; }
+.app-shell.is-admin-mode>router-outlet+app-cra-admin {
+  flex:1 1 0!important; min-height:0!important; height:auto!important; overflow:hidden!important;
+}
+.app-shell.is-admin-mode>router-outlet+app-cra-admin .cra-admin-shell { height:100%!important; }
+@media(max-width:767px) {
+  /* Project selection can retain a mobile tab bar after authentication. */
+  .app-shell:has(> app-login):has(.mobile-footer) app-login .login-wrapper {
+    height:calc(100dvh - var(--mobile-footer-h,64px) - var(--safe-bottom,0px));
+  }
+}

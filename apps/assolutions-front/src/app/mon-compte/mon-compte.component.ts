@@ -19,7 +19,7 @@ import { AppStore } from '../app.store';
   imports: [CommonModule, FormsModule, RouterModule],
   selector: 'app-mon-compte',
   templateUrl: './mon-compte.component.html',
-  styleUrls: ['./mon-compte.component.css'],
+  styleUrls: ['../../workspace-ui.css', './mon-compte.component.css', '../../action-buttons.css'],
 })
 export class MonCompteComponent {
   readonly store = inject(AppStore);
