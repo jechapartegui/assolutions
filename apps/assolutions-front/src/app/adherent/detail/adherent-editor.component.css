@@ -79,7 +79,7 @@
 .editor-box .input:focus, .editor-box .select select:focus { border-color: var(--profile-accent); box-shadow: 0 0 0 2px var(--profile-accent-bg); }
 .editor-box .birth-date-input { color-scheme: light; width: 100%; cursor: pointer; }
 .editor-box .field { margin: 0; min-width: 0; }
-.editor-box .button { border-radius: 9px; min-height: 40px; font-weight: 600; }
+.editor-box .button { border-radius: 9px; min-height: 40px; font-weight: 500; }
 .editor-box-badge { border-radius: 7px; padding: .26rem .55rem; background: var(--profile-subtle); color: var(--profile-muted); font-weight: 600; font-size: .72rem; white-space: nowrap; }
 
 .editor-fields { display: grid; gap: .85rem; }
@@ -175,5 +175,21 @@
   .adherent-editor-actions { background: transparent !important; box-shadow: none !important; }
 }
 
-.editor-box .button.is-primary.is-light { background: var(--profile-subtle) !important; color: var(--profile-text) !important; border: 1px solid var(--profile-border) !important; }
 .adherent-editor-card input:is([type="checkbox"], [type="radio"]) { accent-color: var(--as-brand, #087c72); }
+
+/* Compact selected-group tags and a single addition control. */
+.person-group-tags { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .45rem; }
+.person-group-tag { display: inline-flex; align-items: center; gap: .4rem; max-width: 100%; min-width: 0; border: 1px solid var(--profile-border); border-radius: 8px; padding: .25rem .25rem .25rem .6rem; background: var(--profile-subtle); color: var(--profile-text); font-size: .82rem; font-weight: 500; }
+.person-group-tag > span, .group-link { min-width: 0; overflow-wrap: anywhere; white-space: normal; }
+.person-group-tag .group-remove { width: 28px; min-height: 28px; height: 28px; flex: 0 0 28px; padding: 0; border-radius: 6px; font-size: .72rem; }
+.group-link { color: inherit; background: transparent; border: 0; text-align: left; cursor: pointer; font: inherit; padding: .2rem; }
+.group-link:hover { text-decoration: underline; }
+.person-group-editor { margin-top: .9rem; }
+.person-group-picker { display: grid; grid-template-columns: minmax(0, 1fr) 42px; gap: .45rem; align-items: center; }
+.person-group-picker .button { padding: 0; height: 42px; }
+.person-group-picker .select { min-width: 0; height: auto; }
+@media (max-width: 600px) {
+  .person-group-tag .group-remove { width: 44px; height: 44px; min-height: 44px; flex-basis: 44px; }
+  .person-group-picker { grid-template-columns: minmax(0, 1fr) 46px; }
+  .person-group-picker .button { height: 46px; }
+}

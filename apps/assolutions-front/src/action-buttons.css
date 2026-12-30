@@ -1,0 +1,65 @@
+/* Semantic actions: opt in by intent, not by the surrounding screen.
+ * Shared globally and attached directly to editors for dev-server reliability. */
+.button.as-action-add {
+  background: var(--as-brand, #087c72) !important;
+  border: 1px solid var(--as-brand, #087c72) !important;
+  color: #fff !important;
+}
+.button.as-action-add:hover:not(:disabled) {
+  background: var(--as-brand-hover, #06665e) !important;
+  border-color: var(--as-brand-hover, #06665e) !important;
+}
+.button.as-action-remove {
+  background: #fff !important;
+  border: 1px solid #e4b7bc !important;
+  color: #aa3543 !important;
+}
+.button.as-action-remove:hover:not(:disabled) {
+  background: #fdf2f3 !important;
+  border-color: #aa3543 !important;
+}
+.button.as-action-edit {
+  background: #fff !important;
+  border: 1px solid #b8cde0 !important;
+  color: #245c86 !important;
+}
+.button.as-action-edit:hover:not(:disabled) {
+  background: #edf4fa !important;
+  border-color: #245c86 !important;
+}
+.button.as-action-neutral {
+  background: var(--as-ui-soft, #edf2f4) !important;
+  border: 1px solid var(--as-ui-border, #dce5e9) !important;
+  color: var(--as-ui-text, #132d36) !important;
+}
+.button:is(.as-action-add, .as-action-remove, .as-action-edit, .as-action-neutral) {
+  font-weight: 500;
+  border-radius: 9px;
+}
+.button:is(.as-action-add, .as-action-remove, .as-action-edit, .as-action-neutral):disabled {
+  opacity: .48; cursor: not-allowed;
+}
+.button:is(.as-action-add, .as-action-remove, .as-action-edit, .as-action-neutral):focus-visible {
+  outline: 2px solid currentColor; outline-offset: 3px;
+}
+.button.as-action-add:focus-visible { outline-color: var(--as-brand, #087c72); }
+@media (prefers-color-scheme: dark) {
+  .button.as-action-remove {
+    background: #261b24 !important; color: #f4a8b1 !important; border-color: #68404c !important;
+  }
+  .button.as-action-remove:hover:not(:disabled) {
+    background: #38232d !important; border-color: #f4a8b1 !important;
+  }
+  .button.as-action-edit {
+    background: #132635 !important; color: #a7d2f2 !important; border-color: #3a566d !important;
+  }
+  .button.as-action-edit:hover:not(:disabled) {
+    background: #20394c !important; border-color: #a7d2f2 !important;
+  }
+  .button.as-action-neutral {
+    background: var(--as-ui-soft, #182b36) !important;
+    border-color: var(--as-ui-border, #2a3c4b) !important;
+    color: var(--as-ui-text, #edf3f7) !important;
+  }
+  .button.as-action-add:focus-visible { outline-color: #a1c9c4; }
+}

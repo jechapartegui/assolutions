@@ -238,7 +238,7 @@ export class AdherentStore extends CachedScreenStore<AdherentPageVm> {
     this.clearSelection();
   }
 
-  async saveDetail(): Promise<AdherentDetail_VM> {
+  async saveDetail(syncGroups = true): Promise<AdherentDetail_VM> {
     const current = this.state().editAdherent;
     if (!current) {
       throw new Error('Aucun adhérent en cours d’édition');
@@ -253,8 +253,8 @@ export class AdherentStore extends CachedScreenStore<AdherentPageVm> {
 
     try {
       const saved = (current.id ?? 0) > 0
-        ? await this.adherentDataStore.update(current, saisonId)
-        : await this.adherentDataStore.create(current, saisonId);
+        ? await this.adherentDataStore.update(current, saisonId, syncGroups)
+        : await this.adherentDataStore.create(current, saisonId, syncGroups);
 
       const currentList = this.state().list ?? [];
       const refreshedListItem = this.toListItem(saved, saisonId);

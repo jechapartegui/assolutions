@@ -179,10 +179,10 @@ export class AdherentDataStore {
     }
   }
 
-  async create(vm: AdherentDetail_VM, saisonId: number): Promise<AdherentDetail_VM> {
+  async create(vm: AdherentDetail_VM, saisonId: number, syncGroups = true): Promise<AdherentDetail_VM> {
     this.setLoading(true);
     try {
-      const saved = await this.repository.createAdherent(vm, Number(saisonId));
+      const saved = await this.repository.createAdherent(vm, Number(saisonId), syncGroups);
       this.upsertDetail(saved, Number(saisonId));
       this.upsertOne(this.toListItem(saved, Number(saisonId)), 'partial');
       this.invalidateFull();
@@ -195,10 +195,10 @@ export class AdherentDataStore {
     }
   }
 
-  async update(vm: AdherentDetail_VM, saisonId: number): Promise<AdherentDetail_VM> {
+  async update(vm: AdherentDetail_VM, saisonId: number, syncGroups = true): Promise<AdherentDetail_VM> {
     this.setLoading(true);
     try {
-      const saved = await this.repository.updateAdherent(vm, Number(saisonId));
+      const saved = await this.repository.updateAdherent(vm, Number(saisonId), syncGroups);
       this.upsertDetail(saved, Number(saisonId));
       this.upsertOne(this.toListItem(saved, Number(saisonId)), 'partial');
       return saved;

@@ -7,7 +7,7 @@ import { AppStore } from '../app.store';
 @Component({
   selector: 'app-add-info-editor',
   templateUrl: './add-info-editor.component.html',
-  styleUrls: ['./add-info-editor.component.css'],
+  styleUrls: ['./add-info-editor.component.css', '../../action-buttons.css'],
   standalone: false,
 })
 export class AddInfoEditorComponent implements OnInit, OnChanges {

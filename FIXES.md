@@ -107,6 +107,12 @@ Toutes ces issues sont fermées avec l'état **completed**.
 | 137 | Refonte visuelle de Mon compte et de la fiche personne | GH #137 | Open |
 | 138 | Charte vert profond et harmonisation des fiches cours, saison, séance, groupe, lieu | GH #138 | Open |
 
+## Fix 140 — en développement
+
+| Fix | Objet fonctionnel | Issue | État |
+|---:|---|---:|---|
+| 140 | Fiche personne : actions sémantiques, QS Sport à la demande et révocable, groupes en tags | GH #140 | Open |
+
 ## Règle de livraison à partir du Fix 77
 
 1. **Fix N = issue GitHub #N** ;

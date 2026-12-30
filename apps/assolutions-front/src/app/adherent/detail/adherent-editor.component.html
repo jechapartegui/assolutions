@@ -17,7 +17,7 @@
     </div>
 
     <div class="adherent-editor-actions">
-      <button class="button is-light editor-action-back" type="button" (click)="back.emit()">
+      <button class="button as-action-neutral editor-action-back" type="button" (click)="back.emit()">
         <span class="icon" aria-hidden="true"><i class="fas fa-arrow-left"></i></span>
         <span i18n>Retour</span>
       </button>
@@ -25,12 +25,12 @@
         <span class="icon" aria-hidden="true"><i class="fas fa-check"></i></span>
         <span i18n>Sauvegarder</span>
       </button>
-      <button *ngIf="adherent.id > 0" class="button is-light editor-action-secondary"
+      <button *ngIf="adherent.id > 0" class="button editor-action-secondary" [class.as-action-remove]="!adherent.archive" [class.as-action-edit]="adherent.archive"
         type="button" (click)="toggleArchive()" [attr.aria-label]="archiveActionLabel" [title]="archiveActionLabel">
         <span class="icon" aria-hidden="true"><i class="fas" [class.fa-box-archive]="!adherent.archive" [class.fa-box-open]="adherent.archive"></i></span>
         <span class="action-text">{{ archiveActionLabel }}</span>
       </button>
-      <button *ngIf="isAdmin && adherent.id > 0" class="button is-danger is-light editor-action-secondary"
+      <button *ngIf="isAdmin && adherent.id > 0" class="button as-action-remove editor-action-secondary"
         type="button" (click)="deleteAdherent()" aria-label="Supprimer" i18n-aria-label title="Supprimer" i18n-title>
         <span class="icon" aria-hidden="true"><i class="fas fa-trash"></i></span>
         <span class="action-text" i18n>Supprimer</span>
@@ -280,7 +280,7 @@
                 </div>
 
                 <button
-                  class="button is-primary coordinate-copy-action"
+                  class="button as-action-edit coordinate-copy-action"
                   type="button"
                   [disabled]="!canCopySelectedInformations()"
                   (click)="copySelectedInformations()"
@@ -355,7 +355,7 @@
               </label>
 
               <button
-                class="button is-light contact-delete-button"
+                class="button as-action-remove contact-delete-button"
                 type="button"
                 title="Supprimer"
                 aria-label="Supprimer ce contact"
@@ -371,10 +371,10 @@
           <p *ngIf="!rPhone.key" class="help is-danger mt-1">{{ rPhone.value }}</p>
 
           <div class="buttons mt-3 mb-0">
-            <button class="button is-primary is-light" type="button" (click)="addContact('EMAIL')" i18n>
+            <button class="button as-action-add" type="button" (click)="addContact('EMAIL')" i18n>
               Ajouter un email
             </button>
-            <button class="button is-primary is-light" type="button" (click)="addContact('PHONE')" i18n>
+            <button class="button as-action-add" type="button" (click)="addContact('PHONE')" i18n>
               Ajouter un téléphone
             </button>
           </div>
@@ -468,7 +468,7 @@
             <div class="box mb-3" *ngFor="let r of representantsLegaux; let i = index">
               <div class="is-flex is-justify-content-space-between is-align-items-center mb-3">
                 <strong i18n>Représentant {{ i + 1 }}</strong>
-                <button class="button is-small is-light" type="button" (click)="removeRepresentantLegal(i)" i18n>Retirer</button>
+                <button class="button is-small as-action-remove" type="button" (click)="removeRepresentantLegal(i)" i18n>Retirer</button>
               </div>
               <div class="editor-fields editor-fields--two">
                 <div class="field">
@@ -493,7 +493,7 @@
 
           <button
             *ngIf="representantsLegaux.length < 2"
-            class="button is-primary is-light"
+            class="button as-action-add"
             type="button"
             (click)="addRepresentantLegal()"
             i18n
@@ -530,7 +530,7 @@
                i18n-placeholder/>
 
               <button
-                class="button is-light contact-delete-button"
+                class="button as-action-remove contact-delete-button"
                 type="button"
                 title="Supprimer"
                 aria-label="Supprimer ce contact à prévenir"
@@ -542,7 +542,7 @@
           </div>
 
           <div class="buttons mt-3 mb-0">
-            <button class="button is-primary is-light" type="button" (click)="addContactPrevenir('PHONE')" i18n>
+            <button class="button as-action-add" type="button" (click)="addContactPrevenir('PHONE')" i18n>
               Ajouter un contact à prévenir
             </button>
           </div>
@@ -585,12 +585,12 @@
           <div class="photo-editor">
             <p class="help mb-0" *ngIf="!photoPreview" i18n>Aucune photo</p>
             <div class="buttons mb-0">
-              <label class="button is-primary is-light">
+              <label class="button" [class.as-action-add]="!photoPreview" [class.as-action-edit]="!!photoPreview">
                 <span i18n>Choisir une photo</span>
                 <input type="file" accept="image/*" hidden (change)="onPhotoSelected($event)" />
               </label>
 
-              <button *ngIf="photoPreview" class="button is-light" type="button" (click)="removePhoto()" i18n>
+              <button *ngIf="photoPreview" class="button as-action-remove" type="button" (click)="removePhoto()" i18n>
                 Retirer
               </button>
             </div>
@@ -599,24 +599,50 @@
 
         <section class="box editor-box">
           <h3 class="subtitle is-6 has-text-primary mb-4" i18n>
-            Groupes – saison {{ currentVm?.activeSaison?.nom || 'active' }}
+            Groupes – saison {{ currentVm?.activeSaison?.nom || '—' }}
           </h3>
 
-          <p class="help mb-3" *ngIf="!activeSaisonId" i18n>Aucune saison active définie.</p>
-
-          <p class="help mb-3" *ngIf="activeSaisonId && !hasInscriptionSaison(activeSaisonId)" i18n>
-            La personne n’est pas inscrite sur la saison active.
+          <p class="help" *ngIf="!groupSeasonId" i18n="@@person.groups.noSeason">Aucune saison définie.</p>
+          <p class="help" *ngIf="groupSeasonId && !hasInscriptionSaison(groupSeasonId)" i18n="@@person.groups.notRegistered">
+            La personne n’est pas inscrite sur cette saison.
           </p>
+          <p class="help" *ngIf="groupSeasonId && groupSeasonId !== activeSaisonId" i18n="@@person.groups.readOnly">Groupes de la saison consultée (lecture seule).</p>
 
-          <div class="editor-check-grid" *ngIf="activeSaisonId && hasInscriptionSaison(activeSaisonId)">
-            <label class="checkbox editor-check-item" *ngFor="let groupe of groupesDisponibles">
-              <input
-                type="checkbox"
-                [checked]="hasGroupeActiveSaison(groupe.id)"
-                (change)="toggleGroupeForActiveSaison(groupe.id)"
-              />
-              <span>{{ groupe.nom }}</span>
-            </label>
+          <div class="person-group-tags" *ngIf="selectedGroups.length; else noGroups">
+            <div class="person-group-tag" *ngFor="let groupe of selectedGroups">
+              <button *ngIf="context === 'MON_COMPTE' && groupWhatsapp(groupe.id); else groupName"
+                class="group-link" type="button" (click)="copyGroupWhatsapp(groupe.id)"
+                title="Copier le lien WhatsApp" i18n-title="@@person.groups.copyWhatsapp">
+                <i class="fab fa-whatsapp" aria-hidden="true"></i> {{ groupe.nom }}
+              </button>
+              <ng-template #groupName><span>{{ groupe.nom }}</span></ng-template>
+              <button *ngIf="canEditGroups" class="button as-action-remove group-remove" type="button"
+                [disabled]="loading" (click)="removeSelectedGroup(groupe.id)"
+                [attr.aria-label]="removeGroupLabel(groupe.nom)" i18n-title="@@person.groups.remove" title="Retirer ce groupe">
+                <i class="fas fa-xmark" aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
+          <ng-template #noGroups>
+            <p class="help" *ngIf="groupSeasonId && hasInscriptionSaison(groupSeasonId)" i18n="@@person.groups.empty">Aucun groupe à afficher.</p>
+          </ng-template>
+
+          <div class="person-group-editor" *ngIf="canEditGroups">
+            <label class="label" for="personGroup" i18n="@@person.groups.add">Ajouter un groupe</label>
+            <div class="person-group-picker">
+              <div class="select is-fullwidth">
+                <select id="personGroup" [(ngModel)]="selectedGroupeId" [disabled]="loading || !availableGroups.length">
+                  <option [ngValue]="null" i18n="@@person.groups.select">Choisir un groupe</option>
+                  <option *ngFor="let groupe of availableGroups" [ngValue]="groupe.id">{{ groupe.nom }}</option>
+                </select>
+              </div>
+              <button class="button as-action-add" type="button" (click)="addSelectedGroup()"
+                [disabled]="loading || selectedGroupeId === null || !availableGroups.length"
+                title="Ajouter le groupe sélectionné" i18n-title="@@person.groups.addSelected" aria-label="Ajouter le groupe sélectionné" i18n-aria-label="@@person.groups.addSelected">
+                <i class="fas fa-plus" aria-hidden="true"></i>
+              </button>
+            </div>
+            <p class="help" i18n="@@person.groups.saveHint">Les modifications sont enregistrées avec la fiche.</p>
           </div>
         </section>
 

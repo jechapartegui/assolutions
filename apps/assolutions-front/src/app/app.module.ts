@@ -54,7 +54,6 @@ import { MedicalProofEditorComponent } from './medical-proof-editor/medical-proo
 import { HelpComponent } from './help/help.component';
 import { PublicLandingComponent } from './public-landing/public-landing.component';
 import { CopyTextDirective } from './directives/copy-text.directive';
-import { AdherentSelfGroupsDirective } from './directives/adherent-self-groups.directive';
 import { RiderScrollHintsDirective } from './directives/rider-scroll-hints.directive';
 import { DateFrMaskDirective } from './directives/date-fr-mask.directive';
 import { CraComponent } from './cra/cra.component';
@@ -120,7 +119,6 @@ import { CoursStore } from '../store/cours.store';
     MedicalProofEditorComponent,
     HelpComponent,
     CopyTextDirective,
-    AdherentSelfGroupsDirective,
     RiderScrollHintsDirective,
     DateFrMaskDirective,
     CraComponent,

@@ -212,7 +212,7 @@ export class AdherentRepository {
     return detail;
   }
 
-  async createAdherent(vm: AdherentDetail_VM, saisonId: number): Promise<AdherentDetail_VM> {
+  async createAdherent(vm: AdherentDetail_VM, saisonId: number, syncGroups = true): Promise<AdherentDetail_VM> {
     const compteId = Number(vm.compte);
     if (!compteId) {
       throw new Error('Le compte associé est obligatoire.');
@@ -234,12 +234,12 @@ export class AdherentRepository {
 
     await this.syncContacts(saved.id, vm.contact ?? [], 'liste_contact');
     await this.syncContacts(saved.id, vm.contact_prevenir ?? [], 'liste_contact_prevenir');
-    await this.syncGroupes(saved.id, saisonId, vm.groupesParSaison ?? []);
+    if (syncGroups) await this.syncGroupes(saved.id, saisonId, vm.groupesParSaison ?? []);
 
     return this.loadAdherentDetail(saved.id, saisonId);
   }
 
-  async updateAdherent(vm: AdherentDetail_VM, saisonId: number): Promise<AdherentDetail_VM> {
+  async updateAdherent(vm: AdherentDetail_VM, saisonId: number, syncGroups = true): Promise<AdherentDetail_VM> {
     const dto = {
       compte: Number(vm.compte),
       date_naissance: this.toIsoDate(vm.date_naissance),
@@ -256,7 +256,7 @@ export class AdherentRepository {
 
     await this.syncContacts(vm.id, vm.contact ?? [], 'liste_contact');
     await this.syncContacts(vm.id, vm.contact_prevenir ?? [], 'liste_contact_prevenir');
-    await this.syncGroupes(vm.id, saisonId, vm.groupesParSaison ?? []);
+    if (syncGroups) await this.syncGroupes(vm.id, saisonId, vm.groupesParSaison ?? []);
 
     return this.loadAdherentDetail(vm.id, saisonId);
   }
@@ -315,7 +315,7 @@ export class AdherentRepository {
 
   /**
    * La fiche adhérent manipule les groupes localement. Jusqu'ici la sauvegarde
-   * ne persistait que personne + contacts : les cases revenaient donc à leur
+   * ne persistait que personne + contacts : les sélections revenaient donc à leur
    * ancienne valeur après rechargement. On synchronise maintenant les liens
    * rider de la saison exactement comme le fait l'écran Groupe.
    */

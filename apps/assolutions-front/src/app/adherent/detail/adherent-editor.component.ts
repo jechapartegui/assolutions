@@ -56,12 +56,13 @@ interface PersonneCoordonneesSource {
 @Component({
   selector: 'app-adherent-editor',
   templateUrl: './adherent-editor.component.html',
-  styleUrls: ['./adherent-editor.component.css'],
+  styleUrls: ['./adherent-editor.component.css', '../../../action-buttons.css'],
   standalone: false,
 })
 export class AdherentEditorComponent implements OnInit, OnChanges, OnDestroy {
   @Input() vm?: AdherentPageVm;
   @Input() isAdmin = false;
+  @Input() context = '';
   @Output() back = new EventEmitter<void>();
 
   @ViewChild('addInfoEditor')
@@ -69,6 +70,8 @@ export class AdherentEditorComponent implements OnInit, OnChanges, OnDestroy {
 
   public loading = false;
   public loadingComptes = false;
+  selectedGroupeId: number | null = null;
+  private groupsChanged = false;
 
   public rNom: ValidationItem = { key: true, value: '' };
   public rPrenom: ValidationItem = { key: true, value: '' };
@@ -213,6 +216,8 @@ export class AdherentEditorComponent implements OnInit, OnChanges, OnDestroy {
     const isNewRef = adherent !== this.lastAdherentRef;
     if (isNewRef) {
       this.lastAdherentRef = adherent;
+      this.selectedGroupeId = null;
+      this.groupsChanged = false;
       this.clearAddressSearch();
       this.userEditedBirthDate = false;
       this.newCompteEmail = '';
@@ -1025,7 +1030,7 @@ export class AdherentEditorComponent implements OnInit, OnChanges, OnDestroy {
 
       adherent.inscrit = this.hasSaisonActive;
 
-      const saved = await this.store.saveDetail();
+      const saved = await this.store.saveDetail(this.groupsChanged && this.canEditGroups);
 
       if (saved?.id > 0) {
         await this.personneApi.saveRepresentantsLegaux(saved.id, this.representantsLegaux);
@@ -1593,62 +1598,89 @@ export class AdherentEditorComponent implements OnInit, OnChanges, OnDestroy {
     );
   }
 
-  toggleGroupeForActiveSaison(groupeId: number): void {
+  // The detail and its reference list are loaded for the same consulted season.
+  // Never send group changes from Mon compte or from a historical season.
+  get groupSeasonId(): number | null {
+    return this.currentVm?.activeSaison?.id ?? null;
+  }
+
+  get canEditGroups(): boolean {
+    const season = this.groupSeasonId;
+    return this.context !== 'MON_COMPTE' && !!season && season === this.activeSaisonId
+      && this.hasInscriptionSaison(season) && !this.currentVm?.readonly;
+  }
+
+  get selectedGroups(): LienGroupe_VM[] {
+    const refs = this.groupesDisponibles.filter(g => g.saison_id === this.groupSeasonId);
+    const byId = new Map(refs.map(g => [g.id, g]));
+    const seen = new Set<number>();
+    return (this.adherent?.groupesParSaison ?? []).filter(link => {
+      if (seen.has(link.id)) return false;
+      const group = byId.get(link.id);
+      if (this.context === 'MON_COMPTE' && group?.visible !== true) return false;
+      seen.add(link.id);
+      return true;
+    });
+  }
+
+  get availableGroups(): Groupe[] {
+    if (!this.canEditGroups) return [];
+    const selected = new Set((this.adherent?.groupesParSaison ?? []).map(g => g.id));
+    return this.groupesDisponibles.filter(g => g.saison_id === this.groupSeasonId && !selected.has(g.id))
+      .sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+  }
+
+  addSelectedGroup(): void {
     const adherent = this.adherent;
-    const saisonId = this.activeSaisonId;
+    if (!adherent || !this.canEditGroups || this.loading) return;
+    const group = this.availableGroups.find(g => g.id === this.selectedGroupeId);
+    if (!group) return;
+    adherent.groupesParSaison = [...(adherent.groupesParSaison ?? []), new LienGroupe_VM(group.id, group.nom, 0)];
+    this.groupsChanged = true;
+    this.selectedGroupeId = null;
+  }
 
-    if (!adherent || !saisonId) return;
-    if (!this.hasInscriptionSaison(saisonId)) return;
+  removeSelectedGroup(groupeId: number): void {
+    const adherent = this.adherent;
+    if (!adherent || !this.canEditGroups || this.loading) return;
+    if (!this.selectedGroups.some(g => g.id === groupeId)) return;
+    adherent.groupesParSaison = (adherent.groupesParSaison ?? []).filter(g => g.id !== groupeId);
+    this.groupsChanged = true;
+    if (this.selectedGroupeId === groupeId) this.selectedGroupeId = null;
+  }
 
-    adherent.groupesParSaison ??= [];
+  removeGroupLabel(name: string): string {
+    return $localize`:@@person.groups.removeLabel:Retirer le groupe ${name}:name:`;
+  }
 
-    const groupesSelectionnes: LienGroupe_VM[] = adherent.groupesParSaison;
+  groupWhatsapp(groupeId: number): string {
+    return this.groupesDisponibles.find(g => g.id === groupeId && g.saison_id === this.groupSeasonId && g.visible === true)
+      ?.whatsapp?.trim() ?? '';
+  }
 
-    const groupeRef = this.groupesDisponibles.find(
-      (g: Groupe) => g.id === groupeId && g.saison_id === saisonId
-    );
-
-    if (!groupeRef) return;
-
-    const existingIndex = groupesSelectionnes.findIndex(
-      (g: LienGroupe_VM) => g.id === groupeId
-    );
-
-    if (existingIndex >= 0) {
-      adherent.groupesParSaison = groupesSelectionnes.filter((_g, index) => index !== existingIndex);
-      return;
+  async copyGroupWhatsapp(groupeId: number): Promise<void> {
+    const link = this.groupWhatsapp(groupeId);
+    if (this.context !== 'MON_COMPTE' || !this.selectedGroups.some(g => g.id === groupeId) || !link) return;
+    try {
+      try {
+        if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable');
+        await navigator.clipboard.writeText(link);
+      } catch {
+        const input = document.createElement('textarea');
+        input.value = link;
+        input.style.position = 'fixed';
+        input.style.opacity = '0';
+        document.body.appendChild(input);
+        input.select();
+        try {
+          if (!document.execCommand('copy')) throw new Error('Clipboard unavailable');
+        } finally { input.remove(); }
+      }
+      ErrorService.instance.emitChange(ErrorService.instance.OKMessage($localize`Groupe WhatsApp copié`));
+    } catch {
+      ErrorService.instance.emitChange(ErrorService.instance.CreateError(
+        $localize`Copier le groupe WhatsApp`, $localize`Impossible de copier le lien`));
     }
-
-    const newLink = new LienGroupe_VM(groupeRef.id, groupeRef.nom, 0);
-    adherent.groupesParSaison = [...groupesSelectionnes, newLink];
-  }
-
-  hasGroupeActiveSaison(groupeId: number): boolean {
-    return (this.adherent?.groupesParSaison ?? []).some(
-      (gg: LienGroupe_VM) => gg.id === groupeId
-    );
-  }
-
-  GroupeDansSaison(groupeId: number, saisonId?: number): Groupe | null {
-    const activeSaisonId = saisonId || this.activeSaisonId;
-    if (!activeSaisonId) return null;
-
-    return (
-      this.groupesDisponibles.find(
-        (g: Groupe) => g.id === groupeId && g.saison_id === activeSaisonId
-      ) ?? null
-    );
-  }
-
-  getGroupesLabelForSaison(): string {
-    const labels: string[] = [];
-
-    for (const g of this.adherent?.groupesParSaison ?? []) {
-      const groupe = this.GroupeDansSaison(g.id);
-      if (groupe) labels.push(groupe.nom);
-    }
-
-    return labels.join(', ');
   }
 
   // ---------------------------------------------------------------------------

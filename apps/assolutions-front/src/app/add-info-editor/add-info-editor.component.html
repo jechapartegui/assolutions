@@ -35,7 +35,7 @@
   <div class="editor-box-title-row">
     <div>
       <h3 class="subtitle is-6 has-text-primary mb-0" i18n>Situation médicale</h3>
-      <p class="help mb-0" i18n>QS Sport et certificats sont conservés avec leur fichier justificatif.</p>
+      <p class="help mb-0" i18n="@@medical.sectionHelp">Seule l’attestation du QS Sport est conservée. Les certificats sont déposés séparément.</p>
     </div>
   </div>
   <app-medical-proof-editor
@@ -50,7 +50,7 @@
   <h3 class="subtitle is-6 has-text-primary mb-2" i18n>Souscription administrateur</h3>
   <p class="help mb-3" i18n>Crée un dossier pour le compte de cette personne, puis valide manuellement le paiement reçu.</p>
   <a
-    class="button is-warning is-light"
+    class="button as-action-add"
     [routerLink]="['/souscription']"
     [queryParams]="{ adminPersonId: objectId }"
     i18n
