@@ -91,3 +91,12 @@ test('English and French default mail templates use exactly the same placeholder
   assert.match(en.mail_bienvenue,/Welcome|Your registration/);
   assert.match(fr.mail_bienvenue,/Votre inscription/);
 });
+
+test('Public onboarding and account screens load on demand without raising initial bundle limit', () => {
+  const routes = read(front + 'app/app-routing.module.ts');
+  const app = read(front + 'app/app.module.ts');
+  for (const component of ['PublicLandingComponent','CreerCompteComponent','MonCompteComponent']) {
+    assert.match(routes,new RegExp('loadComponent: .*m\\.' + component));
+    assert.ok(!app.includes(component));
+  }
+});

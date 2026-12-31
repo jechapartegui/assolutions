@@ -1,3 +1,6 @@
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
 import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Compte } from '@shared/lib/compte.interface';
@@ -10,7 +13,8 @@ import { ProjectApiService } from '../../services/project-api.service';
 import { Login_VM } from '../../vm/login.vm';
 
 @Component({
-  standalone: false,
+  standalone: true,
+  imports: [CommonModule, FormsModule, RouterModule],
   selector: 'app-creer-compte',
   templateUrl: './creer-compte.component.html',
   styleUrls: ['../../workspace-ui.css', '../../action-buttons.css', '../../public-workspace.css', './creer-compte.component.css'],

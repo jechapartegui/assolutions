@@ -1,3 +1,6 @@
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
 import { Component, OnDestroy } from '@angular/core';
 import { Router } from '@angular/router';
 import { BootstrapAddress, BootstrapLanguage, BootstrapVenue, normalizeBootstrapOptions, suggestedSeason, projectAccent, isFrenchCountry, DEFAULT_PROJECT_COLOR } from '@shared/lib/onboarding-plan';
@@ -9,7 +12,8 @@ import { FrenchAddressSuggestion, searchFrenchAddresses } from '../../services/f
   selector: 'app-public-landing',
   templateUrl: './public-landing.component.html',
   styleUrls: ['../../workspace-ui.css', '../../action-buttons.css', '../../public-workspace.css', './public-landing.component.css'],
-  standalone: false,
+  standalone: true,
+  imports: [CommonModule, FormsModule, RouterModule],
 })
 export class PublicLandingComponent implements OnDestroy {
   clubName = '';

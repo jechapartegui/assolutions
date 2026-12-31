@@ -12,7 +12,6 @@ import { MesCalendriersComponent } from './mes-calendriers/mes-calendriers.compo
 import { CoursComponent } from './cours/cours.component';
 import { MaSeanceComponent } from './ma-seance/ma-seance.component';
 import { ShortLinkRedirectComponent } from './short-link-redirect/short-link-redirect.component';
-import { MonCompteComponent } from './mon-compte/mon-compte.component';
 import { GroupeComponent } from './groupe/groupe.component';
 import { DashboardComponent } from './tdb/dashboard.component';
 import { MenuAdminComponent } from './menu-admin/menu-admin.component';
@@ -30,7 +29,6 @@ import { SouscriptionMonitorComponent } from './souscription-monitor/souscriptio
 import { StockComponent } from './stock/stock.component';
 import { ComptabiliteComponent } from './comptabilite/comptabilite.component';
 import { OperationsComponent } from './operations/operations.component';
-import { CreerCompteComponent } from './creer-compte/creer-compte.component';
 import { InscriptionComponent } from './inscription/inscription.component';
 import { SouscriptionTunnelComponent } from './souscription/souscription-tunnel.component';
 import { CodePromoComponent } from './code-promo/code-promo.component';
@@ -38,7 +36,6 @@ import { ExigenceDossierComponent } from './exigence-dossier/exigence-dossier.co
 import { HelpComponent } from './help/help.component';
 import { CraComponent } from './cra/cra.component';
 import { CraAdminComponent } from './cra-admin/cra-admin.component';
-import { PublicLandingComponent } from './public-landing/public-landing.component';
 
 const APPLI_ONLY = { auth: { modes: ['APPLI'] as AppMode[] } };
 const ADMIN_ONLY = { auth: { modes: ['ADMIN'] as AppMode[] } };
@@ -47,14 +44,14 @@ const LOGGED_ANY = { auth: {} };
 const routes: Routes = [
   { path: 'super-admin', loadComponent: () => import('./super-admin/super-admin.component').then(m => m.SuperAdminComponent) },
   { path: '', redirectTo: 'menu', pathMatch: 'full' },
-  { path: 'public', component: PublicLandingComponent },
-  { path: 'demarrer', component: PublicLandingComponent },
+  { path: 'public', loadComponent: () => import('./public-landing/public-landing.component').then(m => m.PublicLandingComponent) },
+  { path: 'demarrer', loadComponent: () => import('./public-landing/public-landing.component').then(m => m.PublicLandingComponent) },
   { path: 'projets-publics', loadComponent: () => import('./projets-publics/projets-publics.component').then(m => m.ProjetsPublicsComponent) },
   { path: 'login', component: LoginComponent },
-  { path: 'creer-compte', component: CreerCompteComponent },
+  { path: 'creer-compte', loadComponent: () => import('./creer-compte/creer-compte.component').then(m => m.CreerCompteComponent) },
   { path: 'onboarding', redirectTo: 'menu-admin', pathMatch: 'full' },
   { path: 'menu', component: MenuComponent, canActivate: [AuthGuard], data: APPLI_ONLY },
-  { path: 'mon-compte', component: MonCompteComponent, canActivate: [AuthGuard], data: APPLI_ONLY },
+  { path: 'mon-compte', loadComponent: () => import('./mon-compte/mon-compte.component').then(m => m.MonCompteComponent), canActivate: [AuthGuard], data: APPLI_ONLY },
   { path: 'souscription/retour', component: SouscriptionTunnelComponent, canActivate: [AuthGuard], data: LOGGED_ANY },
   { path: 'souscription', component: SouscriptionTunnelComponent, canActivate: [AuthGuard], data: LOGGED_ANY },
   { path: 'cours', component: CoursComponent, canActivate: [AuthGuard], data: { auth: { requireProf: true } } },

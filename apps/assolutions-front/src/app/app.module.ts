@@ -47,14 +47,12 @@ import { StockComponent } from './stock/stock.component';
 import { ComptabiliteComponent } from './comptabilite/comptabilite.component';
 import { OperationsComponent } from './operations/operations.component';
 import { LieuSelectorComponent } from './component/lieu-selector/lieu-selector.component';
-import { CreerCompteComponent } from './creer-compte/creer-compte.component';
 import { InscriptionComponent } from './inscription/inscription.component';
 import { DossierDocumentUploadComponent } from './souscription/dossier-document-upload.component';
 import { PayerBoxDirective } from './souscription/payer-box.directive';
 import { SouscriptionTunnelComponent } from './souscription/souscription-tunnel.component';
 import { MedicalProofEditorComponent } from './medical-proof-editor/medical-proof-editor.component';
 import { HelpComponent } from './help/help.component';
-import { PublicLandingComponent } from './public-landing/public-landing.component';
 import { CopyTextDirective } from './directives/copy-text.directive';
 import { RiderScrollHintsDirective } from './directives/rider-scroll-hints.directive';
 import { DateFrMaskDirective } from './directives/date-fr-mask.directive';
@@ -74,9 +72,7 @@ import { CoursStore } from '../store/cours.store';
   declarations: [
     AppComponent,
     LoginComponent,
-    PublicLandingComponent,
     MenuComponent,
-    CreerCompteComponent,
     PersonneSelectorComponent,
     LieuSelectorComponent,
     ContratProfComponent,
