@@ -16,7 +16,7 @@ import { MenuStore } from '../../store/menu.store';
   standalone: false,
   selector: 'app-login',
   templateUrl: './login.component.html',
-  styleUrls: ['./login.component.css'],
+  styleUrls: ['../../workspace-ui.css', './login.component.css', '../../action-buttons.css'],
 })
 export class LoginComponent implements OnInit {
   @Output() loggedIn = new EventEmitter<void>();
@@ -42,6 +42,17 @@ export class LoginComponent implements OnInit {
   @Input() login_seance: string = null;
 
   loading = false;
+  attempted = false;
+  formError = '';
+  get emailError(): boolean { return !this.VM.isLoginValid && (this.attempted || !!this.VM.compte.login); }
+  clearFeedback(): void { this.formError = ''; }
+  changeEmail(): void {
+    this.clearFeedback();
+    this.selectedLogin = false;
+    this.VM.mdp_requis = false;
+    this.VM.check_login = { key: false, value: '' };
+    this.valide();
+  }
   sessionRestoreError = false;
   libelle_titre: string = $localize`Saisissez votre email pour vous connecter`;
 
@@ -320,9 +331,11 @@ export class LoginComponent implements OnInit {
     const errorService = ErrorService.instance;
     this.action = $localize`Définir le mot de passe`;
 
-    if (!this.resetToken) return;
+    if (!this.resetToken || this.loading) return;
+    this.clearFeedback();
 
     if (this.newPassword !== this.newPasswordConfirm) {
+      this.formError = $localize`:@@public147.passwordMismatch:Les mots de passe ne correspondent pas.`;
       const o = errorService.CreateError(
         this.action,
         $localize`Les mots de passe ne correspondent pas`
@@ -336,6 +349,7 @@ export class LoginComponent implements OnInit {
     if (cleanPassword) {
       this.validatePassword(cleanPassword);
       if (!this.VM.isPasswordValid) {
+        this.formError = $localize`Le mot de passe doit contenir au moins 8 caractères et un nombre`;
         const o = errorService.CreateError(
           this.action,
           $localize`Le mot de passe doit contenir au moins 8 caractères et un nombre`
@@ -345,6 +359,7 @@ export class LoginComponent implements OnInit {
       }
     }
 
+    this.loading = true;
     try {
       await this.login_serv_nest.setPasswordWithToken(
         this.VM.compte.login,
@@ -361,12 +376,13 @@ export class LoginComponent implements OnInit {
 
       window.location.href = '/login';
     } catch (error: any) {
+      this.formError = errorService.getMessage(error);
       const o = errorService.CreateError(
         this.action,
         error?.message ?? $localize`Erreur inconnue`
       );
       errorService.emitChange(o);
-    }
+    } finally { this.loading = false; }
   }
 
   private readProjectIdFromParams(params: any): number | null {
@@ -435,16 +451,7 @@ export class LoginComponent implements OnInit {
   }
 
   onKeyPress(event: KeyboardEvent) {
-    if (event.key === 'Enter') {
-      if (this.VM.mdp_requis) {
-        this.validatePassword(this.VM.compte.password);
-        if (this.VM.isValid) {
-          this.Login();
-        }
-      } else if (this.VM.isValid) {
-        this.Login();
-      }
-    }
+    if (event.key === 'Enter' && !this.loading) void this.Login();
   }
 
   private get redirectUrl(): string | null {
@@ -457,47 +464,46 @@ export class LoginComponent implements OnInit {
   }
 
   async Login() {
+    if (this.loading) return;
     this.action = $localize`Se connecter`;
     const errorService = ErrorService.instance;
-
+    this.attempted = true;
+    this.clearFeedback();
+    this.validateLogin();
     if (!this.VM.isLoginValid) return;
-
-    if (this.VM.check_login.key === false) {
-      this.action = $localize`Validation de l'email`;
-
-      this.login_serv_nest
-        .prelogin(this.VM.compte.login)
-        .then((prelogin: PreLoginResponse) => {
-          this.VM.check_login = { key: true, value: '' };
-          this.VM.mode = prelogin.mode;
-          this.VM.mdp_requis = prelogin.password_required;
-          this.selectedLogin = this.VM.mdp_requis;
-
-          if (!this.VM.mdp_requis) {
-            this.action = $localize`Connexion`;
-            this.loading = true;
-
-            this.login_serv_nest
-              .login(this.VM.compte.login, '')
-              .then((mr: MeResponse) => this.openSession(mr))
-              .catch((error: Error) => this.handleLoginError(error))
-              .finally(() => {
-                this.loading = false;
-              });
-          }
-        })
-        .catch((error: Error) => {
-          const o = errorService.CreateError(this.action, error.message);
-          errorService.emitChange(o);
-          this.VM.check_login = { key: false, value: error.message };
-        });
-    } else {
-      this.action = $localize`Connexion avec mot de passe`;
-      this.login_serv_nest
-        .login(this.VM.compte.login, this.VM.compte.password)
-        .then((mr: MeResponse) => this.openSession(mr))
-        .catch((error: Error) => this.handleLoginError(error));
+    if (this.VM.mdp_requis) {
+      this.validatePassword(this.VM.compte.password);
+      if (!this.VM.isPasswordValid) return;
     }
+
+    this.loading = true;
+    try {
+      if (this.VM.check_login.key === false) {
+        this.action = $localize`Validation de l'email`;
+        const prelogin: PreLoginResponse = await this.login_serv_nest.prelogin(this.VM.compte.login);
+        this.VM.check_login = { key: true, value: '' };
+        this.VM.mode = prelogin.mode;
+        this.VM.mdp_requis = prelogin.password_required;
+        this.selectedLogin = this.VM.mdp_requis;
+        if (this.VM.mdp_requis) return;
+      }
+      this.action = this.VM.mdp_requis ? $localize`Connexion avec mot de passe` : $localize`Connexion`;
+      const mr = await this.login_serv_nest.login(this.VM.compte.login, this.VM.mdp_requis ? this.VM.compte.password : '');
+      await this.openSession(mr);
+    } catch (error: unknown) {
+      const code = error instanceof Error ? error.message : '';
+      if (code === 'ACTIVATION_EMAIL_RESENT') {
+        errorService.emitChange(errorService.CreateError(this.action, error));
+        this.VM.check_login = { key: false, value: '' };
+        return;
+      }
+      this.formError = errorService.getMessage(error);
+      this.VM.check_login = { key: false, value: this.formError };
+      this.resetProjectCaches();
+      this.store.clearSession();
+      // Keep the password step available on a failed password attempt.
+      if (this.VM.mdp_requis) this.VM.check_login = { key: true, value: this.formError };
+    } finally { this.loading = false; }
   }
 
   private getAutoProject(
@@ -566,6 +572,7 @@ export class LoginComponent implements OnInit {
         const authProject = authProjectsById.get(Number(project.id));
         return {
           ...project,
+          lang: authProject?.lang ?? project.lang,
           saison_active: authProject?.saison_active
             ? { ...project.saison_active, ...authProject.saison_active }
             : project.saison_active,
@@ -613,7 +620,8 @@ export class LoginComponent implements OnInit {
       errorService.emitChange(o);
       this.resetProjectCaches();
       this.store.clearSession();
-      this.VM.check_login = { key: false, value: error?.message ?? '' };
+      this.formError = errorService.getMessage(error);
+      this.VM.check_login = { key: false, value: this.formError };
     }
   }
 
@@ -656,15 +664,6 @@ export class LoginComponent implements OnInit {
     }
   }
 
-  private handleLoginError(error: Error): void {
-    const errorService = ErrorService.instance;
-    const o = errorService.CreateError(this.action, error.message);
-    errorService.emitChange(o);
-    this.resetProjectCaches();
-    this.store.clearSession();
-    this.VM.check_login = { key: false, value: error.message };
-  }
-
   LogOut() {
     this.action = $localize`Se déconnecter`;
     const errorService = ErrorService.instance;
@@ -675,6 +674,7 @@ export class LoginComponent implements OnInit {
     this.selectedLogin = false;
     this.VM.mdp_requis = false;
     this.VM.check_login = { key: false, value: '' };
+    this.clearFeedback();
     const o = errorService.OKMessage(this.action);
     errorService.emitChange(o);
     this.router.navigate(['/login']);

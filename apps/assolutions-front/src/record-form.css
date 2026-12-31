@@ -1,0 +1,226 @@
+/* Shared component stylesheet. Loaded by Angular with each editor, not just by the global bundle. */
+.as-record {
+  --record-brand: var(--as-brand, #087c72);
+  --record-brand-hover: var(--as-brand-hover, #06665e);
+  --record-brand-text: var(--as-brand-text, #08685f);
+  --record-ui-bg: var(--as-ui-bg, #f5f7f9);
+  --record-ui-surface: var(--as-ui-surface, #fff);
+  --record-ui-soft: var(--as-ui-soft, #edf2f4);
+  --record-ui-input: var(--as-ui-input, #fff);
+  --record-ui-text: var(--as-ui-text, #132d36);
+  --record-ui-muted: var(--as-ui-muted, #526977);
+  --record-ui-border: var(--as-ui-border, #dce5e9);
+  --record-ui-focus: var(--as-ui-focus, #087c72);
+  --record-ui-font: var(--as-ui-font, var(--font-text, system-ui, sans-serif));
+}
+@media (prefers-color-scheme: dark) {
+  .as-record {
+    --record-brand-text: var(--as-brand-text, #e8eef5);
+    --record-ui-bg: var(--as-ui-bg, #09131c);
+    --record-ui-surface: var(--as-ui-surface, #101e29);
+    --record-ui-soft: var(--as-ui-soft, #182b36);
+    --record-ui-input: var(--as-ui-input, #0c1822);
+    --record-ui-text: var(--as-ui-text, #edf3f7);
+    --record-ui-muted: var(--as-ui-muted, #bac9d6);
+    --record-ui-border: var(--as-ui-border, #2a3c4b);
+    --record-ui-focus: var(--as-ui-focus, #91a9b5);
+  }
+}
+
+/* New record layout: a fixed-in-flow header and one independently scrolling body. */
+.as-record {
+  width: 100%; max-width: 100%; height: 100%; min-width: 0; min-height: 0; box-sizing: border-box;
+  display: flex !important; flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--record-ui-border) !important;
+  border-radius: 16px;
+  background: var(--record-ui-bg) !important;
+  color: var(--record-ui-text);
+  box-shadow: none !important;
+  font-family: var(--record-ui-font);
+  font-size: .9rem;
+  font-weight: 400;
+}
+.as-record .as-record-header {
+  flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: .75rem 1rem; min-width: 0;
+  padding: .85rem clamp(.8rem, 2vw, 1.65rem);
+  border-bottom: 1px solid var(--record-ui-border) !important;
+  background: var(--record-ui-surface) !important;
+  box-shadow: none !important;
+}
+.as-record-heading {
+  min-width: 0; flex: 1 1 220px;
+  display: flex; align-items: center; gap: .85rem;
+}
+.as-record-avatar {
+  flex: 0 0 60px; width: 60px; height: 60px;
+  border-radius: 18px; display: grid; place-items: center;
+  background: var(--record-brand); color: #fff;
+  font-size: 1.35rem; font-weight: 500;
+}
+.as-record-title { min-width: 0; }
+.as-record-kind {
+  font-size: .73rem; color: var(--record-ui-muted); font-weight: 500;
+  margin: 0 0 .1rem;
+}
+.as-record-name {
+  font-family: var(--record-ui-font); font-weight: 600;
+  color: var(--record-ui-text); font-size: clamp(1.05rem, 2.4vw, 1.55rem);
+  line-height: 1.22; letter-spacing: -.025em; margin: 0;
+  overflow-wrap: anywhere;
+}
+.as-record-summary {
+  font-size: .76rem; line-height: 1.45; color: var(--record-ui-muted);
+  font-weight: 400; margin: .25rem 0 0; overflow-wrap: anywhere;
+}
+.as-record-status { margin-top: .33rem; }
+.as-record .as-record-actions {
+  display: flex !important; align-items: center; justify-content: flex-end; flex-wrap: wrap;
+  min-width: 0; max-width: 100%; gap: .45rem; margin: 0 !important; padding: 0 !important;
+  background: transparent !important; border: 0 !important; box-shadow: none !important;
+  position: static !important; overflow: visible;
+}
+.as-record .as-record-actions .button {
+  margin: 0 !important;
+  min-height: 42px; height: auto; padding: .55rem .72rem;
+  border-radius: 9px; font-size: .88rem; font-weight: 500; line-height: 1.25;
+}
+.as-record .as-record-actions .button:is(.is-primary, .is-success):not(.is-light) { font-weight: 600; background: var(--record-brand) !important; border: 1px solid var(--record-brand) !important; color: #fff !important; }
+.as-record .as-record-actions .as-record-save { background: var(--record-brand) !important; border-color: var(--record-brand) !important; color: #fff !important; }
+.as-record .as-record-actions .as-record-save:hover:not(:disabled) { background: var(--record-brand-hover) !important; }
+.as-record .as-record-actions .button.is-light:not(.is-danger):not(.is-primary):not(.is-success) {
+  background: var(--record-ui-soft) !important;
+  color: var(--record-ui-text) !important; border: 1px solid var(--record-ui-border) !important;
+}
+.as-record .as-record-actions .button.is-danger.is-light {
+  color: #aa3543 !important; background: var(--record-ui-surface) !important;
+  border: 1px solid var(--record-ui-border) !important;
+}
+@media (prefers-color-scheme: dark) {
+  .as-record .as-record-actions .button.is-danger.is-light { color: #f7a7b0 !important; }
+}
+.as-record .as-record-actions .button:disabled { opacity: .7; cursor: not-allowed; }
+.as-record .as-record-notice { flex: 0 0 auto; margin: .5rem .85rem 0; padding: .55rem .75rem; font-size: .8rem; }
+.as-record .as-record-body {
+  flex: 1 1 0; min-height: 0; min-width: 0; width: 100%;
+  overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable;
+  padding: 1rem clamp(.8rem, 2vw, 1.65rem) 1.75rem;
+  background: var(--record-ui-bg) !important;
+  color: var(--record-ui-text); box-shadow: none !important;
+}
+.as-record .as-record-grid {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(290px, .42fr);
+  align-items: start; align-content: start; gap: 1rem;
+  max-width: 1320px; margin: 0 auto; min-width: 0;
+  background: var(--record-ui-bg) !important;
+}
+.as-record .as-record-grid--compact {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* A body that is also a grid retains the full scrolling area. */
+  max-width: none; margin: 0; gap: .85rem;
+}
+.as-record .as-record-grid--compact > .as-record-section:nth-child(3):last-child { grid-column: 1 / -1; }
+.as-record app-add-info-editor { display: block; min-width: 0; }
+.as-record-col { min-width: 0; display: grid; gap: .85rem; align-content: start; }
+.as-record :is(.as-record-section, app-add-info-editor .editor-box) {
+  min-width: 0; min-height: 0; margin: 0 !important;
+  padding: clamp(.85rem, 1.6vw, 1.25rem);
+  border-radius: 13px;
+  border: 1px solid var(--record-ui-border) !important;
+  background: var(--record-ui-surface) !important;
+  box-shadow: none !important;
+  color: var(--record-ui-text);
+}
+.as-record :is(.as-record-section-title, .as-record-section > .subtitle, app-add-info-editor .editor-box > .subtitle, .groupe-criteria-summary-title) {
+  font-family: var(--record-ui-font); font-weight: 600 !important;
+  letter-spacing: -.01em; text-transform: none;
+  color: var(--record-ui-text) !important; font-size: 1.03rem !important;
+  margin: 0 0 .85rem; line-height: 1.35;
+}
+.as-record .label {
+  color: var(--record-ui-text) !important; font-size: .83rem; font-weight: 500;
+  margin-bottom: .3rem;
+}
+.as-record .help { font-size: .75rem; line-height: 1.5; font-weight: 400; overflow-wrap: anywhere; }
+.as-record .help:not(.is-danger), .as-record .has-text-grey { color: var(--record-ui-muted) !important; }
+.as-record .field, .as-record .control, .as-record .column { min-width: 0; }
+.as-record .editor-fields { display: grid; gap: .85rem; }
+.as-record .editor-fields--two { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem 1rem; }
+.as-record .editor-fields > .field { margin: 0; }
+.as-record .editor-fields + .field { margin-top: .9rem; }
+.as-record :is(.input, .select select, .textarea) {
+  min-width: 0; width: 100%; min-height: 42px;
+  border-radius: 9px; font-family: var(--record-ui-font); font-weight: 400; font-size: .9rem;
+  background: var(--record-ui-input) !important; color: var(--record-ui-text) !important;
+  border: 1px solid var(--record-ui-border) !important; box-shadow: none !important;
+}
+.as-record .select { min-width: 0; max-width: 100%; height: auto; }
+.as-record .select:not(.is-multiple):not(.is-loading)::after { border-color: var(--record-ui-muted); }
+.as-record :is(.input, .select select, .textarea):focus {
+  border-color: var(--record-ui-focus) !important; outline: 2px solid var(--record-ui-focus); outline-offset: 1px;
+}
+.as-record :is(.input, .textarea).is-danger { border-color: #b83d4b !important; }
+.as-record .input[readonly] { background: var(--record-ui-soft) !important; color: var(--record-ui-muted) !important; }
+.as-record .as-record-native { cursor: pointer; min-width: 0; max-width: 100%; }
+.as-record .editor-check-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 135px), 1fr)); gap: .55rem;
+}
+.as-record .editor-check-stack { display: grid; gap: .55rem; }
+.as-record :is(.checkbox, .editor-check-item) {
+  display: flex; align-items: flex-start; gap: .48rem;
+  min-width: 0; color: var(--record-ui-text) !important;
+  font-size: .85rem; font-weight: 400; line-height: 1.5; overflow-wrap: anywhere;
+}
+.as-record .checkbox input { flex: 0 0 auto; margin-top: .18rem; }
+.as-record .as-record-section .button { border-radius: 9px; min-height: 40px; font-size: .82rem; font-weight: 500; }
+.as-record .tag { border-radius: 6px; font-size: .73rem; font-weight: 500; max-width: 100%; white-space: normal; height: auto; min-height: 24px; }
+.as-record .readonly-value {
+  color: var(--record-ui-text) !important; font-weight: 400; min-height: 1.8rem;
+  padding: .25rem 0 .5rem; overflow-wrap: anywhere;
+}
+.as-record button:focus-visible { outline: 2px solid var(--record-ui-focus); outline-offset: 2px; }
+
+
+.as-record { accent-color: var(--record-brand); }
+.as-record .button:is(.is-primary, .is-success):not(.is-light):not(.is-outlined) {
+  background: var(--record-brand) !important; border-color: var(--record-brand) !important; color: #fff !important;
+}
+.as-record .button:is(.is-primary, .is-success):is(.is-light, .is-outlined) {
+  background: var(--record-ui-soft) !important; border-color: var(--record-ui-border) !important; color: var(--record-brand-text) !important;
+}
+.as-record .tag:is(.is-primary, .is-success) { background: var(--record-brand) !important; color: #fff !important; }
+.as-record input:is([type="checkbox"], [type="radio"]) { accent-color: var(--record-brand); }
+.as-record input:is([type="date"], [type="time"]) { appearance: auto; color-scheme: light; }
+@media (prefers-color-scheme: dark) {
+  .as-record input:is([type="date"], [type="time"]) { color-scheme: dark; }
+}
+
+@media (max-width: 1000px) {
+  .as-record .as-record-grid { grid-template-columns: minmax(0, 1fr); max-width: 850px; }
+  .as-record .as-record-grid--compact { max-width: none; }
+  .as-record .as-record-actions { justify-content: flex-start; }
+}
+@media (max-width: 600px) {
+  .as-record { border-radius: 12px; }
+  .as-record .as-record-header { padding: .65rem .7rem; gap: .55rem; }
+  .as-record-heading { flex-basis: 100%; gap: .65rem; }
+  .as-record-avatar { flex-basis: 46px; width: 46px; height: 46px; border-radius: 13px; font-size: 1rem; }
+  .as-record-name { font-size: 1.15rem; }
+  .as-record-summary { font-size: .72rem; }
+  .as-record .as-record-actions { width: 100%; gap: .35rem; }
+  .as-record .as-record-actions .button { min-height: 44px; font-size: .76rem; padding: .45rem .6rem; }
+  .as-record .as-record-actions .as-record-save { flex: 1 1 auto; }
+  .as-record .as-record-actions .as-record-secondary { flex: 0 0 44px; width: 44px; padding: 0; }
+  .as-record .as-record-actions .as-record-secondary > span:not(.icon) { display: none; }
+  .as-record .as-record-body { padding: .55rem .45rem .9rem; scrollbar-gutter: auto; }
+  .as-record .as-record-grid, .as-record-col { gap: .6rem; }
+  .as-record :is(.as-record-section, app-add-info-editor .editor-box) { padding: .8rem; border-radius: 11px; }
+  .as-record .editor-fields--two { grid-template-columns: minmax(0, 1fr); }
+  .as-record :is(.input, .textarea, .select select) { min-height: 46px; font-size: 16px; }
+  .as-record .as-record-section .button { min-height: 44px; max-width: 100%; white-space: normal; height: auto; }
+  .as-record .checkbox { min-height: 30px; align-items: center; }
+  .as-record .checkbox input { margin-top: 0; }
+  .as-record .as-record-section .columns { margin-inline: 0; }
+  .as-record .as-record-section .column { padding-inline: .25rem; }
+}

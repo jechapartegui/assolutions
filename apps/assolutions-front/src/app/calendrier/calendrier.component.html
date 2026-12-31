@@ -1,18 +1,17 @@
-<div class="container is-fluid py-3 exg-compact">
-  <section class="box">
+<div class="calendar-page exg-compact">
+  <section class="calendar-page-top">
     <div class="is-flex is-justify-content-space-between is-align-items-center is-flex-wrap-wrap mb-3" style="gap:1rem">
       <div>
-        <h1 class="title is-4 mb-1" i18n><i class="fas fa-calendar-days mr-2"></i>Calendriers</h1>
-        <p class="subtitle is-6 calendar-intro-subtitle" i18n>Calendriers liés aux séances de la saison — Assolutions fait foi.</p>
+        <div class="as-list-heading"><h1><span i18n>Calendriers</span><span class="as-list-count">{{ calendars.length }}</span></h1></div>
       </div>
-      <div class="buttons">
-        <a class="button is-light" routerLink="/seance" title="Retour aux séances" aria-label="Retour aux séances" i18n-title i18n-aria-label><i class="fas fa-arrow-left"></i><span class="calendar-mobile-hide-label ml-2" i18n>Séances</span></a>
-        <button class="button is-info is-light" (click)="reload()" [disabled]="loading" title="Actualiser" aria-label="Actualiser" i18n-title i18n-aria-label><i class="fas fa-arrows-rotate"></i><span class="calendar-mobile-hide-label ml-2" i18n>Actualiser</span></button>
-        <button *ngIf="isAdmin" class="button is-warning is-light"
+      <div class="as-list-actions">
+        <a class="button as-action-neutral" routerLink="/seance" title="Retour aux séances" aria-label="Retour aux séances" i18n-title i18n-aria-label><i class="fas fa-arrow-left"></i><span class="calendar-mobile-hide-label ml-2" i18n>Séances</span></a>
+        <button class="button as-action-neutral" (click)="reload()" [disabled]="loading" title="Actualiser" aria-label="Actualiser" i18n-title i18n-aria-label><i class="fas fa-arrows-rotate"></i><span class="calendar-mobile-hide-label ml-2" i18n>Actualiser</span></button>
+        <button *ngIf="isAdmin" class="button as-action-neutral"
           (click)="verifierConnexionGoogle()" [disabled]="checkingGoogle">
           {{ checkingGoogle ? 'Vérification…' : 'État de la connexion Google' }}
         </button>
-        <button *ngIf="isAdmin" class="button is-primary" (click)="newCalendar()" i18n>Nouveau calendrier</button>
+        <button *ngIf="isAdmin" class="button as-action-add" (click)="newCalendar()" i18n>Nouveau calendrier</button>
       </div>
     </div>
     <div *ngIf="error" class="notification is-danger is-light">{{ error }}</div>
@@ -21,28 +20,33 @@
     <div *ngIf="!isAdmin" class="notification is-warning is-light calendar-prof-help" i18n>Les professeurs peuvent modifier les calendriers existants. La création, l’archivage, le diagnostic et la synchronisation manuelle Google restent réservés aux administrateurs.</div>
   </section>
 
-  <div class="columns is-variable is-4">
-    <div class="column is-12-tablet is-4-desktop">
-      <div class="box">
-        <h2 class="title is-6" i18n>Calendriers existants ({{ calendars.length }})</h2>
-        <p *ngIf="!calendars.length" class="has-text-grey" i18n>Aucun calendrier pour cette saison.</p>
-        <button *ngFor="let calendar of calendars"
-          class="button is-fullwidth mb-2 is-justify-content-space-between"
-          [class.is-link]="selectedId === calendar.id"
-          [class.is-light]="selectedId !== calendar.id"
-          (click)="edit(calendar.id)" style="height:auto;white-space:normal;text-align:left">
-          <span><strong>{{ calendar.nom }}</strong>
-            <small class="is-block" i18n>{{ calendar.nb_seances || 0 }} séance(s) · {{ groupNames(calendar) }}</small>
-            <small class="is-block">{{ calendar.statut_synchro }}<span *ngIf="!calendar.actif" i18n> · Archivé</span></small>
-          </span>
-          <i class="fas fa-angle-right"></i>
-        </button>
-      </div>
-    </div>
+  <div class="calendar-workspace">
+    <aside class="calendar-list-pane">
+      <app-list-panel>
+        <div list-title class="as-list-heading"><h1><span i18n>Agendas</span><span class="as-list-count">{{ filteredCalendars.length }} / {{ calendars.length }}</span></h1></div>
+        <div list-filters class="as-list-filters filters-open"><div class="as-list-filter-group as-list-search"><label for="calendar-search" i18n>Rechercher un calendrier</label><div class="as-list-search-wrap"><i class="fas fa-search" aria-hidden="true"></i><input id="calendar-search" class="input" type="search" [(ngModel)]="calendarSearch" placeholder="Nom" i18n-placeholder /></div></div></div>
+        <div list-content class="calendar-list-items">
+          <button *ngFor="let calendar of filteredCalendars" type="button" class="calendar-list-item" [class.is-active]="selectedId === calendar.id" [attr.aria-current]="selectedId === calendar.id ? 'true' : null" (click)="edit(calendar.id)" [disabled]="saving || syncing || loading">
+            <span class="calendar-list-name">{{ calendar.nom }}</span>
+            <span class="calendar-list-meta" i18n>{{ calendar.nb_seances || 0 }} séance(s) · {{ groupNames(calendar) }}</span>
+            <span class="calendar-list-meta">{{ calendar.statut_synchro }}<span *ngIf="!calendar.actif" i18n> · Archivé</span></span>
+          </button>
+          <p *ngIf="!filteredCalendars.length" class="as-list-empty" i18n>Aucun calendrier trouvé.</p>
+        </div>
+      </app-list-panel>
+    </aside>
 
-    <div class="column is-12-tablet is-8-desktop" *ngIf="isEditing && (isAdmin || selectedId)">
-      <div class="box">
-        <h2 class="title is-5">{{ selectedId ? 'Modifier le calendrier' : 'Nouveau calendrier' }}</h2>
+    <article class="calendar-record as-record" *ngIf="isEditing && (isAdmin || selectedId)">
+      <header class="as-record-header">
+        <div class="as-record-heading"><span class="as-record-avatar" aria-hidden="true"><i class="fas fa-calendar-days"></i></span><div class="as-record-title"><p class="as-record-kind" i18n>Calendrier</p><h2 class="as-record-name">{{ form.nom || 'Nouveau calendrier' }}</h2><p class="as-record-summary" i18n>{{ selectedCount }} séances · {{ form.groupe_ids.length }} groupes</p></div></div>
+        <div class="as-record-actions">
+          <button *ngIf="canEdit" class="button as-action-add as-record-save" type="button" (click)="save()" [disabled]="saving || !form.nom.trim() || syncing" [class.is-loading]="saving"><i class="fas fa-floppy-disk" aria-hidden="true"></i><span i18n>Sauvegarder</span></button>
+          <button *ngIf="isAdmin && selectedId" class="button as-action-neutral" (click)="synchroniser()" [disabled]="syncing || saving"><i class="fas fa-arrows-rotate" aria-hidden="true"></i><span i18n>Synchroniser Google</span></button>
+        </div>
+      </header>
+      <div class="as-record-body calendar-record-body">
+      <section class="as-record-section">
+        <h3 class="as-record-section-title" i18n>Informations générales</h3>
         <div class="columns">
           <div class="column is-8">
             <label class="label" i18n>Nom</label>
@@ -80,12 +84,12 @@
           <div class="is-flex is-align-items-center" style="gap: .75rem">
             <span class="tag is-light" *ngIf="!current?.est_public" i18n="@@calendar.privateStatus">Privé</span>
             <span class="tag is-warning is-light" *ngIf="current?.est_public" i18n="@@calendar.publicStatus">Public en lecture seule</span>
-            <button type="button" class="button is-small is-warning is-light"
+            <button type="button" class="button is-small as-action-add"
                     *ngIf="!current?.est_public" (click)="changerPublication()"
                     [disabled]="!current?.google_calendar_id || publicationEnCours">
               <span i18n="@@calendar.makePublic">Rendre public</span>
             </button>
-            <button type="button" class="button is-small is-light"
+            <button type="button" class="button is-small as-action-remove"
                     *ngIf="current?.est_public" (click)="changerPublication()"
                     [disabled]="publicationEnCours">
               <span i18n="@@calendar.makePrivate">Retirer l'accès public</span>
@@ -101,17 +105,17 @@
           <strong>Important :</strong> le calendrier est informatif. La liste des groupes de ce calendrier ne modifie pas la convocation à une séance.
           Les réponses aux convocations se font dans Assolutions.
         </div>
-      </div>
+      </section>
 
-      <div class="box calendar-recipient-panel" *ngIf="selectedId && isAdmin">
-        <h3 class="title is-6" i18n="@@calendar.recipientTracking">Suivi des destinataires ({{ destinataires.length }})</h3>
+      <div class="as-record-section calendar-recipient-panel" *ngIf="selectedId && isAdmin">
+        <h3 class="as-record-section-title" i18n="@@calendar.recipientTracking">Suivi des destinataires ({{ destinataires.length }})</h3>
         <p class="help mb-3" i18n="@@calendar.recipientDisclaimer">Statut déclaré dans Assolutions ; Google ne confirme pas automatiquement les abonnements.</p>
-        <button type="button" class="button is-light is-small mb-3"
+        <button type="button" class="button as-action-neutral is-small mb-3"
                 (click)="reloadDestinataires()" [disabled]="loadingDestinataires" i18n="@@calendar.recipientRefresh">
           Actualiser la liste
         </button>
         <div class="table-container">
-          <table class="table is-fullwidth is-striped is-narrow">
+          <table class="as-list-table calendar-recipient-table">
             <thead><tr><th i18n="@@calendar.recipientPerson">Personne</th><th i18n="@@calendar.recipientEmail">Email</th><th i18n="@@calendar.recipientStatus">Suivi</th><th i18n="@@calendar.recipientActions">Actions</th></tr></thead>
             <tbody>
               <tr *ngFor="let d of destinataires">
@@ -120,21 +124,21 @@
                 <td>{{ statutDestinataire(d.statut) }}</td>
                 <td>
                   <div class="buttons are-small calendar-recipient-actions">
-                    <button type="button" class="button is-link is-light"
+                    <button type="button" class="button as-action-edit"
                             *ngIf="d.statut === 'NON_CONTACTE'"
                             [disabled]="sendingSubscriptionAccountId !== null"
                             (click)="proposerAbonnement(d.compte_id, 'PROPOSER')" i18n="@@calendar.proposeSubscription">Proposer abonnement</button>
-                    <button type="button" class="button is-info is-light"
+                    <button type="button" class="button as-action-neutral"
                             *ngIf="d.statut === 'PROPOSE'"
                             [disabled]="sendingSubscriptionAccountId !== null"
                             (click)="proposerAbonnement(d.compte_id, 'RELANCER')" i18n="@@calendar.remindSubscription">Relancer</button>
-                    <button type="button" class="button is-success is-light"
+                    <button type="button" class="button as-action-add"
                             (click)="suiviDestinataire(d.compte_id, 'CONFIRME_MANUELLEMENT')" i18n="@@calendar.recipientConfirmed">Marquer comme abonné</button>
                     <button *ngIf="form.diffusion_mode === 'MIXTE'" type="button"
-                            class="button is-warning is-light"
+                            class="button as-action-neutral"
                             [disabled]="d.invitation_forcee"
                             (click)="suiviDestinataire(d.compte_id, 'INVITATIONS_FORCEES')" i18n="@@calendar.forceInvitations">Forcer invitations</button>
-                    <button type="button" class="button is-light"
+                    <button type="button" class="button as-action-neutral"
                             (click)="suiviDestinataire(d.compte_id, 'NON_CONTACTE')" i18n="@@calendar.recipientReset">Réinitialiser le suivi</button>
                   </div>
                 </td>
@@ -145,47 +149,26 @@
         </div>
       </div>
 
-      <div class="box">
-        <h3 class="title is-6 mb-3" i18n>Groupes destinataires ({{ form.groupe_ids.length }})</h3>
-        <div class="calendar-group-picker">
-          <div class="select is-small is-fullwidth">
-            <select [(ngModel)]="selectedGroupId" aria-label="Choisir un groupe à ajouter"
-                    [disabled]="!canEdit || !availableGroups.length" i18n-aria-label>
-              <option [ngValue]="null" i18n>Choisir un groupe…</option>
-              <option *ngFor="let g of availableGroups" [ngValue]="g.id">{{ g.nom }}</option>
-            </select>
-          </div>
-          <button class="button is-primary is-small" type="button" (click)="addGroup()"
-                  [disabled]="!canEdit || !selectedGroupId" i18n>
-            <i class="fas fa-plus mr-1"></i>Ajouter
-          </button>
-        </div>
-        <div class="calendar-group-tags mt-3" *ngIf="selectedGroups.length">
-          <span class="tag is-info is-light calendar-group-tag" *ngFor="let g of selectedGroups">
-            <span>{{ g.nom }}</span>
-            <button *ngIf="canEdit" type="button" class="delete is-small"
-                    (click)="removeGroup(g.id)" [attr.aria-label]="'Retirer le groupe ' + g.nom"
-                    [title]="'Retirer ' + g.nom"></button>
-          </span>
-        </div>
-        <p *ngIf="!selectedGroups.length" class="help mt-2" i18n>Aucun groupe ajouté.</p>
+      <div class="as-record-section">
+        <h3 class="as-record-section-title mb-3" i18n>Groupes destinataires ({{ form.groupe_ids.length }})</h3>
+        <app-group-picker [groups]="selectedGroups" [options]="groupes" [disabled]="!canEdit || saving" (groupsChange)="setGroups($event)"></app-group-picker>
         <p class="help mt-2" i18n>Un seul destinataire Google par compte, même si plusieurs personnes appartiennent aux groupes sélectionnés.</p>
       </div>
 
-      <div class="box">
-        <h3 class="title is-6 mb-2" i18n>Séances sélectionnées ({{ selectedCount }})</h3>
+      <div class="as-record-section">
+        <h3 class="as-record-section-title mb-2" i18n>Séances sélectionnées ({{ selectedCount }})</h3>
         <p class="help mb-3 calendar-selection-help" i18n>Les séances sélectionnées restent visibles ici, même passées ou annulées, pour permettre leur retrait.</p>
         <div class="calendar-sessions-table calendar-selected-table" *ngIf="selectedSessions.length">
-          <table class="table is-fullwidth is-striped is-hoverable">
+          <table class="as-list-table calendar-session-table">
             <thead><tr><th i18n>Date / heure</th><th i18n>Type</th><th i18n>Groupe</th><th i18n>Nom</th><th i18n>Action</th></tr></thead>
             <tbody>
               <tr *ngFor="let s of selectedSessions">
-                <td class="is-nowrap">{{ s.date_seance | date:'dd/MM/yyyy' }} {{ s.heure_debut }}</td>
+                <td class="is-nowrap">{{ s.date_seance | date:'dd/MM/yyyy' }} <span *ngIf="estJourneeEntiere(s)" i18n>Journée entière</span><span *ngIf="!estJourneeEntiere(s)">{{ s.heure_debut?.slice(0,5) }}</span></td>
                 <td>{{ typeLabel(s.type_seance) }}</td>
                 <td>{{ s.noms_groupes || '—' }}</td>
                 <td>{{ s.label || '—' }}</td>
                 <td class="is-nowrap">
-                  <button class="button is-small is-danger is-light" type="button"
+                  <button class="button is-small as-action-remove" type="button"
                           (click)="sessionToggle(s.seance_id)" [disabled]="!canEdit"
                           [attr.aria-label]="'Retirer la séance ' + (s.label || s.seance_id)" i18n>
                     <i class="fas fa-xmark mr-1"></i>Retirer
@@ -199,8 +182,8 @@
 
         <hr class="my-4" />
         <div class="is-flex is-align-items-center is-justify-content-space-between is-flex-wrap-wrap mb-3" style="gap:.5rem">
-          <h3 class="title is-6 mb-0" i18n>Séances disponibles ({{ availableSessions.length }})</h3>
-          <button type="button" class="button is-small is-light" (click)="resetSessionFilters()"
+          <h3 class="as-record-section-title mb-0" i18n>Séances disponibles ({{ availableSessions.length }})</h3>
+          <button type="button" class="button is-small as-action-neutral" (click)="resetSessionFilters()"
                   [disabled]="!sessionDateFilter && !sessionNameFilter && !sessionTypeFilter" i18n>
             Effacer les filtres
           </button>
@@ -232,19 +215,19 @@
           </div>
         </div>
         <div class="calendar-sessions-table">
-          <table class="table is-fullwidth is-striped is-hoverable">
+          <table class="as-list-table calendar-session-table">
             <thead><tr><th i18n>Ajouter</th><th i18n>Date / heure</th><th i18n>Type</th><th i18n>Groupe</th><th i18n>Nom</th><th i18n>Action</th></tr></thead>
             <tbody>
               <tr *ngFor="let s of availableSessions">
                 <td>
-                  <input type="checkbox" [checked]="false" (change)="sessionToggle(s.seance_id)"
-                         [disabled]="!canEdit" [attr.aria-label]="'Ajouter la séance ' + (s.label || s.seance_id)" />
+                  <button type="button" class="button as-action-add as-list-icon-button" (click)="sessionToggle(s.seance_id)"
+                         [disabled]="!canEdit" [attr.aria-label]="'Ajouter la séance ' + (s.label || s.seance_id)" title="Ajouter" i18n-title><i class="fas fa-plus" aria-hidden="true"></i></button>
                 </td>
-                <td class="is-nowrap">{{ s.date_seance | date:'dd/MM/yyyy' }} {{ s.heure_debut }}</td>
+                <td class="is-nowrap">{{ s.date_seance | date:'dd/MM/yyyy' }} <span *ngIf="estJourneeEntiere(s)" i18n>Journée entière</span><span *ngIf="!estJourneeEntiere(s)">{{ s.heure_debut?.slice(0,5) }}</span></td>
                 <td>{{ typeLabel(s.type_seance) }}</td>
                 <td>{{ s.noms_groupes || '—' }}</td>
                 <td>{{ s.label || '—' }}</td>
-                <td><button class="button is-small is-light" type="button" (click)="openSession(s.seance_id)" i18n>Ouvrir</button></td>
+                <td><button class="button is-small as-action-edit" type="button" (click)="openSession(s.seance_id)" i18n>Ouvrir</button></td>
               </tr>
               <tr *ngIf="!availableSessions.length">
                 <td colspan="6" class="has-text-grey" i18n>Aucune séance disponible pour ces filtres. Les séances déjà sélectionnées figurent au-dessus.</td>
@@ -254,21 +237,21 @@
         </div>
       </div>
 
-      <div class="box">
+      <div class="as-record-section">
         <div class="buttons is-flex-wrap-wrap">
-          <button *ngIf="canEdit" class="button is-success" (click)="save()" [disabled]="saving || !form.nom.trim()">
+          <button *ngIf="canEdit" class="button as-action-add" (click)="save()" [disabled]="saving || syncing || !form.nom.trim()">
             <i class="fas fa-floppy-disk mr-2"></i>{{ saving ? 'Enregistrement…' : 'Enregistrer' }}
           </button>
-          <button *ngIf="isAdmin && selectedId" class="button is-link is-light" (click)="synchroniser()" [disabled]="syncing || saving">
+          <button *ngIf="isAdmin && selectedId" class="button as-action-neutral" (click)="synchroniser()" [disabled]="syncing || saving">
             <i class="fas fa-arrows-rotate mr-2"></i>{{ syncing ? 'Synchronisation…' : 'Synchroniser Google' }}
           </button>
-          <a *ngIf="current?.google_calendar_url" class="button is-info is-light"
+          <a *ngIf="current?.google_calendar_url" class="button as-action-neutral"
              [href]="current?.google_calendar_url" target="_blank" rel="noopener noreferrer" i18n>
             <i class="fas fa-arrow-up-right-from-square mr-2"></i>Ouvrir dans Google
           </a>
-          <button *ngIf="isAdmin && selectedId && current?.actif" class="button is-danger is-light" (click)="archive()" i18n>Archiver</button>
-          <button *ngIf="isAdmin && selectedId" class="button is-light" (click)="showResponses()" [disabled]="loadingRsvps" [class.is-loading]="loadingRsvps" i18n>Aperçu réponses Google</button>
-          <button *ngIf="isAdmin && selectedId" class="button is-info is-light"
+          <button *ngIf="isAdmin && selectedId && current?.actif" class="button as-action-remove" (click)="archive()" i18n>Archiver</button>
+          <button *ngIf="isAdmin && selectedId" class="button as-action-neutral" (click)="showResponses()" [disabled]="loadingRsvps" [class.is-loading]="loadingRsvps" i18n>Aperçu réponses Google</button>
+          <button *ngIf="isAdmin && selectedId" class="button as-action-neutral"
                   (click)="verifierWorker()" [disabled]="checkingWorker">
             <i class="fas fa-stethoscope mr-2"></i>{{ checkingWorker ? 'Vérification…' : 'État auto-sync' }}
           </button>
@@ -307,8 +290,8 @@
         </div>
       </div>
 
-      <div *ngIf="showRsvps" class="box">
-        <h3 class="title is-6 mb-2" i18n>Réponses Google — import manuel</h3>
+      <div *ngIf="showRsvps" class="as-record-section">
+        <h3 class="as-record-section-title mb-2" i18n>Réponses Google — import manuel</h3>
         <p class="help mb-3" i18n>Les réponses dans Google ne modifient pas automatiquement Assolutions.</p>
         <div class="tags mb-3">
           <span class="tag is-light" i18n>{{ rsvps.length }} invité(s)</span>
@@ -316,27 +299,27 @@
           <span class="tag is-success is-light" i18n>{{ rsvpSyncedCount }} déjà à jour</span>
         </div>
         <div class="buttons has-addons mb-3">
-          <button type="button" class="button is-small" [class.is-link]="rsvpFilter === 'actions'"
+          <button type="button" class="button is-small" [class.as-action-edit]="rsvpFilter === 'actions'"
                   (click)="rsvpFilter = 'actions'" i18n>À traiter</button>
-          <button type="button" class="button is-small" [class.is-link]="rsvpFilter === 'all'"
+          <button type="button" class="button is-small" [class.as-action-edit]="rsvpFilter === 'all'"
                   (click)="rsvpFilter = 'all'" i18n>Toutes</button>
-          <button type="button" class="button is-small" [class.is-link]="rsvpFilter === 'synced'"
+          <button type="button" class="button is-small" [class.as-action-edit]="rsvpFilter === 'synced'"
                   (click)="rsvpFilter = 'synced'" i18n>Déjà à jour</button>
         </div>
         <p *ngIf="!rsvpGroups.length" class="notification is-info is-light" i18n>
           Aucune réponse dans ce filtre.
         </p>
         <section *ngFor="let group of rsvpGroups" class="mb-4">
-          <h4 class="title is-6 mb-2">
+          <h4 class="as-record-section-title mb-2">
             <span i18n>Séance</span> #{{ group.id }}
             <span *ngIf="group.actions" class="tag is-warning is-light ml-2" i18n>
               {{ group.actions }} action(s) manuelle(s)
             </span>
-            <button type="button" class="button is-small is-light ml-2"
+            <button type="button" class="button is-small as-action-neutral ml-2"
                     (click)="openSession(group.id)" i18n>Ouvrir</button>
           </h4>
           <div class="calendar-sessions-table">
-            <table class="table is-fullwidth is-striped is-hoverable">
+            <table class="as-list-table calendar-session-table">
               <thead><tr><th i18n>Courriel Google</th><th i18n>Réponse Google</th>
                 <th i18n>Rapprochement Assolutions</th><th i18n>État</th></tr></thead>
               <tbody>
@@ -369,7 +352,7 @@
             </table>
           </div>
         </section>
-        <button *ngIf="isAdmin && rsvpSelectedCount" class="button is-warning mt-2"
+        <button *ngIf="isAdmin && rsvpSelectedCount" class="button as-action-add mt-2"
                 [disabled]="importingRsvps" (click)="importerReponses()" i18n>
           Appliquer {{ rsvpSelectedCount }} réponse(s) sélectionnée(s) sur Assolutions
         </button>
@@ -379,6 +362,8 @@
           constatée et les réponses Google ne sont jamais modifiées par cet import.
         </p>
       </div>
-    </div>
+      </div>
+    </article>
+    <div *ngIf="!isEditing" class="calendar-empty as-list-empty" i18n>Sélectionnez un calendrier pour consulter ou modifier ses paramètres.</div>
   </div>
 </div>

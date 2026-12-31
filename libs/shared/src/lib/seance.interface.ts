@@ -112,6 +112,19 @@ export class SeanceProfesseur_VM {
   info: string;
 }
 
+/** Convention de stockage : minuit + 1440 minutes = une journée civile.
+ * Aucune colonne ni information supplémentaire ne doit être persistée.
+ */
+export function estJourneeEntiere(seance: { heure_debut?: string | null; duree_seance?: number | null } | null | undefined): boolean {
+  return /^0{1,2}:00(?::00)?$/.test(String(seance?.heure_debut ?? '').trim()) &&
+    Number(seance?.duree_seance) === 1440;
+}
+
+/** L'amplitude calendaire d'une journée entière n'est pas une prestation de 24h. */
+export function minutesEncadrementParDefaut(seance: { heure_debut?: string | null; duree_seance?: number | null }): number {
+  return estJourneeEntiere(seance) ? 0 : Number(seance.duree_seance ?? 0);
+}
+
 export function calculerHeureFin(heureDebut: string, dureeMinutes: number): string {
   const match = /^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(String(heureDebut ?? ''));
   if (!match || dureeMinutes == null || String(dureeMinutes).trim() === '') return '';

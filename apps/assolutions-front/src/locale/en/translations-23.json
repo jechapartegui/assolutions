@@ -1,0 +1,10 @@
+{
+  "member.searchLabel": "Search members",
+  "member.editGroups": "Edit groups",
+  "member.copyContact": "Copy contact",
+  "member.contactCopied": "Contact copied to clipboard",
+  "member.copyContactPrompt": "Copy the contact",
+  "member.groupsSaved": "Groups saved.",
+  "member.groupsSaveError": "Unable to save groups. Refresh the list if necessary.",
+  "member.mobileDraft": "An edit is in progress."
+}

@@ -1,9 +1,10 @@
-import { dateInputValue, parseDateInput } from '@shared/index';
+import { estJourneeEntiere } from '@shared/lib/seance.interface';
+import { LienGroupeApiService } from '../../services/lien-groupe-api.service';
+import { dateInputValue, Groupe, parseDateInput, Seance_VM } from '@shared/index';
 import { CalendrierApiService } from '../../services/calendrier-api.service';
 import { ErrorService } from '../../services/error.service';
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { Router } from '@angular/router';
-import { Seance_VM } from '@shared/index';
 import { SeancePageVm } from '../../vm/seance-page.vm';
 import { SeanceStore } from '../../store/seance.store';
 import { SeanceMapper } from '../../mapper/seance.mapper';
@@ -12,12 +13,17 @@ import { ExcelExportService, ExcelColumn } from 'apps/assolutions-front/src/serv
 @Component({
   selector: 'app-seance-list',
   templateUrl: './seance-list.component.html',
-  styleUrls: ['./seance-list.component.css'],
+  styleUrls: ['./seance-list.component.css', '../../list-ui.css', '../../planning-list.css', '../../action-buttons.css'],
   standalone: false,
 })
 export class SeanceListComponent {
+  readonly estJourneeEntiere = estJourneeEntiere;
   @Input({ required: true }) vm!: SeancePageVm;
   @Input() isAdmin = false;
+  @Input() hasRefreshAvailable = false;
+  @Input() pendingCountLabel = '';
+  @Output() refreshNow = new EventEmitter<void>();
+  @Output() applyRefresh = new EventEmitter<void>();
   /** EXG-PP04-UX-02 : filtrer sur la vraie valeur de type_seance, pas cours_nom. */
   readonly seanceTypes = [
     { value: 'ENTRAINEMENT', label: $localize`:@@session.type.training:Cours` },
@@ -36,17 +42,70 @@ export class SeanceListComponent {
     private readonly excel: ExcelExportService,
     private readonly router: Router,
     private readonly calendrierApi: CalendrierApiService,
+    private readonly lienGroupeApi: LienGroupeApiService,
   ) {}
+
+  groupDraft: { objectId: number; saisonId: number; initialIds: number[]; groups: Groupe[] } | null = null;
+  groupSaving = false;
+  groupError = '';
+  groupNotice = '';
+
+  get editing(): boolean { return !!this.inline || !!this.groupDraft || this.inlineSaving || this.groupSaving; }
+  get locked(): boolean { return this.editing || !!this.vm.action; }
+  get advancedFilterCount(): number {
+    const f = this.vm.filter;
+    return Number(!!f.filter_prof) + Number(!!f.filter_lieu) + Number(!!f.filter_groupe);
+  }
+
+  trackItem(_index: number, item: Seance_VM): number { return item.id; }
+
+  canEditGroups(item: Seance_VM): boolean {
+    return this.isAdmin && !this.vm.readonly && !!this.vm.activeSaison?.active &&
+      item.saison_id === this.vm.activeSaison.id && !this.vm.multiSelectMode;
+  }
+
+  beginGroupEdit(item: Seance_VM): void {
+    if (!this.canEditGroups(item) || this.locked) return;
+    const groups = [...new Map((item.groupes ?? []).map(g => [Number(g.id), { ...g }])).values()];
+    this.groupDraft = { objectId: item.id, saisonId: item.saison_id, initialIds: groups.map(g => Number(g.id)), groups };
+    this.groupError = '';
+    this.groupNotice = '';
+  }
+
+  get groupOptions(): Groupe[] {
+    return this.vm.refs.listeGroupe.filter(g => g.saison_id === this.groupDraft?.saisonId);
+  }
+
+  cancelGroupEdit(): void {
+    if (!this.groupSaving) { this.groupDraft = null; this.groupError = ''; }
+  }
+
+  async saveGroupEdit(): Promise<void> {
+    const draft = this.groupDraft;
+    const item = this.vm.list.find(i => i.id === draft?.objectId);
+    if (!draft || !item || !this.canEditGroups(item) || this.groupSaving || this.vm.action || this.vm.activeSaison?.id !== draft.saisonId) return;
+    this.groupSaving = true;
+    this.groupError = '';
+    try {
+      const groups = await this.lienGroupeApi.updatePlanningGroupes('séance', draft.objectId, draft.saisonId,
+        draft.groups.map(g => Number(g.id)), draft.initialIds);
+      this.store.applyGroupUpdate(draft.objectId, draft.saisonId, groups);
+      this.groupDraft = null;
+      this.groupNotice = $localize`:@@member.groupsSaved:Groupes enregistrés.`;
+    } catch (error) {
+      this.groupError = error instanceof Error ? error.message : $localize`:@@member.groupsSaveError:Enregistrement des groupes impossible. Actualisez la liste si nécessaire.`;
+    } finally { this.groupSaving = false; }
+  }
 
   inline: { id: number; nom: string; date: string; heure: string; duree: number; lieu: number; type: Seance_VM['type_seance']; typeLocked: boolean } | null = null;
   inlineSaving = false;
   inlineError = '';
 
   beginInline(item: Seance_VM): void {
-    if (!this.isAdmin || this.vm.multiSelectMode || this.inline || this.inlineSaving) return;
+    if (!this.isAdmin || this.vm.readonly || this.vm.multiSelectMode || this.locked) return;
     this.inlineError = '';
     this.inline = { id: item.id, nom: item.nom ?? '', date: dateInputValue(item.date_seance),
-      heure: (item.heure_debut ?? '').slice(0, 5), duree: Number(item.duree_seance),
+      heure: estJourneeEntiere(item) ? '00:00' : (item.heure_debut ?? '').slice(0, 5), duree: Number(item.duree_seance),
       lieu: item.lieu_id, type: item.type_seance, typeLocked: !!item.cours || item.type_seance === 'ENTRAINEMENT' };
   }
 
@@ -104,8 +163,9 @@ export class SeanceListComponent {
       { header: $localize`:@@course.name:Cours`, value: s => s.cours_nom ?? '' },
       { header: $localize`:@@session.type:Type`, value: s => this.seanceTypes.find(t => t.value === s.type_seance)?.label ?? s.type_seance ?? '' },
       { header: $localize`:@@session.date:Date`, value: s => this.dateOnly(s.date_seance) },
-      { header: $localize`:@@session.start:Heure début`, value: s => s.heure_debut },
-      { header: $localize`:@@session.end:Heure fin`, value: s => this.calculerHeureFin(s.heure_debut, s.duree_seance) },
+      { header: $localize`:@@session.start:Heure début`, value: s => estJourneeEntiere(s) ? "" : s.heure_debut },
+      { header: $localize`:@@session.end:Heure fin`, value: s => estJourneeEntiere(s) ? "" : this.calculerHeureFin(s.heure_debut, s.duree_seance) },
+      { header: $localize`Journée entière`, value: s => !!estJourneeEntiere(s) },
       { header: $localize`:@@course.duration:Durée`, value: s => s.duree_seance },
       { header: $localize`:@@place.name:Lieu`, value: s => s.lieu_nom ?? '' },
       { header: $localize`:@@group.list:Groupes`, value: s => (s.groupes ?? []).map(g => g.nom).join(', ') },
@@ -118,7 +178,7 @@ export class SeanceListComponent {
       { header: $localize`:@@member.maxAge:Âge maximum`, value: s => s.age_maximum },
       { header: $localize`:@@place.maximum:Places maximum`, value: s => s.place_maximum },
       { header: $localize`:@@trial.allowed:Essai possible`, value: s => s.essai_possible },
-      { header: $localize`:@@trial.maximum:Nb essais`, value: s => s.nb_essai_possible },
+      { header: $localize`:@@trial.maximum:Nb essais`, value: s => s.essai_possible ? s.nb_essai_possible : null },
       { header: $localize`:@@meeting.point:RDV`, value: s => s.rdv },
       { header: $localize`:@@session.info:Informations`, value: s => s.info_seance },
       { header: $localize`:@@attendance.display:Afficher présents`, value: s => s.afficher_present },
@@ -135,7 +195,7 @@ export class SeanceListComponent {
   }
 
   toggleMultiSelectMode(): void {
-    if (this.inlineSaving) return;
+    if (this.locked) return;
     this.cancelInline();
     this.store.toggleMultiSelectMode();
   }
@@ -158,7 +218,12 @@ export class SeanceListComponent {
   }
 
   open(item: Seance_VM): void {
-    this.openSeance.emit(item.id);
+    if (!this.locked) this.openSeance.emit(item.id);
+  }
+
+  openMaSeance(item: Seance_VM, event?: Event): void {
+    event?.stopPropagation();
+    if (!this.locked && !this.vm.multiSelectMode) void this.router.navigate(['/ma-seance'], { queryParams: { id: item.id } });
   }
 
   openAttendance(item: Seance_VM, event?: Event): void {
@@ -169,15 +234,19 @@ export class SeanceListComponent {
   }
 
   getFilteredSeances(): Seance_VM[] {
+    const normalize = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    const tokens = normalize(this.vm.filter.filter_nom ?? '').split(/\s+/).filter(Boolean);
+    const after = this.vm.filter.filter_date_apres ? dateInputValue(this.vm.filter.filter_date_apres) : '';
+    const before = this.vm.filter.filter_date_avant ? dateInputValue(this.vm.filter.filter_date_avant) : '';
     return (this.vm.list ?? []).filter((seance) =>
-      (!this.vm.filter.filter_nom || (seance.nom ?? '').toLowerCase().includes(this.vm.filter.filter_nom.toLowerCase())) &&
-      (!this.vm.filter.filter_lieu || (seance.lieu_nom ?? '').toLowerCase().includes(this.vm.filter.filter_lieu.toLowerCase())) &&
-      (!this.vm.filter.filter_date_avant || dateInputValue(seance.date_seance) <= dateInputValue(this.vm.filter.filter_date_avant)) &&
-      (!this.vm.filter.filter_date_apres || dateInputValue(seance.date_seance) >= dateInputValue(this.vm.filter.filter_date_apres)) &&
+      tokens.every(token => normalize(seance.nom ?? '').includes(token)) &&
+      (!this.vm.filter.filter_lieu || seance.lieu_nom === this.vm.filter.filter_lieu) &&
+      (!before || (!!dateInputValue(seance.date_seance) && dateInputValue(seance.date_seance) <= before)) &&
+      (!after || (!!dateInputValue(seance.date_seance) && dateInputValue(seance.date_seance) >= after)) &&
       (!this.vm.filter.filter_statut || seance.statut === this.vm.filter.filter_statut) &&
       (!this.vm.filter.filter_type || seance.type_seance === this.vm.filter.filter_type) &&
       (!this.vm.filter.filter_groupe || (seance.groupes ?? []).some((x: any) =>
-        (x.nom ?? '').toLowerCase().includes(this.vm.filter.filter_groupe!.toLowerCase()))) &&
+        x.nom === this.vm.filter.filter_groupe)) &&
       (!this.vm.filter.filter_prof || (seance.seanceProfesseurs ?? []).some((x: any) =>
         `${x.prenom ?? x.personne?.prenom ?? ''} ${x.nom ?? x.personne?.nom ?? ''}`
           .toLowerCase()

@@ -1,4 +1,5 @@
 import { Component, HostListener, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { projectAccent } from '@shared/lib/onboarding-plan';
 import { StaticClass } from './global';
 import { NotifJechaComponent } from './custom-notification/custom-notification.component';
 import { environment } from '../environments/environment.prod';
@@ -7,6 +8,7 @@ import { NavigationEnd, Router } from '@angular/router';
 import { AppStore } from './app.store';
 import { distinctUntilChanged, filter, map, startWith, Subscription } from 'rxjs';
 import { MenuType } from '../store/session.store';
+import { ADMIN_NAVIGATION, AppNavGroup, AppNavLink, MEMBER_REGISTRATION, PROFESSOR_NAVIGATION, LEGACY_ADMIN_ROUTES } from './app-navigation';
 
 type HelpAudience = 'USER' | 'PROF' | 'ADMIN';
 
@@ -17,136 +19,94 @@ type HelpTopic = {
   url: string;
 };
 
-type AdminPageMeta = {
-  title: string;
-  description: string;
-  icon: string;
-};
-
 @Component({
   standalone: false,
   selector: 'app-root',
   templateUrl: './app.component.html',
-  styleUrls: ['./app.component.css'],
+  styleUrls: ['./app.component.css', './app-navigation.css', '../action-buttons.css'],
 })
 export class AppComponent implements OnInit, OnDestroy {
   title = 'AsSolutions';
   action!: string;
   isactive = false;
   helpOpen = false;
+  openNavGroup: string | null = null;
+  readonly adminNavigation = ADMIN_NAVIGATION;
+  readonly professorNavigation = PROFESSOR_NAVIGATION;
+  readonly registrationLink = MEMBER_REGISTRATION;
+  private readonly adminHome: AppNavLink = { label: $localize`Pilotage`, icon: 'fa-house', path: '/menu-admin', menu: 'MENU-ADMIN' };
+  private readonly memberHome: AppNavLink = { label: $localize`Menu`, icon: 'fa-house', path: '/menu', menu: 'MENU' };
+  private readonly accountLink: AppNavLink = { label: $localize`Compte`, icon: 'fa-user-gear', path: '/mon-compte', menu: 'MON_COMPTE' };
   g: StaticClass;
   search_text = '';
   envt = environment;
   isPublic = false;
   defaultProjectLabel = $localize`Projet`;
 
+  get selectedProjectAccent(): string { return projectAccent(this.store.selectedProject()?.couleur); }
+
+  get isLegacyAdminRoute(): boolean {
+    return LEGACY_ADMIN_ROUTES.has(this.router.url.split(/[?#]/)[0]);
+  }
+
   get registrationsOpen(): boolean {
     return this.store.saison_active()?.inscriptions_ouvertes === true;
   }
-  adminPageMeta: AdminPageMeta | null = null;
+  get memberNavigation(): AppNavLink[] {
+    if (!this.store.isLoggedIn() || !this.store.hasProjet() || this.store.isAdmin()) return [];
+    return [
+      ...(this.registrationsOpen ? [this.registrationLink] : []),
+      ...(this.store.isProf() ? this.professorNavigation : []),
+    ];
+  }
 
-  private readonly adminPageMetadata: Record<string, AdminPageMeta> = {
-    '/adherent': {
-      title: 'Adhérents',
-      description: 'Rechercher, créer et mettre à jour les personnes suivies par le club.',
-      icon: 'fa-users',
-    },
-    '/inscription': {
-      title: "Tarifs d'inscription",
-      description: 'Configurer les offres, tarifs et règles proposés pendant le parcours d’inscription.',
-      icon: 'fa-tags',
-    },
-    '/suivi-inscriptions': {
-      title: 'Suivi des inscriptions',
-      description: 'Diagnostiquer les dossiers, paiements, finalisations et éventuelles incohérences du tunnel.',
-      icon: 'fa-route',
-    },
-    '/codes-promo': {
-      title: 'Codes promotionnels',
-      description: 'Créer et administrer les réductions utilisables pendant une inscription.',
-      icon: 'fa-ticket',
-    },
-    '/exigences-dossier': {
-      title: 'Exigences des dossiers',
-      description: 'Définir les pièces et validations attendues selon les groupes et les licences.',
-      icon: 'fa-list-check',
-    },
-    '/cours': {
-      title: 'Cours',
-      description: 'Organiser les séries récurrentes qui servent de base aux séances de la saison.',
-      icon: 'fa-chalkboard-user',
-    },
-    '/seance': {
-      title: 'Séances',
-      description: 'Consulter et ajuster les séances, leurs groupes, leurs encadrants et leurs participants.',
-      icon: 'fa-calendar-days',
-    },
-    '/groupe': {
-      title: 'Groupes',
-      description: 'Structurer les adhérents et définir les critères d’accès aux activités du club.',
-      icon: 'fa-layer-group',
-    },
-    '/contrat-prof': {
-      title: 'Contrats professeurs',
-      description: 'Suivre les engagements des encadrants pour la saison consultée.',
-      icon: 'fa-file-signature',
-    },
-    '/stock': {
-      title: 'Stocks',
-      description: 'Gérer le matériel, sa localisation et les quantités constatées lors des inventaires.',
-      icon: 'fa-boxes-stacked',
-    },
-    '/comptabilite': {
-      title: 'Finances',
-      description: 'Piloter le budget, les flux financiers et la situation comptable du club.',
-      icon: 'fa-chart-pie',
-    },
-    '/operations': {
-      title: 'Opérations',
-      description: 'Consulter et rapprocher les opérations financières enregistrées dans Assolutions.',
-      icon: 'fa-right-left',
-    },
-    '/envoi-mail': {
-      title: 'Envoyer des mails',
-      description: 'Préparer une communication et sélectionner ses destinataires selon le contexte du club.',
-      icon: 'fa-paper-plane',
-    },
-    '/projet-mail': {
-      title: 'Configuration mails',
-      description: 'Configurer les modèles et paramètres utilisés par les communications automatiques.',
-      icon: 'fa-envelope-circle-check',
-    },
-    '/suivi-mails': {
-      title: 'Suivi des mails',
-      description: 'Contrôler les envois effectués et identifier rapidement les éventuelles erreurs.',
-      icon: 'fa-chart-line',
-    },
-    '/saison': {
-      title: 'Saisons',
-      description: 'Créer les saisons du club et choisir celle qui sert de référence à l’activité courante.',
-      icon: 'fa-calendar',
-    },
-    '/lieu': {
-      title: 'Lieux',
-      description: 'Maintenir les gymnases, salles et autres lieux utilisés par les activités du club.',
-      icon: 'fa-location-dot',
-    },
-    '/professeur': {
-      title: 'Professeurs',
-      description: 'Gérer les encadrants et les informations nécessaires à leur activité dans le club.',
-      icon: 'fa-person-chalkboard',
-    },
-    '/compte-bancaire': {
-      title: 'Comptes bancaires',
-      description: 'Référencer les comptes utilisés pour le suivi des paiements et des opérations.',
-      icon: 'fa-building-columns',
-    },
-    '/addinfo-listes': {
-      title: 'Champs complémentaires',
-      description: 'Créer les informations propres au club et administrer les valeurs proposées par les listes.',
-      icon: 'fa-table-list',
-    },
-  };
+  get homeLink(): AppNavLink {
+    return this.store.isAdmin() ? this.adminHome : this.memberHome;
+  }
+
+  get mobileShortcuts(): AppNavLink[] {
+    if (!this.store.isLoggedIn()) return [];
+    const teaching = this.store.isProf() && this.store.hasProjet()
+      ? this.professorNavigation.filter(link => link.path === '/adherent' || link.path === '/seance')
+      : [];
+    if (this.store.isAdmin()) return [this.homeLink, ...teaching];
+    return [this.homeLink, ...(teaching.length ? teaching : this.memberNavigation), this.accountLink];
+  }
+
+  isNavLinkActive(link: AppNavLink): boolean {
+    const tree = this.router.createUrlTree([link.path], { queryParams: link.queryParams || {} });
+    return this.router.isActive(tree, {
+      paths: 'exact', matrixParams: 'ignored', fragment: 'ignored',
+      queryParams: link.queryParams ? 'subset' : 'ignored',
+    });
+  }
+
+  isGroupActive(group: AppNavGroup): boolean {
+    // Operations and financial views stay in their group even while a detail
+    // route/query is open; only the exact corresponding menu item is selected.
+    return group.links.some(link => this.isNavLinkActive(link) ||
+      (group.id === 'finance' && this.router.isActive(link.path, {
+        paths: 'exact', queryParams: 'ignored', fragment: 'ignored', matrixParams: 'ignored',
+      })));
+  }
+
+  navigateFromLink(link: AppNavLink): void {
+    if (link.menu) this.selectMenu(link.menu);
+    else this.closeMenu();
+  }
+
+  toggleNavGroup(group: AppNavGroup, event: Event): void {
+    event.stopPropagation();
+    const next = this.openNavGroup === group.id ? null : group.id;
+    this.closeMenu();
+    this.openNavGroup = next;
+  }
+
+  get mobileMoreActive(): boolean {
+    if (this.mobileShortcuts.some(link => this.isNavLinkActive(link))) return false;
+    return (this.store.isAdmin() ? this.adminNavigation.flatMap(group => group.links) : this.memberNavigation)
+      .some(link => this.isNavLinkActive(link));
+  }
 
   readonly helpTopics: HelpTopic[] = [
     { key: 'user-mon-compte', label: $localize`Mon compte`, audience: 'USER', url: '/tutos/01_Aide_utilisateur_Mon_compte.pdf' },
@@ -191,10 +151,6 @@ export class AppComponent implements OnInit, OnDestroy {
     return this.helpTopics.filter((topic) => topic.audience === 'USER');
   }
 
-  get showAdminPageMeta(): boolean {
-    return !this.isPublic && this.store.isAdmin() && !!this.adminPageMeta;
-  }
-
   ngOnInit(): void {
     this.sub = this.router.events
       .pipe(
@@ -205,48 +161,57 @@ export class AppComponent implements OnInit, OnDestroy {
       )
       .subscribe((url) => {
         this.isPublic = this.isPublicUrl(url);
-        this.adminPageMeta = this.resolveAdminPageMeta(url);
-        this.helpOpen = false;
+        this.closeMenu();
       });
   }
 
   ngOnDestroy(): void { this.sub?.unsubscribe(); }
-
-  private resolveAdminPageMeta(url: string): AdminPageMeta | null {
-    const path = String(url ?? '').split('?')[0].split('#')[0];
-    if (!path || path === '/menu-admin' || path === '/admin-projet') return null;
-    return this.adminPageMetadata[path] ?? null;
-  }
 
   private isPublicUrl(url: string): boolean {
     const hasPublicSuffix = /(^|\/)[^?#]*-public(\/|$|\?)/.test(url);
     const inPublicSegment = /(^|\/)public(\/|$|\?)/.test(url);
     const embedParam = url.includes('embed=1');
     const onboardingPage = /(^|\/)demarrer(\/|$|\?)/.test(url);
-    return /^\/super-admin(?:[/?#]|$)/.test(url) || hasPublicSuffix || inPublicSegment || onboardingPage || embedParam;
+    return /^\/super-admin(?:[/?#]|$)/.test(url) || hasPublicSuffix || inPublicSegment || onboardingPage || /(^|\/)(?:projets-publics|creer-compte)(?:[/?#]|$)/.test(url) || embedParam;
   }
 
-  isact(): void { this.isactive = !this.isactive; }
-  closeMenu(): void { this.isactive = false; }
+  isact(event?: Event): void {
+    event?.stopPropagation();
+    const next = !this.isactive;
+    this.closeMenu();
+    this.isactive = next;
+  }
+  closeMenu(): void { this.isactive = false; this.helpOpen = false; this.openNavGroup = null; }
   selectMenu(menu: MenuType): void { this.store.updateSelectedMenu(menu); this.closeMenu(); }
 
   toggleHelp(event?: Event): void {
     event?.preventDefault();
     event?.stopPropagation();
-    this.helpOpen = !this.helpOpen;
+    const next = !this.helpOpen;
+    this.closeMenu();
+    this.helpOpen = next;
   }
 
   openHelpTopic(_topic: HelpTopic, event?: Event): void {
     event?.stopPropagation();
-    this.helpOpen = false;
+    this.closeMenu();
   }
 
-  @HostListener('document:click') closeHelp(): void { this.helpOpen = false; }
-  @HostListener('document:keydown.escape') closeHelpOnEscape(): void { this.helpOpen = false; }
+  @HostListener('document:click') closeHelp(): void { this.closeMenu(); }
+  @HostListener('document:keydown.escape') closeHelpOnEscape(): void {
+    const trigger = this.openNavGroup ? 'nav-group-' + this.openNavGroup : this.helpOpen ? 'app-help-trigger' : this.isactive ? 'app-more-trigger' : null;
+    this.closeMenu();
+    if (trigger) {
+      const element = document.getElementById(trigger);
+      if (element && element.getClientRects().length) element.focus();
+      else document.getElementById('app-mobile-more-trigger')?.focus();
+    }
+  }
 
   LogOut(): void {
     const errorService = ErrorService.instance;
     this.action = $localize`Se déconnecter`;
+    this.closeMenu();
     this.store.clearSession();
     this.router.navigate(['/login']);
     errorService.emitChange(errorService.OKMessage(this.action));

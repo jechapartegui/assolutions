@@ -1,4 +1,4 @@
-<div class="lieu-page">
+<div class="lieu-page" [class.as-record-page]="!!Item">
   <ng-container *ngIf="loading && Liste.length === 0">
     <div class="loading-zone">
       <progress class="progress is-small is-info" max="100">60%</progress>
@@ -132,6 +132,7 @@
 
                 <td>
                   <strong>{{ lieu.nom }}</strong>
+                  <span class="data-es-list-tag" *ngIf="lieu.data_es_id" i18n="@@dataes149.listTag">Data ES</span>
                 </td>
 
                 <td class="has-text-grey">
@@ -180,48 +181,34 @@
 </div>
 
 <ng-template #detailTpl>
-  <div class="lieu-page">
-    <div class="card page-card">
-      <header class="card-header page-card-header">
-        <div class="card-header-title">
-          <div>
-            <h1 class="title is-5 mb-1">
-              <span *ngIf="Item?.id === 0" i18n>Créer un lieu</span>
-              <span *ngIf="Item && Item.id > 0" i18n>Modifier un lieu</span>
-            </h1>
-            <p class="has-text-grey is-size-7" i18n>
-              Renseigne le nom et l’adresse du lieu.
-            </p>
-          </div>
-        </div>
-
-        <div class="header-actions" *ngIf="Item">
-          <btn
-            *ngIf="Item.id > 0 && !edit"
-            [type_button]="'EditerLight'"
-            title="Modifier"
-            (click)="setEditMode()"
-           i18n-title></btn>
-
-          <btn
-            *ngIf="edit"
-            [type_button]="'SauvegarderLight'"
-            title="Sauvegarder"
-            [disabled]="!canSave"
-            (click)="save()"
-           i18n-title></btn>
-
-          <btn
-            *ngIf="edit"
-            [type_button]="'AnnulerLight'"
-            title="Annuler"
-            (click)="cancel()"
-           i18n-title></btn>
+    <div class="card page-card as-record">
+      <header class="as-record-header">
+        <div class="as-record-heading">
+      <span class="as-record-avatar" aria-hidden="true"><i class="fas fa-location-dot"></i></span>
+      <div class="as-record-title">
+        <p class="as-record-kind" i18n="@@record.location">Lieu</p>
+        <h1 class="as-record-name" *ngIf="Item?.nom; else newRecord">{{ Item?.nom }}</h1>
+        <ng-template #newRecord><h1 class="as-record-name" i18n="@@record.newLocation">Créer un lieu</h1></ng-template>
+        <p class="as-record-summary" *ngIf="Item?.adresse?.City">{{ Item?.adresse?.City }}</p>
+      </div>
+    </div>
+        <div class="as-record-actions" *ngIf="Item">
+          <button type="button" class="button is-light" *ngIf="edit" [disabled]="saving" (click)="cancel()"><span class="icon" aria-hidden="true"><i class="fas fa-xmark"></i></span><span i18n>Annuler</span></button>
+          <button type="button" class="button is-light" *ngIf="!edit" [disabled]="saving" (click)="retour()"><span class="icon" aria-hidden="true"><i class="fas fa-arrow-left"></i></span><span i18n>Retour</span></button>
+          <button type="button" class="button as-action-edit" *ngIf="Item.id > 0 && !edit" [disabled]="saving" (click)="setEditMode()"><span class="icon" aria-hidden="true"><i class="fas fa-pen"></i></span><span i18n>Modifier</span></button>
+          <button type="button" class="button as-action-add as-record-save" *ngIf="edit" [class.is-loading]="saving" [disabled]="saving" (click)="save()"><span class="icon" aria-hidden="true"><i class="fas fa-check"></i></span><span i18n>Sauvegarder</span></button>
+          
         </div>
       </header>
 
-      <div class="detail-content" *ngIf="Item">
-        <section class="box detail-box">
+      <div class="detail-content as-record-body as-record-grid as-record-grid--compact" *ngIf="Item">
+        <p class="as-form-feedback data-es-full" *ngIf="dataEsError" role="alert">{{dataEsError}}</p>
+        <div class="as-form-feedback" tabindex="-1" role="alert" *ngIf="edit && attempted && !vm.isValid" i18n="@@feedback150.venueName">Le nom du lieu doit contenir au moins 5 caractères.</div>
+        <section class="box detail-box as-record-section data-es-full" *ngIf="edit || Item.data_es_id">
+          <app-data-es-picker [selected]="Item.data_es ?? null" [selectedId]="Item.data_es_id ?? null" [initialCommune]="Item.adresse?.City || ''" [preferredName]="Item.nom" [unavailableIds]="linkedElsewhere" [readOnly]="!edit" [refreshable]="Item.id > 0" [busy]="saving" (equipmentSelected)="chooseDataEs($event)" (unlink)="unlinkDataEs()" (refreshRequested)="refreshDataEs()"></app-data-es-picker>
+          <p *ngIf="edit && Item.id > 0" class="help" i18n="@@dataes149.preserveLocal">Le nom et l’adresse du club restent modifiables indépendamment du référentiel. Les cours et séances sont conservés.</p>
+        </section>
+        <section class="box detail-box as-record-section">
           <h2 class="subtitle is-6 has-text-primary mb-3" i18n>
             Informations générales
           </h2>
@@ -236,20 +223,20 @@
             <input
               *ngIf="edit"
               class="input"
-              [class.is-danger]="(Item.nom || '').trim().length < 2"
+              [class.is-danger]="(Item.nom || '').trim().length < 5"
               type="text"
               placeholder="Nom du lieu"
               [ngModel]="Item.nom"
               (ngModelChange)="updateNom($event)"
              i18n-placeholder/>
 
-            <p class="help is-danger" *ngIf="edit && (Item.nom || '').trim().length < 2" i18n>
-              Le nom du lieu est obligatoire.
+            <p class="as-field-error" *ngIf="edit && (Item.nom || '').trim().length < 5" i18n="@@feedback150.venueName">
+              Le nom du lieu doit contenir au moins 5 caractères.
             </p>
           </div>
         </section>
 
-        <section class="box detail-box">
+        <section class="box detail-box as-record-section">
           <h2 class="subtitle is-6 has-text-primary mb-3" i18n>
             Adresse
           </h2>
@@ -315,19 +302,5 @@
         </section>
       </div>
 
-      <footer class="card-footer compact-footer">
-        <div class="card-footer-item footer-actions">
-          <btn [type_button]="'RetourSmall'" title="Retour" (click)="retour()" i18n-title></btn>
-
-          <btn
-            *ngIf="edit"
-            [type_button]="'SauvegarderSmall'"
-            title="Sauvegarder"
-            [disabled]="!canSave"
-            (click)="save()"
-           i18n-title></btn>
-        </div>
-      </footer>
     </div>
-  </div>
 </ng-template>

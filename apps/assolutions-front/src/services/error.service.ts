@@ -59,6 +59,13 @@ export class ErrorService {
 
   getMessage(error: unknown): string {
     if (error instanceof ApiError) {
+      if (error.status === 0) return this.interpret_error('NETWORK_ERROR');
+      if (error.status === 408) return this.interpret_error('TIMEOUT_ERROR');
+      if (error.status >= 500) return this.interpret_error('SERVER_ERROR');
+      if (error.status === 429) return $localize`:@@public147.rate:Trop de tentatives. Réessayez plus tard.`;
+      if (Array.isArray((error.details as { message?: unknown } | null)?.message)) {
+        return $localize`:@@feedback150.badRequest:Le serveur a refusé les informations saisies. Vérifiez les champs du formulaire.`;
+      }
       return this.interpret_error(error.code, error.message);
     }
 
@@ -98,10 +105,18 @@ export class ErrorService {
       UNAUTHORIZED: $localize`Vous devez vous reconnecter.`,
       FORBIDDEN: $localize`Vous n’êtes pas autorisé à effectuer cette action.`,
       NOT_FOUND: $localize`La ressource demandée est introuvable.`,
+      ESSAIS_COMPLETS: $localize`Toutes les places d’essai de cette séance sont réservées.`,
+      ESSAI_NON_AUTORISE: $localize`Cette séance ne propose pas d’essai.`,
       CONFLICT: $localize`Cette opération entre en conflit avec une donnée existante.`,
       UNKNOWN_ERROR: $localize`Une erreur inconnue est survenue.`,
     };
 
-    return messages[code] ?? fallback ?? code ?? messages['UNKNOWN_ERROR'];
+    if (code === 'CONFLICT' && fallback && ['ESSAIS_COMPLETS', 'ESSAI_NON_AUTORISE'].includes(fallback)) return messages[fallback];
+    if (fallback && messages[fallback]) return messages[fallback];
+    if (messages[code]) return messages[code];
+    const message = fallback || code;
+    // Do not surface transport errors or SQL diagnostics as user instructions.
+    if (!message || /^(Http failure|Internal Server Error|QueryFailedError|TypeError:|SyntaxError:|<!doctype|<html)/i.test(message)) return messages['UNKNOWN_ERROR'];
+    return message;
   }
 }

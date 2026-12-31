@@ -1,3 +1,7 @@
+@import "./record-ui.css";
+@import "./action-buttons.css";
+@import "./admin-workspace.css";
+
 /* Dernière couche d'harmonisation UI.
    Chargée après les styles historiques afin de neutraliser les surfaces claires
    qui restent dans les composants custom en mode sombre. */

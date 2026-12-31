@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { Lieu, Lieu_VM } from '@shared/index';
+import { Lieu, Lieu_VM, parseAdresse } from '@shared/lib/lieu.interface';
 import { Adresse } from '@shared/lib/adresse.interface';
 import { LieuPageVm, LieuSortField, SortDirection } from '../vm/lieu-page.vm';
 
@@ -33,6 +33,8 @@ export class LieuMapper {
     vm.nom = raw.nom;
     vm.adresse = this.ParseAdresse(raw.adresse);
     vm.public = raw.public;
+    vm.data_es_id = raw.data_es_id;
+    vm.data_es = raw.data_es;
     return vm;
   }
 
@@ -100,28 +102,10 @@ export class LieuMapper {
   }
 
   clone(vm: Lieu_VM): Lieu_VM {
-    return this.toLieuVm(JSON.parse(JSON.stringify(vm)));
+    return JSON.parse(JSON.stringify(vm)) as Lieu_VM;
   }
 
-   ParseAdresse(adresseRaw:string): Adresse {
-  // Cas 1: string JSON {"..."} -> parse
-  if (adresseRaw?.trim()?.startsWith('{')) {
-    try {
-      const obj = JSON.parse(adresseRaw);
-      return Object.assign(new Adresse(), obj);
-    } catch {
-      // si le JSON est invalide, on retombe sur un fallback
-      return new Adresse();
-    }
-  }
-
-  // Cas 2: texte libre -> tu peux choisir comment tu le ranges
-  const adr = new Adresse();
-  // Exemple minimal : tu stockes tout dans une propriété "raw" si tu en as une
-  // (sinon remplace par la/les propriétés existantes)
-  (adr as any).raw = adresseRaw;
-  return adr;
-}
+  ParseAdresse(adresseRaw:string): Adresse { return parseAdresse(adresseRaw); }
 
   private normalize(value: string | null | undefined): string {
     return (value ?? '')

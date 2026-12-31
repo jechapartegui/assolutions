@@ -89,7 +89,7 @@
       </div>
       <div class="field">
         <label class="label" i18n>Langue</label>
-        <input class="input" [(ngModel)]="projectDraft.lang" placeholder="fr"  i18n-placeholder/>
+        <input class="input" [(ngModel)]="projectDraft.lang" (ngModelChange)="clearProjectAddressLookup()" placeholder="fr"  i18n-placeholder/>
       </div>
       <div class="field">
         <label class="label" i18n>Couleur</label>
@@ -138,15 +138,15 @@
               <input type="checkbox" [(ngModel)]="contact.Diffusion" />
               Recevoir les emails
             </label>
-            <button type="button" class="button is-light contact-delete" title="Supprimer" (click)="removeProjectContact(i)" i18n-title>
+            <button type="button" data-admin-action="remove" class="button is-light contact-delete" title="Supprimer" (click)="removeProjectContact(i)" i18n-title>
               <i class="fa-solid fa-xmark"></i>
             </button>
           </div>
         </div>
 
         <div class="buttons mt-3 mb-0">
-          <button type="button" class="button is-primary is-light" (click)="addProjectContact('EMAIL')" i18n>Ajouter un email</button>
-          <button type="button" class="button is-primary is-light" (click)="addProjectContact('PHONE')" i18n>Ajouter un téléphone</button>
+          <button type="button" data-admin-action="add" class="button is-primary is-light" (click)="addProjectContact('EMAIL')" i18n>Ajouter un email</button>
+          <button type="button" data-admin-action="add" class="button is-primary is-light" (click)="addProjectContact('PHONE')" i18n>Ajouter un téléphone</button>
         </div>
       </section>
 
@@ -160,19 +160,25 @@
         <div class="form-grid address-grid">
           <div class="field span-2">
             <label class="label" i18n>Adresse</label>
-            <input class="input" [(ngModel)]="projectDraft.adresse.Street" placeholder="Adresse"  i18n-placeholder/>
+            <input class="input" [ngModel]="projectDraft.adresse.Street" (ngModelChange)="searchProjectAddress($event)" (keydown.escape)="clearProjectAddressLookup()" placeholder="Adresse" autocomplete="street-address" maxlength="255" i18n-placeholder/>
+            <p class="help" *ngIf="canLookupProjectAddress" i18n="@@public147.ban">Suggestions d’adresses françaises (IGN). La saisie manuelle reste possible.</p>
+            <p class="help" role="status" *ngIf="addressState === 'loading'" i18n="@@public147.searching">Recherche en cours…</p>
+            <p class="help" role="status" *ngIf="addressState === 'empty' || addressState === 'failed'" i18n="@@public147.manual">Pas de suggestion disponible : complétez les champs manuellement.</p>
+            <div class="project-address-results" *ngIf="canLookupProjectAddress && addressSuggestions.length">
+              <button type="button" *ngFor="let item of addressSuggestions" (click)="chooseProjectAddress(item)" [disabled]="saving">{{item.label}}</button>
+            </div>
           </div>
           <div class="field">
             <label class="label" i18n>Code postal</label>
-            <input class="input" [(ngModel)]="projectDraft.adresse.PostCode" placeholder="Code postal"  i18n-placeholder/>
+            <input class="input" [(ngModel)]="projectDraft.adresse.PostCode" (ngModelChange)="clearProjectAddressLookup()" placeholder="Code postal"  i18n-placeholder/>
           </div>
           <div class="field">
             <label class="label" i18n>Ville</label>
-            <input class="input" [(ngModel)]="projectDraft.adresse.City" placeholder="Ville"  i18n-placeholder/>
+            <input class="input" [(ngModel)]="projectDraft.adresse.City" (ngModelChange)="clearProjectAddressLookup()" placeholder="Ville"  i18n-placeholder/>
           </div>
           <div class="field span-2">
             <label class="label" i18n>Pays</label>
-            <input class="input" [(ngModel)]="projectDraft.adresse.Country" placeholder="Pays"  i18n-placeholder/>
+            <input class="input" [(ngModel)]="projectDraft.adresse.Country" (ngModelChange)="clearProjectAddressLookup()" placeholder="Pays"  i18n-placeholder/>
           </div>
         </div>
       </section>
@@ -184,7 +190,7 @@
     </div>
 
     <div class="form-actions">
-      <button type="button" class="button is-primary" [class.is-loading]="saving" (click)="saveProject()" i18n>
+      <button type="button" data-admin-action="add" class="button is-primary" [class.is-loading]="saving" (click)="saveProject()" i18n>
         <i class="fa-solid fa-floppy-disk mr-2"></i>Enregistrer
       </button>
     </div>
@@ -193,7 +199,7 @@
   <section class="content-card" *ngIf="!loading && tab === 'PAYMENT'">
     <header class="content-header"><div><h2 i18n="@@project.payment.title">Paiements du projet</h2><p i18n="@@project.payment.intro">Choisissez comment vos adhérents règlent leur inscription. Ce paramétrage est propre à votre association.</p></div></header>
     <progress *ngIf="paymentLoading" class="progress is-small is-primary" max="100"></progress>
-    <div *ngIf="paymentError" class="notification is-danger is-light" role="alert">{{paymentError}} <button *ngIf="!payment" type="button" class="button is-small" (click)="loadPayment()" i18n="@@project.payment.retry">Actualiser</button></div>
+    <div *ngIf="paymentError" class="notification is-danger is-light" role="alert">{{paymentError}} <button *ngIf="!payment" type="button" data-admin-action="neutral" class="button is-small" (click)="loadPayment()" i18n="@@project.payment.retry">Actualiser</button></div>
     <div *ngIf="paymentMessage" class="notification is-success is-light" role="status">{{paymentMessage}}</div>
     <ng-container *ngIf="payment as p">
       <div class="form-grid">
@@ -213,7 +219,7 @@
           </div>
         </section>
       </div>
-      <div class="form-actions"><button type="button" class="button is-primary" [class.is-loading]="paymentSaving" [disabled]="!canSavePayment" (click)="savePayment()" i18n="@@project.payment.save">Vérifier et enregistrer le paramétrage</button></div>
+      <div class="form-actions"><button type="button" data-admin-action="add" class="button is-primary" [class.is-loading]="paymentSaving" [disabled]="!canSavePayment" (click)="savePayment()" i18n="@@project.payment.save">Vérifier et enregistrer le paramétrage</button></div>
     </ng-container>
   </section>
 
@@ -285,19 +291,19 @@
 
         <div class="card-actions">
           <ng-container *ngIf="editingAccountId !== account.id">
-            <button type="button" class="button is-small" [disabled]="!canManageAccount(account)" (click)="beginAccountEdit(account)" i18n>
+            <button type="button" data-admin-action="edit" class="button is-small" [disabled]="!canManageAccount(account)" (click)="beginAccountEdit(account)" i18n>
               <i class="fa-solid fa-pen mr-1"></i>Modifier
             </button>
-            <button type="button" class="button is-small" [disabled]="!canManageAccount(account)" (click)="resetPassword(account)" i18n>
+            <button type="button" data-admin-action="edit" class="button is-small" [disabled]="!canManageAccount(account)" (click)="resetPassword(account)" i18n>
               <i class="fa-solid fa-key mr-1"></i>Réinitialiser le mot de passe
             </button>
-            <button type="button" class="button is-small is-danger is-light" [disabled]="!canManageAccount(account) || saving" (click)="anonymizeAccount(account)" i18n>
+            <button type="button" data-admin-action="remove" class="button is-small is-danger is-light" [disabled]="!canManageAccount(account) || saving" (click)="anonymizeAccount(account)" i18n>
               <i class="fa-solid fa-user-slash mr-1"></i>Anonymiser (RGPD)
             </button>
           </ng-container>
           <ng-container *ngIf="editingAccountId === account.id">
-            <button type="button" class="button is-small is-primary" [class.is-loading]="saving" (click)="saveAccount(account)" i18n>Enregistrer</button>
-            <button type="button" class="button is-small" (click)="cancelAccountEdit()" i18n>Annuler</button>
+            <button type="button" data-admin-action="add" class="button is-small is-primary" [class.is-loading]="saving" (click)="saveAccount(account)" i18n>Enregistrer</button>
+            <button type="button" data-admin-action="neutral" class="button is-small" (click)="cancelAccountEdit()" i18n>Annuler</button>
           </ng-container>
         </div>
       </article>
@@ -345,7 +351,7 @@
         </div>
 
         <div class="person-actions">
-          <button type="button" class="button is-small" (click)="openPerson(person)" i18n>
+          <button type="button" data-admin-action="neutral" class="button is-small" (click)="openPerson(person)" i18n>
             <i class="fa-solid fa-user-pen mr-1"></i>Modifier la fiche
           </button>
 
@@ -360,7 +366,7 @@
             </div>
             <button
               type="button"
-              class="button is-small is-primary"
+              data-admin-action="add" class="button is-small is-primary"
               [disabled]="person.archive || isRegistered(person)"
               (click)="startRegistration(person)"
             >

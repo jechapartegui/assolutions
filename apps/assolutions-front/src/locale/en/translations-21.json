@@ -1,0 +1,14 @@
+{
+  "record.addSupervisor": "Add an instructor",
+  "record.course": "Course",
+  "record.newCourse": "Create a course",
+  "record.session": "Session",
+  "record.newSeries": "Create a series of sessions",
+  "record.newSession": "Create a session",
+  "record.season": "Season",
+  "record.newSeason": "Create a season",
+  "record.location": "Location",
+  "record.newLocation": "Create a location",
+  "record.group": "Group",
+  "record.newGroup": "Create a group"
+}

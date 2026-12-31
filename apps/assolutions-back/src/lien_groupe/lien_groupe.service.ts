@@ -1,10 +1,13 @@
-﻿import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+﻿import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 
+import { CoursEntity } from '../cours/cours.entity';
+import { SeanceEntity } from '../seance/seance.entity';
 import { GroupesEntity } from '../groupes/groupes.entity';
+import { InscriptionSaisonEntity } from '../inscription_saison/inscription_saison.entity';
 import { SaisonEntity } from '../saison/saison.entity';
-import { CreateLienGroupeDto, UpdateLienGroupeDto } from './lien_groupe.dto';
+import { CreateLienGroupeDto, UpdateLienGroupeDto, UpdateGroupesForPersonneDto, UpdatePlanningGroupesDto } from './lien_groupe.dto';
 import { LienGroupeEntity } from './lien_groupe.entity';
 
 @Injectable()
@@ -101,6 +104,80 @@ export class LienGroupeService {
     const item = await this.repo.findOne({ where: { object_id: objectId, groupe_id: groupeId, object_type: type } });
     if (!item) throw new NotFoundException(`lien_groupe introuvable pour object ${objectId} groupe ${groupeId} type ${type}`);
     await this.repo.remove(item);
+  }
+
+  /** Replace only this member's links for the selected active season. */
+  async updateGroupesForPersonne(projectId: number, dto: UpdateGroupesForPersonneDto) {
+    return this.repo.manager.transaction(async manager => {
+      const { personneId, saisonId } = dto;
+      const saison = await manager.findOne(SaisonEntity, {
+        where: { id: saisonId, project_id: projectId, active: true },
+        lock: { mode: 'pessimistic_read' },
+      });
+      if (!saison) throw new ForbiddenException('Saison active introuvable pour ce projet.');
+      const inscription = await manager.findOne(InscriptionSaisonEntity, {
+        where: { personne_id: personneId, saison_id: saisonId },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!inscription) throw new ForbiddenException('Cette personne n’est pas inscrite à cette saison.');
+
+      const groupes = await manager.getRepository(GroupesEntity).find({ where: { saison_id: saisonId } });
+      const names = new Map(groupes.map(g => [g.id, g.nom]));
+      const desired = new Set(dto.groupeIds);
+      const expected = new Set(dto.expectedGroupIds);
+      if ([...desired, ...expected].some(id => !names.has(id))) {
+        throw new BadRequestException('Groupe hors de la saison sélectionnée.');
+      }
+      const repo = manager.getRepository(LienGroupeEntity);
+      const where = { object_type: 'rider', object_id: personneId, groupe_id: In([...names.keys()]) };
+      const existing = names.size ? await repo.find({ where }) : [];
+      const current = new Set(existing.map(l => l.groupe_id));
+      const same = (a: Set<number>, b: Set<number>) => a.size === b.size && [...a].every(id => b.has(id));
+      if (!same(current, desired) && !same(current, expected)) {
+        throw new ConflictException('Les groupes ont changé. Actualisez la liste avant de réessayer.');
+      }
+      const remove = existing.filter(l => !desired.has(l.groupe_id));
+      if (remove.length) await repo.remove(remove);
+      const add = [...desired].filter(id => !current.has(id));
+      if (add.length) await repo.save(add.map(groupe_id => repo.create({ groupe_id, object_id: personneId, object_type: 'rider' })));
+      const saved = names.size ? await repo.find({ where }) : [];
+      return [...new Map(saved.map(l => [l.groupe_id, { id: l.groupe_id, nom: names.get(l.groupe_id), id_lien: l.id }])).values()];
+    });
+  }
+
+  /** Standalone group edit; no propagation to linked sessions or calendars. */
+  async updatePlanningGroupes(projectId: number, dto: UpdatePlanningGroupesDto) {
+    return this.repo.manager.transaction(async manager => {
+      const { objectType, objectId, saisonId } = dto;
+      if (objectType !== 'cours' && objectType !== 'séance') throw new BadRequestException('Type inconnu.');
+      const saison = await manager.findOne(SaisonEntity, {
+        where: { id: saisonId, project_id: projectId, active: true },
+        lock: { mode: 'pessimistic_read' },
+      });
+      if (!saison) throw new ForbiddenException('Saison active introuvable pour ce projet.');
+      const object = objectType === 'cours'
+        ? await manager.findOne(CoursEntity, { where: { id: objectId, project_id: projectId, saison_id: saisonId }, lock: { mode: 'pessimistic_write' } })
+        : await manager.findOne(SeanceEntity, { where: { seance_id: objectId, saison_id: saisonId }, lock: { mode: 'pessimistic_write' } });
+      if (!object) throw new ForbiddenException('Cours ou séance introuvable pour cette saison.');
+      const groupes = await manager.getRepository(GroupesEntity).find({ where: { saison_id: saisonId } });
+      const byId = new Map(groupes.map(g => [g.id, g]));
+      const desired = new Set(dto.groupeIds);
+      const expected = new Set(dto.expectedGroupIds);
+      if ([...desired, ...expected].some(id => !byId.has(id))) throw new BadRequestException('Groupe hors de la saison sélectionnée.');
+      const repo = manager.getRepository(LienGroupeEntity);
+      const where = { object_type: objectType, object_id: objectId, groupe_id: In([...byId.keys()]) };
+      const existing = byId.size ? await repo.find({ where }) : [];
+      const current = new Set(existing.map(l => l.groupe_id));
+      const same = (a: Set<number>, b: Set<number>) => a.size === b.size && [...a].every(id => b.has(id));
+      if (!same(current, desired) && !same(current, expected)) {
+        throw new ConflictException('Les groupes ont changé. Actualisez la liste avant de réessayer.');
+      }
+      const remove = existing.filter(l => !desired.has(l.groupe_id));
+      if (remove.length) await repo.remove(remove);
+      const add = [...desired].filter(id => !current.has(id));
+      if (add.length) await repo.save(add.map(groupe_id => repo.create({ groupe_id, object_id: objectId, object_type: objectType })));
+      return groupes.filter(g => desired.has(g.id)).map(g => ({ ...g, project_id: projectId }));
+    });
   }
 
   async updateGroupesForSeance(seanceId: number, groupeIds: number[], projectId: number) {

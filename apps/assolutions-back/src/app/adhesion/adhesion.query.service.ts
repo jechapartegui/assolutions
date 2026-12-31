@@ -12,6 +12,7 @@ export type ligneSaison = {
 type ProjectRow = {
   project_id: number;
   project_nom: string;
+  project_lang: string | null;
   saison_id: number | null;
   saison_nom: string | null;
   saison_date_debut: string | null;
@@ -53,6 +54,7 @@ export class AdhesionQueryService {
       SELECT
         pr.id        AS project_id,
         pr.nom       AS project_nom,
+        pr.lang      AS project_lang,
         s.id         AS saison_id,
         s.nom        AS saison_nom,
         s.date_debut AS saison_date_debut,
@@ -83,6 +85,7 @@ export class AdhesionQueryService {
       GROUP BY
         pr.id,
         pr.nom,
+        pr.lang,
         s.id,
         s.nom,
         s.date_debut,
@@ -95,6 +98,7 @@ export class AdhesionQueryService {
     return rows.map((r) => ({
       id: r.project_id,
       nom: r.project_nom,
+      lang: r.project_lang,
       rights: {
         visible: true,
         adherent: r.has_active_inscription === true,

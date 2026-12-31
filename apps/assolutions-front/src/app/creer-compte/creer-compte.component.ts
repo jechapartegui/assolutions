@@ -1,3 +1,6 @@
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
 import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Compte } from '@shared/lib/compte.interface';
@@ -10,10 +13,11 @@ import { ProjectApiService } from '../../services/project-api.service';
 import { Login_VM } from '../../vm/login.vm';
 
 @Component({
-  standalone: false,
+  standalone: true,
+  imports: [CommonModule, FormsModule, RouterModule],
   selector: 'app-creer-compte',
   templateUrl: './creer-compte.component.html',
-  styleUrls: ['./creer-compte.component.css'],
+  styleUrls: ['../../workspace-ui.css', '../../action-buttons.css', '../../public-workspace.css', './creer-compte.component.css'],
 })
 export class CreerCompteComponent implements OnInit {
   VM: Login_VM = new Login_VM();
@@ -26,6 +30,10 @@ export class CreerCompteComponent implements OnInit {
 
   libelle_titre = $localize`Saisissez une adresse mail pour créer un compte`;
   loading = false;
+  attempted = false;
+  formError = '';
+  clearFeedback(): void { this.formError = ''; }
+  get emailError(): boolean { return !this.VM.isLoginValid && (this.attempted || !!this.VM.compte.login); }
   projectLoading = false;
   projectLoadFailed = false;
   projectName = '';
@@ -79,6 +87,8 @@ export class CreerCompteComponent implements OnInit {
     }
   }
 
+  get publicPage(): boolean { return /^\/creer-compte(?:[/?#]|$)/.test(this.router.url); }
+
   get hasProject(): boolean {
     return !this.requireProject || Number(this.projectId) > 0;
   }
@@ -123,26 +133,22 @@ export class CreerCompteComponent implements OnInit {
   }
 
   async CreerCompte(): Promise<void> {
+    if (this.loading) return;
+    this.attempted = true;
+    this.clearFeedback();
     this.action = $localize`Créer un compte`;
     const errors = ErrorService.instance;
     this.validateLogin();
+    if (this.VM.mdp_requis) this.validatePassword(this.VM.compte.password);
     this.valide();
 
     if (!this.VM.isLoginValid) {
-      errors.emitChange(errors.CreateError(this.action, $localize`Email invalide`));
       return;
     }
     if (this.VM.mdp_requis && !this.VM.isPasswordValid) {
-      errors.emitChange(errors.CreateError(this.action, $localize`Mot de passe invalide`));
       return;
     }
     if (this.requireProject && !this.projectId) {
-      errors.emitChange(
-        errors.CreateError(
-          this.action,
-          $localize`Aucun projet n’est associé à cette création de compte.`
-        )
-      );
       return;
     }
 
@@ -182,7 +188,8 @@ export class CreerCompteComponent implements OnInit {
         error.code === 'ACCOUNT_ALREADY_EXISTS' &&
         details?.mail_actif === false
       ) {
-        await this.compteApi.resendActivation(email);
+        try { await this.compteApi.resendActivation(email); }
+        catch (resendError) { this.formError = errors.getMessage(resendError); return; }
         errors.emitChange(
           errors.OKMessage(
             this.action,
@@ -194,7 +201,7 @@ export class CreerCompteComponent implements OnInit {
         });
         return;
       }
-      errors.emitChange(errors.CreateError(this.action, error));
+      this.formError = errors.getMessage(error);
     } finally {
       this.loading = false;
       this.valide();
@@ -210,6 +217,6 @@ export class CreerCompteComponent implements OnInit {
   onKeyPress(event: KeyboardEvent): void {
     if (event.key !== 'Enter') return;
     if (this.VM.mdp_requis) this.validatePassword(this.VM.compte.password);
-    if (this.VM.isValid) void this.CreerCompte();
+    if (!this.loading) void this.CreerCompte();
   }
 }

@@ -1,4 +1,5 @@
-import { dateInputValue } from '@shared/index';
+import { ElementRef, inject } from '@angular/core';
+import { revealFormFeedback } from '../../../services/form-feedback';
 import {
   Component,
   EventEmitter,
@@ -15,6 +16,9 @@ import { ValidationItem } from '@shared/lib/autres.interface';
 import { ItemContact } from '@shared/lib/personne.interface';
 import {
   Adresse,
+  birthDateInputValue,
+  dateInputValue,
+  parseBirthDate,
   Compte,
   Groupe,
   InscriptionSaison,
@@ -34,6 +38,7 @@ import { ContactApiService, ContactDto } from 'apps/assolutions-front/src/servic
 import { combineLatest, Subscription } from 'rxjs';
 
 import { AppStore } from '../../app.store';
+import { FrenchAddressSuggestion, isFrenchProjectLanguage, searchFrenchAddresses } from '../../../services/french-address.service';
 import { AddInfoEditorComponent } from '../../add-info-editor/add-info-editor.component';
 
 type ContactType = 'EMAIL' | 'PHONE';
@@ -53,12 +58,13 @@ interface PersonneCoordonneesSource {
 @Component({
   selector: 'app-adherent-editor',
   templateUrl: './adherent-editor.component.html',
-  styleUrls: ['./adherent-editor.component.css'],
+  styleUrls: ['./adherent-editor.component.css', '../../../action-buttons.css'],
   standalone: false,
 })
 export class AdherentEditorComponent implements OnInit, OnChanges, OnDestroy {
   @Input() vm?: AdherentPageVm;
   @Input() isAdmin = false;
+  @Input() context = '';
   @Output() back = new EventEmitter<void>();
 
   @ViewChild('addInfoEditor')
@@ -66,7 +72,16 @@ export class AdherentEditorComponent implements OnInit, OnChanges, OnDestroy {
 
   public loading = false;
   public loadingComptes = false;
+  selectedGroupeId: number | null = null;
+  private groupsChanged = false;
 
+  private readonly feedbackHost = inject<ElementRef<HTMLElement>>(ElementRef);
+  private revealError(): void { revealFormFeedback(this.feedbackHost.nativeElement); }
+  attempted = false;
+  formError = '';
+  get validationMessages(): string[] {
+    return this.attempted ? [this.rNom, this.rPrenom, this.rDateNaissance, this.rCompte, this.rEmail, this.rPhone, this.rAdresse, this.rRepresentant].filter(item => !item.key).map(item => item.value) : [];
+  }
   public rNom: ValidationItem = { key: true, value: '' };
   public rPrenom: ValidationItem = { key: true, value: '' };
   public rDateNaissance: ValidationItem = { key: true, value: '' };
@@ -90,6 +105,13 @@ export class AdherentEditorComponent implements OnInit, OnChanges, OnDestroy {
   public copyContacts = true;
   public copyContactPrevenir = true;
   public copyFeedback = '';
+
+  addressQuery = '';
+  addressSuggestions: FrenchAddressSuggestion[] = [];
+  addressSearchStatus: 'idle' | 'loading' | 'empty' | 'error' | 'results' = 'idle';
+  private addressTimer?: ReturnType<typeof setTimeout>;
+  private addressController?: AbortController;
+  private addressLastRequestAt = 0;
 
   private routeSubscription?: Subscription;
   private sourceLoadSequence = 0;
@@ -142,6 +164,7 @@ export class AdherentEditorComponent implements OnInit, OnChanges, OnDestroy {
 
   ngOnDestroy(): void {
     this.routeSubscription?.unsubscribe();
+    this.clearAddressSearch();
   }
 
   private async initFromRouteIfNeeded(): Promise<void> {
@@ -202,6 +225,9 @@ export class AdherentEditorComponent implements OnInit, OnChanges, OnDestroy {
     const isNewRef = adherent !== this.lastAdherentRef;
     if (isNewRef) {
       this.lastAdherentRef = adherent;
+      this.selectedGroupeId = null;
+      this.groupsChanged = false;
+      this.clearAddressSearch();
       this.userEditedBirthDate = false;
       this.newCompteEmail = '';
       this.newComptePassword = '';
@@ -234,6 +260,68 @@ export class AdherentEditorComponent implements OnInit, OnChanges, OnDestroy {
   }
 
 
+  // Address autocomplete is optional, scoped to the project's actual language.
+  get canSearchFrenchAddresses(): boolean {
+    const selected = this.appstore.selectedProject();
+    const projects = this.appstore.projects();
+    const project = selected ?? (projects.length === 1 ? projects[0] : null);
+    return isFrenchProjectLanguage(project?.lang);
+  }
+
+  onAddressQueryChange(query: string): void {
+    this.clearAddressSearch();
+    this.addressQuery = query ?? '';
+    const value = this.addressQuery.trim();
+    const target = this.adherent;
+    if (!this.canSearchFrenchAddresses || !target || value.length < 4) return;
+
+    this.addressSearchStatus = 'loading';
+    const delay = Math.max(350, 1100 - (Date.now() - this.addressLastRequestAt));
+    this.addressTimer = setTimeout(() => {
+      this.addressLastRequestAt = Date.now();
+      const controller = new AbortController();
+      this.addressController = controller;
+      const timeout = setTimeout(() => controller.abort(), 6500);
+      void searchFrenchAddresses(value, controller.signal).then(suggestions => {
+        if (this.addressController !== controller || this.adherent !== target || !this.canSearchFrenchAddresses) return;
+        this.addressSuggestions = suggestions;
+        this.addressSearchStatus = suggestions.length ? 'results' : 'empty';
+      }).catch(() => {
+        if (this.addressController === controller && this.adherent === target && this.canSearchFrenchAddresses) {
+          this.addressSearchStatus = 'error';
+        }
+      }).finally(() => {
+        clearTimeout(timeout);
+        if (this.addressController === controller) this.addressController = undefined;
+      });
+    }, delay);
+  }
+
+  chooseFrenchAddress(suggestion: FrenchAddressSuggestion): void {
+    const adherent = this.adherent;
+    if (!adherent || !this.canSearchFrenchAddresses || !this.addressSuggestions.includes(suggestion)) return;
+    // Keep the existing address object/identifier and all other person fields.
+    Object.assign(adherent.adresse, {
+      Street: suggestion.street,
+      PostCode: suggestion.postCode,
+      City: suggestion.city,
+      Country: 'France',
+    });
+    this.clearAddressSearch();
+    this.checkall();
+  }
+
+  private clearAddressSearch(): void {
+    clearTimeout(this.addressTimer);
+    this.addressTimer = undefined;
+    const controller = this.addressController;
+    this.addressController = undefined;
+    controller?.abort();
+    this.addressQuery = '';
+    this.addressSuggestions = [];
+    this.addressSearchStatus = 'idle';
+  }
+
   private ensureAdresseObject(adherent: AdherentDetail_VM): void {
     const rawAdresse = this.parseJsonValue((adherent as any).adresse);
     adherent.adresse = Object.assign(new Adresse(), rawAdresse ?? {});
@@ -256,40 +344,27 @@ export class AdherentEditorComponent implements OnInit, OnChanges, OnDestroy {
   // ---------------------------------------------------------------------------
 
   get birthDateInput(): string {
-    const parsed = this.parseBirthDate(this.dateNaissanceText);
-    return dateInputValue(parsed);
-  }
-
-  get todayDateInput(): string { return dateInputValue(new Date()); }
-
-  setBirthDateInput(value: string): void {
-    this.setDateNaissanceValue(value ? value.split('-').reverse().join('/') : '');
-  }
-
-  get dateNaissanceValue(): string {
     return this.dateNaissanceText;
   }
 
-  setDateNaissanceValue(value: string): void {
+  get todayDateInput(): string {
+    return dateInputValue(new Date());
+  }
+
+  setBirthDateInput(value: string): void {
     const adherent = this.adherent;
     if (!adherent) return;
 
     this.userEditedBirthDate = true;
+    // Native date controls report a locale-independent civil day (YYYY-MM-DD).
     this.dateNaissanceText = value ?? '';
-
-    const parsed = this.parseBirthDate(this.dateNaissanceText);
-    if (parsed) {
-      adherent.date_naissance = parsed;
-    } else if (!this.dateNaissanceText.trim()) {
-      adherent.date_naissance = null as any;
-    }
-
+    adherent.date_naissance = parseBirthDate(this.dateNaissanceText) as any;
     this.checkall();
   }
 
   private syncDateTextFromModel(): void {
     if (this.userEditedBirthDate) return;
-    this.dateNaissanceText = this.formatDateFr(this.adherent?.date_naissance);
+    this.dateNaissanceText = birthDateInputValue(this.adherent?.date_naissance);
   }
 
   private clearProbablyDefaultBirthDate(adherent: AdherentDetail_VM): void {
@@ -310,79 +385,14 @@ export class AdherentEditorComponent implements OnInit, OnChanges, OnDestroy {
     }
   }
 
-  private parseBirthDate(value: string): Date | null {
-    const clean = (value ?? '').trim();
-    if (!clean) return null;
-
-    let day: number;
-    let month: number;
-    let year: number;
-
-    const fr = clean.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);
-    const iso = clean.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
-
-    if (fr) {
-      day = Number(fr[1]);
-      month = Number(fr[2]);
-      year = Number(fr[3]);
-    } else if (iso) {
-      year = Number(iso[1]);
-      month = Number(iso[2]);
-      day = Number(iso[3]);
-    } else {
-      return null;
-    }
-
-    if (!this.isValidDateParts(year, month, day)) return null;
-
-    // Midi local : évite les glissements de date liés à UTC/minuit.
-    return new Date(year, month - 1, day, 12, 0, 0, 0);
+  get profileName(): string {
+    return [this.adherent?.prenom, this.adherent?.nom].filter(Boolean).join(' ').trim()
+      || this.adherent?.libelle || $localize`:@@profile.newPerson:Nouvelle personne`;
   }
 
-  private isValidDateParts(year: number, month: number, day: number): boolean {
-    if (!Number.isInteger(year) || !Number.isInteger(month) || !Number.isInteger(day)) {
-      return false;
-    }
-
-    const currentYear = new Date().getFullYear();
-    if (year < 1900 || year > currentYear) return false;
-    if (month < 1 || month > 12) return false;
-    if (day < 1 || day > 31) return false;
-
-    const d = new Date(year, month - 1, day, 12, 0, 0, 0);
-    return (
-      d.getFullYear() === year &&
-      d.getMonth() === month - 1 &&
-      d.getDate() === day
-    );
-  }
-
-  private formatDateFr(value: Date | string | null | undefined): string {
-    if (!value) return '';
-
-    if (typeof value === 'string') {
-      const iso = value.match(/^(\d{4})-(\d{2})-(\d{2})/);
-      if (iso) return `${iso[3]}/${iso[2]}/${iso[1]}`;
-
-      const fr = value.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);
-      if (fr) return `${fr[1].padStart(2, '0')}/${fr[2].padStart(2, '0')}/${fr[3]}`;
-
-      const parsed = new Date(value);
-      if (Number.isNaN(parsed.getTime())) return '';
-      return this.formatDateFr(parsed);
-    }
-
-    if (!(value instanceof Date) || Number.isNaN(value.getTime())) return '';
-
-    const day = `${value.getDate()}`.padStart(2, '0');
-    const month = `${value.getMonth() + 1}`.padStart(2, '0');
-    const year = value.getFullYear();
-
-    return `${day}/${month}/${year}`;
-  }
-
-  get dateNaissanceLabel(): string {
-    return this.formatDateFr(this.adherent?.date_naissance) || 'Non renseignée';
+  get profileInitials(): string {
+    return [this.adherent?.prenom, this.adherent?.nom]
+      .map(value => value?.trim().charAt(0) ?? '').join('').toUpperCase() || '–';
   }
 
   // ---------------------------------------------------------------------------
@@ -985,6 +995,9 @@ export class AdherentEditorComponent implements OnInit, OnChanges, OnDestroy {
   // ---------------------------------------------------------------------------
 
   async save(): Promise<void> {
+    if (this.loading) return;
+    this.attempted = true;
+    this.formError = '';
     const errorService = ErrorService.instance;
     const vm = this.currentVm;
     const adherent = this.adherent;
@@ -994,15 +1007,7 @@ export class AdherentEditorComponent implements OnInit, OnChanges, OnDestroy {
 
     if (!adherent) return;
 
-    if (!vm?.isValid) {
-      errorService.emitChange(
-        errorService.CreateError(
-          $localize`Sauvegarder l'adhérent`,
-          $localize`Certains champs obligatoires sont incomplets.`
-        )
-      );
-      return;
-    }
+    if (!vm?.isValid) { this.revealError(); return; }
 
     if (!this.hasCompte()) {
       errorService.emitChange(
@@ -1029,7 +1034,7 @@ export class AdherentEditorComponent implements OnInit, OnChanges, OnDestroy {
 
       adherent.inscrit = this.hasSaisonActive;
 
-      const saved = await this.store.saveDetail();
+      const saved = await this.store.saveDetail(this.groupsChanged && this.canEditGroups);
 
       if (saved?.id > 0) {
         await this.personneApi.saveRepresentantsLegaux(saved.id, this.representantsLegaux);
@@ -1050,11 +1055,7 @@ export class AdherentEditorComponent implements OnInit, OnChanges, OnDestroy {
 
       this.back.emit();
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : $localize`Erreur inconnue`;
-
-      errorService.emitChange(
-        errorService.CreateError($localize`Sauvegarder l'adhérent`, message)
-      );
+      this.formError = errorService.getMessage(err); this.revealError();
     } finally {
       this.loading = false;
     }
@@ -1130,10 +1131,10 @@ export class AdherentEditorComponent implements OnInit, OnChanges, OnDestroy {
       this.rPrenom = { key: false, value: $localize`Le prénom doit faire au moins 2 caractères.` };
     }
 
-    if (!this.parseBirthDate(this.dateNaissanceText)) {
+    if (!parseBirthDate(this.dateNaissanceText)) {
       this.rDateNaissance = {
         key: false,
-        value: $localize`La date de naissance est obligatoire au format JJ/MM/AAAA.`,
+        value: $localize`:@@person.birthDate.invalid:Sélectionnez une date de naissance valide, entre 1900 et aujourd’hui.`,
       };
     }
 
@@ -1219,7 +1220,7 @@ export class AdherentEditorComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   get isMineur(): boolean {
-    const birth = this.parseBirthDate(this.dateNaissanceText);
+    const birth = parseBirthDate(this.dateNaissanceText);
     if (!birth) return false;
     const today = new Date();
     let age = today.getFullYear() - birth.getFullYear();
@@ -1597,62 +1598,89 @@ export class AdherentEditorComponent implements OnInit, OnChanges, OnDestroy {
     );
   }
 
-  toggleGroupeForActiveSaison(groupeId: number): void {
+  // The detail and its reference list are loaded for the same consulted season.
+  // Never send group changes from Mon compte or from a historical season.
+  get groupSeasonId(): number | null {
+    return this.currentVm?.activeSaison?.id ?? null;
+  }
+
+  get canEditGroups(): boolean {
+    const season = this.groupSeasonId;
+    return this.context !== 'MON_COMPTE' && !!season && season === this.activeSaisonId
+      && this.hasInscriptionSaison(season) && !this.currentVm?.readonly;
+  }
+
+  get selectedGroups(): LienGroupe_VM[] {
+    const refs = this.groupesDisponibles.filter(g => g.saison_id === this.groupSeasonId);
+    const byId = new Map(refs.map(g => [g.id, g]));
+    const seen = new Set<number>();
+    return (this.adherent?.groupesParSaison ?? []).filter(link => {
+      if (seen.has(link.id)) return false;
+      const group = byId.get(link.id);
+      if (this.context === 'MON_COMPTE' && group?.visible !== true) return false;
+      seen.add(link.id);
+      return true;
+    });
+  }
+
+  get availableGroups(): Groupe[] {
+    if (!this.canEditGroups) return [];
+    const selected = new Set((this.adherent?.groupesParSaison ?? []).map(g => g.id));
+    return this.groupesDisponibles.filter(g => g.saison_id === this.groupSeasonId && !selected.has(g.id))
+      .sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+  }
+
+  addSelectedGroup(): void {
     const adherent = this.adherent;
-    const saisonId = this.activeSaisonId;
+    if (!adherent || !this.canEditGroups || this.loading) return;
+    const group = this.availableGroups.find(g => g.id === this.selectedGroupeId);
+    if (!group) return;
+    adherent.groupesParSaison = [...(adherent.groupesParSaison ?? []), new LienGroupe_VM(group.id, group.nom, 0)];
+    this.groupsChanged = true;
+    this.selectedGroupeId = null;
+  }
 
-    if (!adherent || !saisonId) return;
-    if (!this.hasInscriptionSaison(saisonId)) return;
+  removeSelectedGroup(groupeId: number): void {
+    const adherent = this.adherent;
+    if (!adherent || !this.canEditGroups || this.loading) return;
+    if (!this.selectedGroups.some(g => g.id === groupeId)) return;
+    adherent.groupesParSaison = (adherent.groupesParSaison ?? []).filter(g => g.id !== groupeId);
+    this.groupsChanged = true;
+    if (this.selectedGroupeId === groupeId) this.selectedGroupeId = null;
+  }
 
-    adherent.groupesParSaison ??= [];
+  removeGroupLabel(name: string): string {
+    return $localize`:@@person.groups.removeLabel:Retirer le groupe ${name}:name:`;
+  }
 
-    const groupesSelectionnes: LienGroupe_VM[] = adherent.groupesParSaison;
+  groupWhatsapp(groupeId: number): string {
+    return this.groupesDisponibles.find(g => g.id === groupeId && g.saison_id === this.groupSeasonId && g.visible === true)
+      ?.whatsapp?.trim() ?? '';
+  }
 
-    const groupeRef = this.groupesDisponibles.find(
-      (g: Groupe) => g.id === groupeId && g.saison_id === saisonId
-    );
-
-    if (!groupeRef) return;
-
-    const existingIndex = groupesSelectionnes.findIndex(
-      (g: LienGroupe_VM) => g.id === groupeId
-    );
-
-    if (existingIndex >= 0) {
-      adherent.groupesParSaison = groupesSelectionnes.filter((_g, index) => index !== existingIndex);
-      return;
+  async copyGroupWhatsapp(groupeId: number): Promise<void> {
+    const link = this.groupWhatsapp(groupeId);
+    if (this.context !== 'MON_COMPTE' || !this.selectedGroups.some(g => g.id === groupeId) || !link) return;
+    try {
+      try {
+        if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable');
+        await navigator.clipboard.writeText(link);
+      } catch {
+        const input = document.createElement('textarea');
+        input.value = link;
+        input.style.position = 'fixed';
+        input.style.opacity = '0';
+        document.body.appendChild(input);
+        input.select();
+        try {
+          if (!document.execCommand('copy')) throw new Error('Clipboard unavailable');
+        } finally { input.remove(); }
+      }
+      ErrorService.instance.emitChange(ErrorService.instance.OKMessage($localize`Groupe WhatsApp copié`));
+    } catch {
+      ErrorService.instance.emitChange(ErrorService.instance.CreateError(
+        $localize`Copier le groupe WhatsApp`, $localize`Impossible de copier le lien`));
     }
-
-    const newLink = new LienGroupe_VM(groupeRef.id, groupeRef.nom, 0);
-    adherent.groupesParSaison = [...groupesSelectionnes, newLink];
-  }
-
-  hasGroupeActiveSaison(groupeId: number): boolean {
-    return (this.adherent?.groupesParSaison ?? []).some(
-      (gg: LienGroupe_VM) => gg.id === groupeId
-    );
-  }
-
-  GroupeDansSaison(groupeId: number, saisonId?: number): Groupe | null {
-    const activeSaisonId = saisonId || this.activeSaisonId;
-    if (!activeSaisonId) return null;
-
-    return (
-      this.groupesDisponibles.find(
-        (g: Groupe) => g.id === groupeId && g.saison_id === activeSaisonId
-      ) ?? null
-    );
-  }
-
-  getGroupesLabelForSaison(): string {
-    const labels: string[] = [];
-
-    for (const g of this.adherent?.groupesParSaison ?? []) {
-      const groupe = this.GroupeDansSaison(g.id);
-      if (groupe) labels.push(groupe.nom);
-    }
-
-    return labels.join(', ');
   }
 
   // ---------------------------------------------------------------------------

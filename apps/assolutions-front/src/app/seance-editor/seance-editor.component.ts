@@ -1,9 +1,11 @@
+import { ElementRef, inject } from '@angular/core';
+import { revealFormFeedback } from '../../services/form-feedback';
 import { dateInputValue, parseDateInput } from '@shared/index';
 import { Component, EventEmitter, Input, OnChanges, OnInit, Output, SimpleChanges, ViewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { CalendrierApiService, Calendrier } from '../../services/calendrier-api.service';
 import { ValidationItem } from '@shared/lib/autres.interface';
-import { SeanceProfesseur_VM, Seance_VM } from '@shared/index';
+import { estJourneeEntiere, minutesEncadrementParDefaut, SeanceProfesseur_VM, Seance_VM } from '@shared/index';
 
 import { ContratProfDataStore } from '../../data-store/contrat-prof-data.store';
 import { environment } from '../../environments/environment';
@@ -17,7 +19,7 @@ import { AddInfoEditorComponent } from '../add-info-editor/add-info-editor.compo
 @Component({
   selector: 'app-seance-editor',
   templateUrl: './seance-editor.component.html',
-  styleUrls: ['./seance-editor.component.css'],
+  styleUrls: ['../../record-form.css', './seance-editor.component.css', '../../planning-form.css', '../../action-buttons.css'],
   standalone: false,
 })
 export class SeanceEditorComponent implements OnInit, OnChanges {
@@ -27,6 +29,20 @@ export class SeanceEditorComponent implements OnInit, OnChanges {
   @ViewChild('addInfoEditor') addInfoEditor?: AddInfoEditorComponent;
 
   saving = false;
+  private readonly feedbackHost = inject<ElementRef<HTMLElement>>(ElementRef);
+  private revealError(): void { revealFormFeedback(this.feedbackHost.nativeElement); }
+  attempted = false;
+  formError = '';
+  get validationMessages(): string[] {
+    if (!this.attempted || !this.seance) return [];
+    const messages = [this.rNom, this.rProf].filter(item => !item.key).map(item => item.value);
+    if (!this.heureFin) messages.push($localize`:@@feedback150.time:Vérifiez l’heure de début et la durée.`);
+    const datesOk = !this.vm.editModeSerie ? !!this.dateValue : (!!parseDateInput(this.serieDateDebut) && !!parseDateInput(this.serieDateFin) && this.serieDateDebut <= this.serieDateFin);
+    if (!datesOk) messages.push($localize`:@@feedback150.sessionDates:Vérifiez la date de la séance ou les dates de début et de fin de la série.`);
+    const quota = this.seance.nb_essai_possible;
+    if (this.seance.essai_possible && quota != null && (!Number.isInteger(quota) || quota < 0)) messages.push($localize`:@@feedback150.quota:Le nombre d’essais doit être un nombre entier positif ou nul.`);
+    return messages;
+  }
   calendriers: Calendrier[] = [];
   syncGoogleBusy = false;
   currentProfId: number | null = null;
@@ -127,13 +143,19 @@ export class SeanceEditorComponent implements OnInit, OnChanges {
 
   get coursDisponibles() { return this.vm?.refs?.listeCours ?? []; }
   get lieuxDisponibles() { return this.vm?.refs?.listeLieu ?? []; }
-  get groupesDisponibles() { return this.vm?.refs?.listeGroupe ?? []; }
+  get groupesDisponibles() {
+    const season = this.seance?.saison_id || this.vm?.activeSaison?.id;
+    return (this.vm?.refs?.listeGroupe ?? []).filter(g => g.saison_id === season);
+  }
   get isTraining(): boolean { return this.seance?.type_seance === 'ENTRAINEMENT'; }
 
   async save(): Promise<void> {
     const errors = ErrorService.instance;
+    if (this.saving || !this.seance) return;
+    this.attempted = true;
+    this.formError = '';
     this.checkall();
-    if (!this.vm.isValid || !this.seance || this.saving) return;
+    if (!this.vm.isValid) { this.revealError(); return; }
 
     this.saving = true;
     try {
@@ -167,7 +189,7 @@ export class SeanceEditorComponent implements OnInit, OnChanges {
       this.store.closeEditor();
       this.back.emit();
     } catch (error: unknown) {
-      errors.emitChange(errors.CreateError($localize`Sauvegarder la séance`, error));
+      this.formError = errors.getMessage(error); this.revealError();
     } finally {
       this.saving = false;
     }
@@ -257,8 +279,10 @@ export class SeanceEditorComponent implements OnInit, OnChanges {
     if (!this.seance?.seanceProfesseurs?.length) {
       this.rProf = { key: false, value: $localize`Un encadrant est nécessaire pour le cours` };
     }
-    const datesOk = !this.vm.editModeSerie ? !!this.dateValue : (!!this.serieDateDebut && !!this.serieDateFin && this.serieDateDebut <= this.serieDateFin);
-    this.vm.isValid = this.rNom.key && this.rProf.key && datesOk && !!this.mapper.calculerHeureFin(this.seance?.heure_debut, this.seance?.duree_seance);
+    const datesOk = !this.vm.editModeSerie ? !!this.dateValue : (!!parseDateInput(this.serieDateDebut) && !!parseDateInput(this.serieDateFin) && this.serieDateDebut <= this.serieDateFin);
+    const quota = this.seance.nb_essai_possible;
+    const quotaOk = !this.seance.essai_possible || quota == null || (Number.isInteger(quota) && quota >= 0);
+    this.vm.isValid = this.rNom.key && this.rProf.key && datesOk && !!this.heureFin && quotaOk;
   }
 
   onTypeChange(): void {
@@ -278,6 +302,7 @@ export class SeanceEditorComponent implements OnInit, OnChanges {
 
     this.seance.nom = cours.nom ?? this.seance.nom;
     this.seance.cours_nom = cours.nom ?? '';
+    this.horaireAvantJournee = null;
     this.seance.heure_debut = cours.heure ?? this.seance.heure_debut;
     this.seance.duree_seance = Number(cours.duree ?? this.seance.duree_seance);
     this.seance.lieu_id = Number(cours.lieu_id ?? 0);
@@ -308,8 +333,34 @@ export class SeanceEditorComponent implements OnInit, OnChanges {
     this.seance.lieu_nom = lieu?.value ?? '';
   }
 
+  private horaireAvantJournee: { seance: Seance_VM; heure: string; duree: number } | null = null;
+
+  get journeeEntiere(): boolean {
+    return estJourneeEntiere(this.seance);
+  }
+
+  onAllDayChange(checked: boolean): void {
+    if (checked && !this.journeeEntiere) {
+      this.horaireAvantJournee = {
+        seance: this.seance, heure: this.seance.heure_debut, duree: this.seance.duree_seance,
+      };
+      this.seance.heure_debut = '00:00';
+      this.seance.duree_seance = 1440;
+    } else if (!checked && this.journeeEntiere) {
+      const previous = this.horaireAvantJournee?.seance === this.seance ? this.horaireAvantJournee : null;
+      this.seance.heure_debut = previous?.heure || '09:00';
+      this.seance.duree_seance = previous?.duree ?? 60;
+      this.horaireAvantJournee = null;
+    }
+    this.onDureeChange();
+  }
+
+  get heureFin(): string {
+    return this.mapper.calculerHeureFin(this.seance.heure_debut, this.seance.duree_seance);
+  }
+
   onDureeChange(): void {
-    this.seance.heure_fin = this.mapper.calculerHeureFin(this.seance.heure_debut, this.seance.duree_seance);
+    this.seance.heure_fin = this.heureFin;
     this.checkall();
   }
 
@@ -359,7 +410,7 @@ export class SeanceEditorComponent implements OnInit, OnChanges {
     const result = new SeanceProfesseur_VM();
     result.seance_id = this.seance.id;
     result.statut = this.seance.statut;
-    result.minutes = this.seance.duree_seance;
+    result.minutes = minutesEncadrementParDefaut(this.seance);
     result.personne = { id: personneId, prenom, nom } as any;
     (result as any).prenom = prenom;
     (result as any).nom = nom;
@@ -379,7 +430,7 @@ export class SeanceEditorComponent implements OnInit, OnChanges {
 
   private buildWhatsappSurveyText(): string {
     const type = this.getType(this.seance.type_seance);
-    return `${type} ${this.seance.nom ?? ''} le ${this.formatDateFr(this.seance.date_seance)} à ${this.seance.heure_debut ?? ''} ${this.seance.rdv ?? ''}. Vous venez ?\nOui : ${this.buildShortLink(1)}\nNon : ${this.buildShortLink(0)}`;
+    return `${type} ${this.seance.nom ?? ''} le ${this.formatDateFr(this.seance.date_seance)} ${this.journeeEntiere ? $localize`(journée entière)` : 'à ' + (this.seance.heure_debut ?? '')} ${this.seance.rdv ?? ''}. Vous venez ?\nOui : ${this.buildShortLink(1)}\nNon : ${this.buildShortLink(0)}`;
   }
 
   private buildShortLink(reponse: 0 | 1): string {

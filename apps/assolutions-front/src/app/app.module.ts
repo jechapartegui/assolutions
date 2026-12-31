@@ -21,6 +21,8 @@ import { SeanceEditorComponent } from './seance-editor/seance-editor.component';
 import { SeanceListComponent } from './seance-list/seance-list.component';
 import { CoursEditorComponent } from './cours-editor/cours-editor.component';
 import { CoursListComponent } from './cours-list/cours-list.component';
+import { GroupPickerComponent } from './component/group-picker/group-picker.component';
+import { ListPanelComponent } from './component/list-panel/list-panel.component';
 import { AdherentListComponent } from './adherent/list/adherent-list.component';
 import { AdherentEditorComponent } from './adherent/detail/adherent-editor.component';
 import { MailTemplatePreviewComponent } from './mail-template-preview/mail-template-preview.component';
@@ -30,7 +32,7 @@ import { AddInfoEditorComponent } from './add-info-editor/add-info-editor.compon
 import { AddinfoListAdminComponent } from './addinfo-list-admin/addinfo-list-admin.component';
 import { DashboardComponent } from './tdb/dashboard.component';
 import { MenuAdminComponent } from './menu-admin/menu-admin.component';
-import { AdminProjectComponent } from './admin-project/admin-project.component';
+import { DataEsPickerComponent } from './component/data-es-picker/data-es-picker.component';
 import { LieuComponent } from './lieu/lieu.component';
 import { SaisonComponent } from './saison/saison.component';
 import { CompteBancaireComponent } from './compte-bancaire/compte-bancaire.component';
@@ -45,16 +47,13 @@ import { StockComponent } from './stock/stock.component';
 import { ComptabiliteComponent } from './comptabilite/comptabilite.component';
 import { OperationsComponent } from './operations/operations.component';
 import { LieuSelectorComponent } from './component/lieu-selector/lieu-selector.component';
-import { CreerCompteComponent } from './creer-compte/creer-compte.component';
 import { InscriptionComponent } from './inscription/inscription.component';
 import { DossierDocumentUploadComponent } from './souscription/dossier-document-upload.component';
 import { PayerBoxDirective } from './souscription/payer-box.directive';
 import { SouscriptionTunnelComponent } from './souscription/souscription-tunnel.component';
 import { MedicalProofEditorComponent } from './medical-proof-editor/medical-proof-editor.component';
 import { HelpComponent } from './help/help.component';
-import { PublicLandingComponent } from './public-landing/public-landing.component';
 import { CopyTextDirective } from './directives/copy-text.directive';
-import { AdherentSelfGroupsDirective } from './directives/adherent-self-groups.directive';
 import { RiderScrollHintsDirective } from './directives/rider-scroll-hints.directive';
 import { DateFrMaskDirective } from './directives/date-fr-mask.directive';
 import { CraComponent } from './cra/cra.component';
@@ -73,9 +72,7 @@ import { CoursStore } from '../store/cours.store';
   declarations: [
     AppComponent,
     LoginComponent,
-    PublicLandingComponent,
     MenuComponent,
-    CreerCompteComponent,
     PersonneSelectorComponent,
     LieuSelectorComponent,
     ContratProfComponent,
@@ -104,11 +101,12 @@ import { CoursStore } from '../store/cours.store';
     DashboardComponent,
     CompteBancaireComponent,
     MenuAdminComponent,
-    AdminProjectComponent,
     NotifJechaComponent,
     DureeHHMMPipe,
     AdherentComponent,
     AdherentListComponent,
+    ListPanelComponent,
+    GroupPickerComponent,
     AdherentEditorComponent,
     GroupeComponent,
     AddInfoEditorComponent,
@@ -120,7 +118,6 @@ import { CoursStore } from '../store/cours.store';
     MedicalProofEditorComponent,
     HelpComponent,
     CopyTextDirective,
-    AdherentSelfGroupsDirective,
     RiderScrollHintsDirective,
     DateFrMaskDirective,
     CraComponent,
@@ -128,6 +125,7 @@ import { CoursStore } from '../store/cours.store';
   ],
   imports: [
     BrowserModule,
+    DataEsPickerComponent,
     HttpClientModule,
     FormsModule,
     ReactiveFormsModule,

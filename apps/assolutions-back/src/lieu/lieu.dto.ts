@@ -1,4 +1,6 @@
-﻿import { IsBoolean, IsOptional, IsString, MaxLength } from 'class-validator';
+﻿import { IsBoolean, IsOptional, IsString, MaxLength, Matches } from 'class-validator';
+
+import { DATA_ES_ID_PATTERN } from '@shared/lib/data-es';
 
 export class CreateLieuDto {
   @IsString()
@@ -11,6 +13,12 @@ export class CreateLieuDto {
   @IsOptional()
   @IsBoolean()
   public?: boolean;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(32)
+  @Matches(DATA_ES_ID_PATTERN)
+  data_es_id?: string | null;
 }
 
 export class UpdateLieuDto {
@@ -26,4 +34,10 @@ export class UpdateLieuDto {
   @IsOptional()
   @IsBoolean()
   public?: boolean;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(32)
+  @Matches(DATA_ES_ID_PATTERN)
+  data_es_id?: string | null;
 }

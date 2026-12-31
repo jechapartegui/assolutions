@@ -1,3 +1,5 @@
+import { ElementRef, inject } from '@angular/core';
+import { revealFormFeedback } from '../../services/form-feedback';
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ErrorService } from '../../services/error.service';
@@ -10,9 +12,12 @@ import { Groupe } from '@shared/index';
   standalone: false,
   selector: 'app-groupe',
   templateUrl: './groupe.component.html',
-  styleUrls: ['./groupe.component.css'],
+  styleUrls: ['../../record-form.css', '../../list-ui.css', './groupe.component.css', '../../action-buttons.css'],
 })
 export class GroupeComponent implements OnInit {
+  private readonly feedbackHost = inject<ElementRef<HTMLElement>>(ElementRef);
+  private revealError(): void { revealFormFeedback(this.feedbackHost.nativeElement); }
+  formError = '';
   constructor(
     public readonly groupeStore: GroupeStore,
     private readonly router: Router,
@@ -22,6 +27,13 @@ export class GroupeComponent implements OnInit {
 
   get vm() {
     return this.groupeStore.vm();
+  }
+
+  groupSearch = '';
+  get filteredGroups(): Groupe[] {
+    const normalize = (s: string) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const tokens = normalize(this.groupSearch).trim().split(/\s+/).filter(Boolean);
+    return this.vm.groupes.filter(g => tokens.every(t => normalize(g.nom).includes(t)));
   }
 
   get saisonId(): number {
@@ -134,6 +146,8 @@ export class GroupeComponent implements OnInit {
   }
 
   async saveGroupe(): Promise<void> {
+    if (this.vm.loading) return;
+    this.formError = '';
     const errorService = ErrorService.instance;
     try {
       await this.groupeStore.saveEdit();
@@ -141,9 +155,7 @@ export class GroupeComponent implements OnInit {
         errorService.OKMessage($localize`Sauvegarde du groupe`),
       );
     } catch (e) {
-      errorService.emitChange(
-        errorService.CreateError($localize`Sauvegarde du groupe`, e),
-      );
+      this.formError = errorService.getMessage(e); this.revealError();
     }
   }
 

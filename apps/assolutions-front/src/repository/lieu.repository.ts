@@ -34,6 +34,10 @@ export class LieuRepository {
     return this.mapper.toLieuVm(updated);
   }
 
+  async refreshReference(id: number): Promise<Lieu_VM> {
+    return this.mapper.toLieuVm(await this.lieuApi.refreshReference(id));
+  }
+
   async deleteLieu(id: number): Promise<void> {
     await this.lieuApi.remove(id);
   }

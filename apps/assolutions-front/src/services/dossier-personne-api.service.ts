@@ -65,6 +65,13 @@ export class DossierPersonneApiService {
     return this.api.POST<PreuveMedicale>('/preuves-medicales', dto);
   }
 
+  cancelQs(personId: number, seasonId: number, proofId: number): Promise<{ ok: boolean }> {
+    return this.api.POST<{ ok: boolean }>(
+      `/preuves-medicales/personne/${Number(personId)}/saison/${Number(seasonId)}/qs-sport/${Number(proofId)}/annuler`,
+      {},
+    );
+  }
+
   evaluateMedicalProof(
     personId: number,
     seasonId: number,

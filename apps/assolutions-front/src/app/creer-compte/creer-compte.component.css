@@ -1,12 +1,8 @@
-:host {
-  display: block;
-  width: 100%;
-  min-height: calc(100vh - var(--app-topbar-height, 52px));
-}
+:host {display:block;width:100%;min-height:0;max-height:100%;overflow:auto;height:auto;}
 
 .login-wrapper {
   width: 100%;
-  min-height: calc(100vh - var(--app-topbar-height, 52px));
+  flex:1; min-height:0;
   padding: 2rem 1rem;
   box-sizing: border-box;
 
@@ -43,7 +39,7 @@
 
 .login-header .title {
   line-height: 1.15;
-  letter-spacing: 0.03em;
+  letter-spacing: -.025em;
   white-space: normal;
   word-break: normal;
 }
@@ -100,3 +96,4 @@
     padding: 1.5rem;
   }
 }
+.public-workspace:not(.embedded-signup){min-height:100dvh}.embedded-signup{min-height:0}.embedded-signup .login-wrapper{padding:.75rem 0}.login-logo{color:var(--as-brand,#087c72)}.login-body .notification.is-info{background:var(--as-ui-bg,#f5f7f9)!important;color:var(--as-ui-text,#132d36)!important;border:1px solid var(--as-ui-border,#dce5e9)}.login-header .subtitle{margin-top:.4rem}

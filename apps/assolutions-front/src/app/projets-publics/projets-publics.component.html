@@ -1,0 +1,35 @@
+<main class="public-workspace as-space"><header class="public-nav"><a class="public-brand" href="/public/"><img src="assets/assolutions.png" width="38" height="38" alt=""><span i18n="@@onboarding.v2.47">AsSolutions</span></a><nav class="public-nav-actions"><a class="public-nav-link" href="/public/"><span i18n="@@public147.presentation">Présentation</span></a><a class="button as-action-add" routerLink="/demarrer"><span i18n="@@public147.createAction">Créer mon association</span></a><a class="button as-action-neutral" routerLink="/login"><span i18n="@@public147.login">Se connecter</span></a></nav></header>
+
+  <section class="public-container directory-panel">
+    <div class="public-title"><h1 i18n="@@directory.title">Rejoindre une association</h1>
+    <p class="mb-4" i18n="@@directory.intro">Choisissez votre association ou votre club pour créer un compte et rejoindre son espace.</p></div>
+    <div class="field directory-search">
+      <label class="label" for="projectSearch" i18n="@@directory.search">Rechercher un club</label>
+      <input class="input" type="search" id="projectSearch" [(ngModel)]="search"
+        placeholder="Nom ou activité" i18n-placeholder="@@directory.searchPlaceholder" />
+    </div>
+
+    <p *ngIf="loading" role="status" class="py-4" i18n="@@directory.loading">Chargement des projets…</p>
+    <div *ngIf="!loading && failed" class="notification is-warning is-light" role="alert">
+      <p i18n="@@directory.error">Impossible de charger les projets publics pour le moment.</p>
+      <button class="button as-action-neutral is-small mt-2" type="button" (click)="load()" i18n="@@directory.retry">Réessayer</button>
+    </div>
+    <ng-container *ngIf="!loading && !failed">
+      <p *ngIf="!visibleProjects.length" class="py-4" role="status" i18n="@@directory.empty">Aucun projet public ne correspond à votre recherche.</p>
+      <div class="directory-grid">
+        <article class="as-surface directory-project" *ngFor="let project of visibleProjects">
+          <div class="project-identity"><span class="project-avatar" [style.backgroundColor]="accent(project)" aria-hidden="true"></span><div>
+            <h2 class="title is-6 mb-1">{{ project.nom }}</h2>
+            <p *ngIf="project.activite" class="is-size-7">{{ project.activite }}</p>
+          </div></div>
+          <a class="button as-action-add is-fullwidth mt-3"
+            [routerLink]="['/creer-compte']" [queryParams]="{ project_id: project.id }"
+            i18n="@@directory.join">Rejoindre</a>
+        </article>
+      </div>
+    </ng-container>
+
+    <p class="help mt-4" i18n="@@directory.existingAccount">Déjà un compte ? Connectez-vous et rejoignez un autre projet depuis Mon compte.</p>
+    <a class="button as-action-neutral mt-2" [routerLink]="['/login']" [queryParams]="{ redirect: '/mon-compte' }" i18n="@@directory.myAccount">Accéder à mon compte</a>
+  </section>
+<footer class="public-footer"><a href="/public/" i18n="@@onboarding.v2.47">AsSolutions</a><a href="/confidentialite/" i18n="@@legal.privacy">Politique de confidentialité</a><a href="/conditions/" i18n="@@legal.terms">Conditions d'utilisation</a><a href="mailto:assolutions.club@gmail.com"><span i18n="@@public147.contact">Contact</span></a></footer></main>

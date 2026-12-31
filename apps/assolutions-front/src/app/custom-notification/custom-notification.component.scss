@@ -63,3 +63,23 @@
   }
 }
 
+
+
+/* Errors must not be truncated, even on touch screens where hover is unavailable. */
+.stickyNotificationArea { max-height: 60vh; overflow-y: auto; }
+.notification.stickyNotification.is-danger {
+  position: relative;
+  padding: .65rem 2rem .65rem .8rem;
+  max-height: none;
+  overflow: visible;
+  cursor: default;
+  line-height: 1.45;
+}
+.notification.stickyNotification.is-danger span {
+  display: inline;
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+}
+.notification.stickyNotification.is-danger .delete { position: absolute; top: .45rem; right: .45rem; }

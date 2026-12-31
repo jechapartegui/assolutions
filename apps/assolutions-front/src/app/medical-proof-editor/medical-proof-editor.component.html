@@ -1,45 +1,79 @@
 <section class="medical-proof-editor">
-  <div class="medical-status" [class.is-ok]="evaluation?.eligible">
-    <i class="fas" [ngClass]="evaluation?.eligible ? 'fa-check-circle' : 'fa-circle-exclamation'"></i>
+  <p class="help" role="status" *ngIf="loading && !ready" i18n="@@medical.loading">Chargement de la situation médicale…</p>
+  <div class="medical-status" *ngIf="ready" [class.is-ok]="evaluation?.eligible" role="status">
+    <i class="fas" [ngClass]="evaluation?.eligible ? 'fa-check-circle' : 'fa-circle-exclamation'" aria-hidden="true"></i>
     <span>{{ evaluation?.message || 'Situation médicale à renseigner' }}</span>
   </div>
-
-  <div class="medical-history" *ngIf="showHistory && proofs.length">
-    <div class="medical-history-item" *ngFor="let proof of proofs">
-      <div><strong>{{ proofLabel(proof) }}</strong><small>{{ proof.date_document | date:'dd/MM/yyyy' }}</small></div>
-      <span class="tag" [ngClass]="proof.valide ? 'is-success is-light' : 'is-light'">{{ proof.valide ? 'Valide' : 'Archivé' }}</span>
-    </div>
+  <div class="medical-load-error" *ngIf="loadFailed">
+    <p class="help is-danger" i18n="@@medical.verifyError">Impossible de vérifier les justificatifs. Réessayez avant d’en ajouter un.</p>
+    <button class="button as-action-neutral" type="button" [disabled]="loading" (click)="reload()" i18n="@@medical.retry">Réessayer</button>
   </div>
 
-  <div class="field mt-4">
-    <label class="label" i18n>Justificatif</label>
-    <div class="select is-fullwidth"><select [(ngModel)]="type"><option value="QS_SPORT" i18n>Questionnaire de santé en ligne</option><option value="CERTIFICAT" i18n>Certificat médical</option></select></div>
-  </div>
-
-  <ng-container *ngIf="type === 'QS_SPORT'">
-    <div class="notification is-info is-light is-size-7" i18n>
-      Répondez vous-même aux questions. Les réponses détaillées ne sont pas enregistrées : Assolutions conserve uniquement l'attestation finale.
+  <ng-container *ngIf="ready">
+    <div class="medical-actions" *ngIf="!formType">
+      <button *ngIf="!currentSeasonQs" class="button as-action-add" type="button" [disabled]="!canAddQs" (click)="openForm('QS_SPORT')">
+        <span class="icon"><i class="fas fa-plus" aria-hidden="true"></i></span><span i18n="@@medical.addQs">Ajouter un QS Sport</span>
+      </button>
+      <div *ngIf="currentSeasonQs as qs" class="medical-current">
+        <div>
+          <strong i18n="@@medical.currentQs">QS Sport enregistré pour la saison</strong>
+          <p class="help">{{ qs.date_document | date:'dd/MM/yyyy' }} · {{ qsResultLabel(qs) }}</p>
+        </div>
+        <button class="button as-action-remove" type="button" [disabled]="loading" (click)="cancelQs()">
+          <span class="icon"><i class="fas fa-xmark" aria-hidden="true"></i></span><span i18n="@@medical.cancelQs">Annuler le QS Sport</span>
+        </button>
+      </div>
+      <button class="button as-action-add" type="button" [disabled]="loading" (click)="openForm('CERTIFICAT')">
+        <span class="icon"><i class="fas fa-plus" aria-hidden="true"></i></span><span i18n="@@medical.addCertificate">Ajouter un certificat médical</span>
+      </button>
     </div>
-    <div class="qs-question" *ngFor="let question of qsQuestions; let i=index">
-      <div><strong>{{ i + 1 }}.</strong> {{ question }}</div>
-      <div class="buttons has-addons mt-2">
-        <button type="button" class="button is-small" [class.is-selected]="qsAnswers[i] === false" [class.is-success]="qsAnswers[i] === false" (click)="setQsAnswer(i,false)" i18n>NON</button>
-        <button type="button" class="button is-small" [class.is-selected]="qsAnswers[i] === true" [class.is-danger]="qsAnswers[i] === true" (click)="setQsAnswer(i,true)" i18n>OUI</button>
+
+    <div class="medical-proof-form" *ngIf="formType">
+      <h4 class="medical-form-title" *ngIf="formType === 'QS_SPORT'" i18n="@@medical.qsHeading">Questionnaire de santé</h4>
+      <ng-container *ngIf="formType === 'QS_SPORT'">
+        <p class="help" i18n="@@medical.privacy">Répondez vous-même aux questions. Les réponses détaillées ne sont pas enregistrées : Assolutions conserve uniquement l’attestation finale.</p>
+        <div class="qs-question" *ngFor="let question of qsQuestions; let i=index">
+          <p>{{ i + 1 }}. {{ question }}</p>
+          <div class="qs-answers">
+            <button type="button" class="button" [class.as-action-add]="qsAnswers[i] === false"
+              [attr.aria-pressed]="qsAnswers[i] === false" [disabled]="loading" (click)="setQsAnswer(i,false)" i18n>NON</button>
+            <button type="button" class="button" [class.as-action-remove]="qsAnswers[i] === true"
+              [class.qs-positive-selected]="qsAnswers[i] === true" [attr.aria-pressed]="qsAnswers[i] === true"
+              [disabled]="loading" (click)="setQsAnswer(i,true)" i18n>OUI</button>
+          </div>
+        </div>
+        <div class="notification is-success is-light" *ngIf="qsNegative" i18n><strong>Tout est NON.</strong> Vous pouvez valider l’attestation ; aucun questionnaire rempli ne sera stocké.</div>
+        <div class="notification is-warning is-light" *ngIf="qsHasPositive" i18n><strong>Au moins une réponse est OUI.</strong> Un certificat médical est nécessaire. Vous pouvez valider ce résultat puis déposer le certificat.</div>
+      </ng-container>
+
+      <ng-container *ngIf="formType === 'CERTIFICAT'">
+        <h4 class="medical-form-title" i18n>Certificat médical</h4>
+        <div class="medical-proof-grid">
+          <div class="field"><label class="label" i18n>Date</label><input class="input" type="date" [(ngModel)]="date" [disabled]="loading"></div>
+          <div class="field"><label class="label" i18n>Nom du médecin</label><input class="input" [(ngModel)]="doctorName" [disabled]="loading"></div>
+          <div class="field"><label class="label" i18n>RPPS</label><input class="input" [(ngModel)]="rpps" [disabled]="loading"></div>
+          <div class="field medical-file-field"><label class="label" i18n>Certificat *</label><input class="input" type="file" accept="application/pdf,image/*" (change)="onFileSelected($event)" [disabled]="loading"><p class="help" *ngIf="selectedFileName">{{ selectedFileName }}</p></div>
+        </div>
+      </ng-container>
+
+      <div class="field"><label class="label" i18n>Commentaire</label><textarea class="textarea" rows="2" [(ngModel)]="comment" [disabled]="loading"></textarea></div>
+      <div class="medical-actions">
+        <button class="button as-action-neutral" type="button" [disabled]="loading" (click)="cancelForm()" i18n="@@medical.cancelDraft">Annuler la saisie</button>
+        <button class="button as-action-add" type="button" [class.is-loading]="loading" [disabled]="!canSave" (click)="save()">
+          <ng-container *ngIf="formType === 'QS_SPORT'; else saveCertificate" i18n="@@medical.saveQs">Valider mon attestation</ng-container>
+          <ng-template #saveCertificate><span i18n="@@medical.saveCertificate">Enregistrer le certificat</span></ng-template>
+        </button>
       </div>
     </div>
-    <div class="notification is-success is-light" *ngIf="qsNegative" i18n><strong>Tout est NON.</strong> Vous pouvez valider l'attestation ; aucun questionnaire rempli ne sera stocké.</div>
-    <div class="notification is-warning is-light" *ngIf="qsHasPositive" i18n><strong>Au moins une réponse est OUI.</strong> Un certificat médical est nécessaire. Vous pouvez valider ce résultat puis déposer le certificat.</div>
-  </ng-container>
 
-  <ng-container *ngIf="type === 'CERTIFICAT'">
-    <div class="columns">
-      <div class="column"><label class="label" i18n>Date</label><input class="input" type="date" [(ngModel)]="date"></div>
-      <div class="column"><label class="label" i18n>Nom du médecin</label><input class="input" [(ngModel)]="doctorName"></div>
-      <div class="column"><label class="label" i18n>RPPS</label><input class="input" [(ngModel)]="rpps"></div>
-    </div>
-    <div class="field"><label class="label" i18n>Certificat *</label><input #fileInput class="input" type="file" accept="application/pdf,image/*" (change)="onFileSelected($event)"><p class="help" *ngIf="selectedFileName">{{ selectedFileName }}</p></div>
+    <details class="medical-history" *ngIf="showHistory && proofs.length">
+      <summary><span i18n="@@medical.history">Historique des justificatifs</span> ({{ proofs.length }})</summary>
+      <div class="medical-history-list">
+        <div class="medical-history-item" *ngFor="let proof of proofs">
+          <div><strong>{{ proofLabel(proof) }}</strong><small>{{ proof.date_document | date:'dd/MM/yyyy' }}</small></div>
+          <span class="medical-history-status" [class.is-current]="proof.valide && (proof.type_preuve === 'CERTIFICAT' || proof.saison_id === seasonId)">{{ proofStatus(proof) }}</span>
+        </div>
+      </div>
+    </details>
   </ng-container>
-
-  <div class="field"><label class="label" i18n>Commentaire</label><textarea class="textarea" rows="2" [(ngModel)]="comment"></textarea></div>
-  <button class="button is-primary" type="button" [class.is-loading]="loading" [disabled]="loading || !canSave" (click)="save()">{{ type === 'QS_SPORT' ? 'Valider mon attestation' : 'Enregistrer le certificat' }}</button>
 </section>

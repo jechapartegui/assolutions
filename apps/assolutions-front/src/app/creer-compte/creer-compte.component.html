@@ -1,7 +1,7 @@
-<div class="login-wrapper">
+<div class="public-workspace as-space" [class.embedded-signup]="!publicPage"><ng-container *ngIf="publicPage"><header class="public-nav"><a class="public-brand" href="/public/"><img src="assets/assolutions.png" width="38" height="38" alt=""><span i18n="@@onboarding.v2.47">AsSolutions</span></a><nav class="public-nav-actions"><a class="public-nav-link" href="/public/"><span i18n="@@public147.presentation">Présentation</span></a><a class="public-nav-link" routerLink="/projets-publics"><span i18n="@@public147.join">Rejoindre un club</span></a><a class="button as-action-neutral" routerLink="/login"><span i18n="@@public147.login">Se connecter</span></a></nav></header></ng-container><div class="login-wrapper">
   <div class="columns is-centered">
     <div class="column is-11-mobile is-8-tablet is-5-desktop is-4-widescreen">
-      <div class="box login-card">
+      <div class="as-surface login-card">
         <!-- HEADER -->
         <header class="login-header has-text-centered">
           <div class="login-logo">
@@ -16,7 +16,8 @@
         </header>
 
         <!-- FORM -->
-        <section class="login-body">
+        <section class="login-body" (input)="clearFeedback()" (change)="clearFeedback()">
+          <div class="as-form-feedback" role="alert" *ngIf="formError">{{ formError }}</div>
           <div *ngIf="projectId" class="notification is-info is-light">
             <span class="icon mr-1"><i class="fas fa-diagram-project"></i></span>
             <strong i18n>Projet associé :</strong>
@@ -33,6 +34,7 @@
           <div *ngIf="!rProject.key" class="notification is-warning is-light">
             {{ rProject.value }}
           </div>
+          <a *ngIf="publicPage && !projectId" class="button as-action-neutral" routerLink="/projets-publics"><span i18n="@@public147.join">Rejoindre un club</span></a>
 
           <!-- Email -->
           <div class="field">
@@ -40,7 +42,7 @@
             <p class="control has-icons-left has-icons-right">
               <input
                 id="createEmail"
-                [class]="VM.isLoginValid ? 'input' : 'input is-danger'"
+                class="input" [class.is-danger]="emailError" [attr.aria-invalid]="emailError ? 'true' : null" [attr.aria-describedby]="emailError ? 'createEmail-error' : null"
                 type="email"
                 placeholder="vous@exemple.fr"
                 i18n-placeholder
@@ -58,6 +60,7 @@
             </p>
           </div>
 
+          <p id="createEmail-error" class="as-field-error" *ngIf="emailError" i18n="@@feedback150.emailSimple">Saisissez une adresse email valide.</p>
           <!-- Choix mot de passe -->
           <div class="field">
             <label class="checkbox">
@@ -75,7 +78,7 @@
             <label class="label is-small" for="createPassword" i18n>Mot de passe</label>
             <p class="control has-icons-left has-icons-right">
               <input
-                id="createPassword"
+                id="createPassword" [attr.aria-invalid]="!VM.isPasswordValid ? 'true' : null" [attr.aria-describedby]="!VM.isPasswordValid ? 'createPassword-error' : null"
                 [class]="VM.isPasswordValid ? 'input' : 'input is-danger'"
                 type="password"
                 placeholder="••••••••"
@@ -91,7 +94,7 @@
                 <i class="fas fa-check"></i>
               </span>
             </p>
-            <p class="help is-danger" *ngIf="!VM.isPasswordValid" i18n>
+            <p id="createPassword-error" class="as-field-error" *ngIf="!VM.isPasswordValid" i18n>
               Le mot de passe doit contenir au moins 8 caractères et un nombre.
             </p>
           </div>
@@ -101,9 +104,9 @@
         <footer class="login-footer">
           <p class="control stack-3">
             <button
-              class="button is-success is-light btn-mobile btn-elevated btn-lg btn-block-mobile"
+              class="button as-action-add btn-block-mobile"
               [class.is-loading]="loading"
-              [disabled]="!VM.isValid || loading"
+              [disabled]="loading || projectLoading"
               (click)="CreerCompte()"
               i18n
             >
@@ -112,7 +115,7 @@
 
             <button
               type="button"
-              class="btn-link has-text-centered"
+              class="button as-action-neutral"
               (click)="RetourLogin()"
               i18n
             >
@@ -124,3 +127,5 @@
     </div>
   </div>
 </div>
+
+<ng-container *ngIf="publicPage"><footer class="public-footer"><a href="/public/" i18n="@@onboarding.v2.47">AsSolutions</a><a href="/confidentialite/" i18n="@@legal.privacy">Politique de confidentialité</a><a href="/conditions/" i18n="@@legal.terms">Conditions d'utilisation</a><a href="mailto:assolutions.club@gmail.com"><span i18n="@@public147.contact">Contact</span></a></footer></ng-container></div>

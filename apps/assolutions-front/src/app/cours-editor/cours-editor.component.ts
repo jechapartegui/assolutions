@@ -1,6 +1,8 @@
+import { ElementRef, inject } from '@angular/core';
+import { revealFormFeedback } from '../../services/form-feedback';
 import { Component, EventEmitter, Input, OnChanges, OnInit, Output, SimpleChanges } from '@angular/core';
 import { ValidationItem } from '@shared/lib/autres.interface';
-import { Cours_VM, PersonneLight_VM } from '@shared/index';
+import { calculerHeureFin, Cours_VM, PersonneLight_VM } from '@shared/index';
 import { ContratProfDataStore } from '../../data-store/contrat-prof-data.store';
 import { ErrorService } from '../../services/error.service';
 import { CoursPageVm } from '../../vm/cours-page.vm';
@@ -9,7 +11,7 @@ import { CoursStore } from '../../store/cours.store';
 @Component({
   selector: 'app-cours-editor',
   templateUrl: './cours-editor.component.html',
-  styleUrls: ['./cours-editor.component.css'],
+  styleUrls: ['../../record-form.css', './cours-editor.component.css', '../../planning-form.css', '../../action-buttons.css'],
   standalone: false,
 })
 export class CoursEditorComponent implements OnInit, OnChanges {
@@ -18,6 +20,17 @@ export class CoursEditorComponent implements OnInit, OnChanges {
   @Output() back = new EventEmitter<void>();
 
   public saving = false;
+  private readonly feedbackHost = inject<ElementRef<HTMLElement>>(ElementRef);
+  private revealError(): void { revealFormFeedback(this.feedbackHost.nativeElement); }
+  attempted = false;
+  formError = '';
+  get validationMessages(): string[] {
+    if (!this.attempted || !this.cours) return [];
+    const messages = [this.rNom, this.rProf].filter(item => !item.key).map(item => item.value);
+    if (!this.heureFin) messages.push($localize`:@@feedback150.time:Vérifiez l’heure de début et la durée.`);
+
+    return messages;
+  }
   public currentProfId: number | null = null;
   public profDispo: any[] = [];
   public rNom: ValidationItem = { key: true, value: '' };
@@ -52,13 +65,20 @@ export class CoursEditorComponent implements OnInit, OnChanges {
   }
 
   get lieuxDisponibles() { return this.vm?.refs?.listeLieu ?? []; }
-  get groupesDisponibles() { return this.vm?.refs?.listeGroupe ?? []; }
+  get groupesDisponibles() {
+    const season = this.cours?.saison_id || this.vm?.activeSaison?.id;
+    return (this.vm?.refs?.listeGroupe ?? []).filter(g => g.saison_id === season);
+  }
+  get heureFin(): string { return calculerHeureFin(this.cours.heure, this.cours.duree); }
   get joursDisponibles() { return this.vm?.refs?.liste_jour_filter ?? []; }
 
   async save(): Promise<void> {
     const errorService = ErrorService.instance;
+    if (this.saving || !this.cours) return;
+    this.attempted = true;
+    this.formError = '';
     this.checkall();
-    if (!this.vm.isValid || !this.cours || this.saving) return;
+    if (!this.vm.isValid) { this.revealError(); return; }
 
     const wasExisting = (this.cours.id ?? 0) > 0;
     this.saving = true;
@@ -70,13 +90,8 @@ export class CoursEditorComponent implements OnInit, OnChanges {
         ),
       );
       this.back.emit();
-    } catch (err: any) {
-      errorService.emitChange(
-        errorService.CreateError(
-          $localize`Sauvegarder le cours`,
-          err?.message ?? $localize`Erreur inconnue`,
-        ),
-      );
+    } catch (err: unknown) {
+      this.formError = errorService.getMessage(err); this.revealError();
     } finally {
       this.saving = false;
     }
@@ -200,7 +215,7 @@ export class CoursEditorComponent implements OnInit, OnChanges {
         value: $localize`Un professeur responsable est nécessaire pour le cours`,
       };
     }
-    this.vm.isValid = this.rNom.key && this.rProf.key;
+    this.vm.isValid = this.rNom.key && this.rProf.key && !!this.heureFin;
   }
 
   onLieuChange(): void {
