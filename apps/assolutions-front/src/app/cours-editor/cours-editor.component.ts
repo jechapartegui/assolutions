@@ -1,3 +1,5 @@
+import { ElementRef, inject } from '@angular/core';
+import { revealFormFeedback } from '../../services/form-feedback';
 import { Component, EventEmitter, Input, OnChanges, OnInit, Output, SimpleChanges } from '@angular/core';
 import { ValidationItem } from '@shared/lib/autres.interface';
 import { calculerHeureFin, Cours_VM, PersonneLight_VM } from '@shared/index';
@@ -18,6 +20,8 @@ export class CoursEditorComponent implements OnInit, OnChanges {
   @Output() back = new EventEmitter<void>();
 
   public saving = false;
+  private readonly feedbackHost = inject<ElementRef<HTMLElement>>(ElementRef);
+  private revealError(): void { revealFormFeedback(this.feedbackHost.nativeElement); }
   attempted = false;
   formError = '';
   get validationMessages(): string[] {
@@ -74,7 +78,7 @@ export class CoursEditorComponent implements OnInit, OnChanges {
     this.attempted = true;
     this.formError = '';
     this.checkall();
-    if (!this.vm.isValid) return;
+    if (!this.vm.isValid) { this.revealError(); return; }
 
     const wasExisting = (this.cours.id ?? 0) > 0;
     this.saving = true;
@@ -87,7 +91,7 @@ export class CoursEditorComponent implements OnInit, OnChanges {
       );
       this.back.emit();
     } catch (err: unknown) {
-      this.formError = errorService.getMessage(err);
+      this.formError = errorService.getMessage(err); this.revealError();
     } finally {
       this.saving = false;
     }

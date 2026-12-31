@@ -1,3 +1,5 @@
+import { ElementRef, inject } from '@angular/core';
+import { revealFormFeedback } from '../../services/form-feedback';
 import { ErrorService } from '../../services/error.service';
 import { parseDateInput } from '@shared/index';
 import { Component, OnInit } from '@angular/core';
@@ -14,6 +16,8 @@ import { ExcelColumn, ExcelExportService } from '../../services/excel-export.ser
 })
 export class SaisonComponent implements OnInit {
   saving = false;
+  private readonly feedbackHost = inject<ElementRef<HTMLElement>>(ElementRef);
+  private revealError(): void { revealFormFeedback(this.feedbackHost.nativeElement); }
   attempted = false;
   formError = '';
   resetFeedback(): void { this.attempted = false; this.formError = ''; }
@@ -121,10 +125,10 @@ export class SaisonComponent implements OnInit {
     if (this.saving || !this.Item) return;
     this.attempted = true;
     this.formError = '';
-    if (!this.canSave) return;
+    if (!this.canSave) { this.revealError(); return; }
     this.saving = true;
     try { await this.store.saveEditedSaison(); this.resetFeedback(); }
-    catch (error) { this.formError = ErrorService.instance.getMessage(error); }
+    catch (error) { this.formError = ErrorService.instance.getMessage(error); this.revealError(); }
     finally { this.saving = false; }
   }
 

@@ -60,7 +60,7 @@
           </header>
 
           <div class="groupe-edit-content as-record-body" (input)="formError = ''" (change)="formError = ''">
-            <div class="as-form-feedback" role="alert" *ngIf="formError">{{ formError }}</div>
+            <div class="as-form-feedback" tabindex="-1" role="alert" *ngIf="formError">{{ formError }}</div>
             <section class="as-record-section">
               <h2 class="as-record-section-title" i18n>Informations générales</h2>
             <div class="columns is-multiline is-variable is-2 mb-0">

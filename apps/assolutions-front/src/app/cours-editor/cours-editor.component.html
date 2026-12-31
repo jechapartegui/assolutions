@@ -38,7 +38,7 @@
   <div *ngIf="saving" class="notification is-info is-light as-record-notice" i18n>Sauvegarde du cours en cours…</div>
 
   <div class="cours-editor-body as-record-body" (input)="formError = ''" (change)="formError = ''">
-    <div class="as-form-feedback" role="alert" *ngIf="(validationMessages.length || formError)">
+    <div class="as-form-feedback" tabindex="-1" role="alert" *ngIf="(validationMessages.length || formError)">
       <strong i18n="@@feedback150.saveFix">Enregistrement impossible.</strong>
       <p *ngIf="formError">{{ formError }}</p>
       <ul *ngIf="validationMessages.length"><li *ngFor="let message of validationMessages">{{ message }}</li></ul>

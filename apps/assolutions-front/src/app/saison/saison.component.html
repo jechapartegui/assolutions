@@ -233,7 +233,7 @@
       </header>
 
       <div class="detail-content as-record-body as-record-grid as-record-grid--compact" *ngIf="Item" (input)="formError = ''" (change)="formError = ''">
-        <div class="as-form-feedback" role="alert" *ngIf="edit && (validationMessages.length || formError)">
+        <div class="as-form-feedback" tabindex="-1" role="alert" *ngIf="edit && (validationMessages.length || formError)">
           <strong i18n="@@feedback150.saveFix">Enregistrement impossible.</strong>
           <p *ngIf="formError">{{ formError }}</p>
           <ul *ngIf="validationMessages.length"><li *ngFor="let message of validationMessages">{{ message }}</li></ul>

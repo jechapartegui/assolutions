@@ -7,6 +7,7 @@ import { Component, ElementRef, OnDestroy } from '@angular/core';
 import { Router } from '@angular/router';
 import { BootstrapAddress, BootstrapLanguage, BootstrapVenue, normalizeBootstrapOptions, suggestedSeason, projectAccent, isFrenchCountry, DEFAULT_PROJECT_COLOR } from '@shared/lib/onboarding-plan';
 import { OnboardingApiService } from '../../services/onboarding-api.service';
+import { revealFormFeedback } from '../../services/form-feedback';
 import { FieldIssue, FieldIssues, onboardingIssues, onboardingServerIssues } from './onboarding-feedback';
 import { ApiError } from '../../services/api-client.service';
 import { FrenchAddressSuggestion, searchFrenchAddresses } from '../../services/french-address.service';
@@ -79,15 +80,7 @@ export class PublicLandingComponent implements OnDestroy {
     };
     return labels[field] ?? field;
   }
-  focusField(field?: string): void {
-    // Defer until Angular has rendered the feedback and re-enabled the form.
-    setTimeout(() => {
-      const target = field ? this.host.nativeElement.querySelector<HTMLElement>('#' + field) : this.host.nativeElement.querySelector<HTMLElement>('.as-form-feedback');
-      if (!target) return;
-      target.focus({ preventScroll: true });
-      target.scrollIntoView({ block: 'center' });
-    });
-  }
+  focusField(field?: string): void { revealFormFeedback(this.host.nativeElement, field); }
   private issueMessage(issue: FieldIssue): string {
     switch (issue) {
       case 'required': return $localize`:@@feedback150.required:Ce champ est obligatoire.`;

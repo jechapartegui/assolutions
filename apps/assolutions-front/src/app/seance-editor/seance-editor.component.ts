@@ -1,3 +1,5 @@
+import { ElementRef, inject } from '@angular/core';
+import { revealFormFeedback } from '../../services/form-feedback';
 import { dateInputValue, parseDateInput } from '@shared/index';
 import { Component, EventEmitter, Input, OnChanges, OnInit, Output, SimpleChanges, ViewChild } from '@angular/core';
 import { Router } from '@angular/router';
@@ -27,6 +29,8 @@ export class SeanceEditorComponent implements OnInit, OnChanges {
   @ViewChild('addInfoEditor') addInfoEditor?: AddInfoEditorComponent;
 
   saving = false;
+  private readonly feedbackHost = inject<ElementRef<HTMLElement>>(ElementRef);
+  private revealError(): void { revealFormFeedback(this.feedbackHost.nativeElement); }
   attempted = false;
   formError = '';
   get validationMessages(): string[] {
@@ -151,7 +155,7 @@ export class SeanceEditorComponent implements OnInit, OnChanges {
     this.attempted = true;
     this.formError = '';
     this.checkall();
-    if (!this.vm.isValid) return;
+    if (!this.vm.isValid) { this.revealError(); return; }
 
     this.saving = true;
     try {
@@ -185,7 +189,7 @@ export class SeanceEditorComponent implements OnInit, OnChanges {
       this.store.closeEditor();
       this.back.emit();
     } catch (error: unknown) {
-      this.formError = errors.getMessage(error);
+      this.formError = errors.getMessage(error); this.revealError();
     } finally {
       this.saving = false;
     }

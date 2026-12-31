@@ -203,7 +203,7 @@
 
       <div class="detail-content as-record-body as-record-grid as-record-grid--compact" *ngIf="Item">
         <p class="as-form-feedback data-es-full" *ngIf="dataEsError" role="alert">{{dataEsError}}</p>
-        <div class="as-form-feedback" role="alert" *ngIf="edit && attempted && !vm.isValid" i18n="@@feedback150.venueName">Le nom du lieu doit contenir au moins 5 caractères.</div>
+        <div class="as-form-feedback" tabindex="-1" role="alert" *ngIf="edit && attempted && !vm.isValid" i18n="@@feedback150.venueName">Le nom du lieu doit contenir au moins 5 caractères.</div>
         <section class="box detail-box as-record-section data-es-full" *ngIf="edit || Item.data_es_id">
           <app-data-es-picker [selected]="Item.data_es ?? null" [selectedId]="Item.data_es_id ?? null" [initialCommune]="Item.adresse?.City || ''" [preferredName]="Item.nom" [unavailableIds]="linkedElsewhere" [readOnly]="!edit" [refreshable]="Item.id > 0" [busy]="saving" (equipmentSelected)="chooseDataEs($event)" (unlink)="unlinkDataEs()" (refreshRequested)="refreshDataEs()"></app-data-es-picker>
           <p *ngIf="edit && Item.id > 0" class="help" i18n="@@dataes149.preserveLocal">Le nom et l’adresse du club restent modifiables indépendamment du référentiel. Les cours et séances sont conservés.</p>

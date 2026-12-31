@@ -1,3 +1,5 @@
+import { ElementRef, inject } from '@angular/core';
+import { revealFormFeedback } from '../../../services/form-feedback';
 import {
   Component,
   EventEmitter,
@@ -73,6 +75,8 @@ export class AdherentEditorComponent implements OnInit, OnChanges, OnDestroy {
   selectedGroupeId: number | null = null;
   private groupsChanged = false;
 
+  private readonly feedbackHost = inject<ElementRef<HTMLElement>>(ElementRef);
+  private revealError(): void { revealFormFeedback(this.feedbackHost.nativeElement); }
   attempted = false;
   formError = '';
   get validationMessages(): string[] {
@@ -1003,7 +1007,7 @@ export class AdherentEditorComponent implements OnInit, OnChanges, OnDestroy {
 
     if (!adherent) return;
 
-    if (!vm?.isValid) return;
+    if (!vm?.isValid) { this.revealError(); return; }
 
     if (!this.hasCompte()) {
       errorService.emitChange(
@@ -1051,7 +1055,7 @@ export class AdherentEditorComponent implements OnInit, OnChanges, OnDestroy {
 
       this.back.emit();
     } catch (err: unknown) {
-      this.formError = errorService.getMessage(err);
+      this.formError = errorService.getMessage(err); this.revealError();
     } finally {
       this.loading = false;
     }

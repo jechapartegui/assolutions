@@ -1,3 +1,5 @@
+import { ElementRef, inject } from '@angular/core';
+import { revealFormFeedback } from '../../services/form-feedback';
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { Lieu_VM } from '@shared/lib/lieu.interface';
@@ -16,6 +18,8 @@ import { ExcelColumn, ExcelExportService } from '../../services/excel-export.ser
 export class LieuComponent implements OnInit {
   saving = false;
   dataEsError = '';
+  private readonly feedbackHost = inject<ElementRef<HTMLElement>>(ElementRef);
+  private revealError(): void { revealFormFeedback(this.feedbackHost.nativeElement); }
   attempted = false;
   get linkedElsewhere(): string[] { return this.vm.list.filter(lieu => lieu.id !== this.Item?.id && !!lieu.data_es_id).map(lieu => lieu.data_es_id!); }
   constructor(public store: LieuStore,private readonly excel: ExcelExportService, private readonly route: ActivatedRoute) {}
@@ -101,11 +105,11 @@ export class LieuComponent implements OnInit {
 
   async save(): Promise<void> {
     this.attempted = true;
-    if (!this.canSave) return;
+    if (!this.canSave) { this.revealError(); return; }
     this.saving = true;
     this.dataEsError = '';
     try { await this.store.saveEditedLieu(); this.attempted = false; }
-    catch (error) { this.dataEsError = this.errorMessage(error); }
+    catch (error) { this.dataEsError = this.errorMessage(error); this.revealError(); }
     finally { this.saving = false; }
   }
 

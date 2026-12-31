@@ -491,6 +491,12 @@ export class LoginComponent implements OnInit {
       const mr = await this.login_serv_nest.login(this.VM.compte.login, this.VM.mdp_requis ? this.VM.compte.password : '');
       await this.openSession(mr);
     } catch (error: unknown) {
+      const code = error instanceof Error ? error.message : '';
+      if (code === 'ACTIVATION_EMAIL_RESENT') {
+        errorService.emitChange(errorService.CreateError(this.action, error));
+        this.VM.check_login = { key: false, value: '' };
+        return;
+      }
       this.formError = errorService.getMessage(error);
       this.VM.check_login = { key: false, value: this.formError };
       this.resetProjectCaches();
