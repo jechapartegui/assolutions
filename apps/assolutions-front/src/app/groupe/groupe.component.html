@@ -9,13 +9,13 @@
       <aside class="groupe-list-panel">
         <app-list-panel>
           <div list-title class="as-list-heading"><h1><span i18n>Groupes</span><span class="as-list-count">{{ filteredGroups.length }} / {{ vm.groupes.length }}</span></h1></div>
-          <div list-actions class="as-list-actions"><button class="button as-action-add" type="button" (click)="groupeStore.startCreate()" [disabled]="vm.loading"><i class="fas fa-plus" aria-hidden="true"></i><span i18n>Créer</span></button></div>
+          <div list-actions class="as-list-actions"><button class="button as-action-add" type="button" (click)="formError = ''; groupeStore.startCreate()" [disabled]="vm.loading"><i class="fas fa-plus" aria-hidden="true"></i><span i18n>Créer</span></button></div>
           <div list-filters class="as-list-filters filters-open"><div class="as-list-filter-group as-list-search"><label for="group-search" i18n>Rechercher un groupe</label><div class="as-list-search-wrap"><i class="fas fa-search" aria-hidden="true"></i><input id="group-search" type="search" class="input" [(ngModel)]="groupSearch" placeholder="Nom" i18n-placeholder /></div></div></div>
           <div list-content class="groupe-list-items">
             <button *ngFor="let groupe of filteredGroups" class="groupe-list-item" type="button"
                     [class.is-active]="vm.selectedGroupeId === groupe.id" [class.is-full]="isCapacityReached(groupe)"
                     [attr.aria-current]="vm.selectedGroupeId === groupe.id ? 'true' : null"
-                    (click)="groupeStore.selectGroupe(groupe.id)">
+                    (click)="formError = ''; groupeStore.selectGroupe(groupe.id)">
               <span class="groupe-list-name">{{ groupe.nom }}</span>
               <span class="as-list-tag" [class.group-capacity-full]="isCapacityReached(groupe)">{{ countMembersLabel(groupe) }}</span>
             </button>
@@ -41,7 +41,7 @@
                 class="button as-action-add"
                 type="button"
                 (click)="saveGroupe()"
-                [disabled]="!edit.nom?.trim() || vm.loading"
+                [disabled]="vm.loading"
               >
                 <span class="icon"><i class="fas fa-floppy-disk"></i></span>
                 <span>{{ edit.id ? 'Enregistrer' : 'Créer le groupe' }}</span>
@@ -50,7 +50,7 @@
               <button
                 class="button as-action-neutral"
                 type="button"
-                (click)="groupeStore.cancelEdit()"
+                (click)="formError = ''; groupeStore.cancelEdit()"
                 [disabled]="vm.loading"
               >
                 <span class="icon"><i class="fas fa-xmark"></i></span>
@@ -59,7 +59,8 @@
             </div>
           </header>
 
-          <div class="groupe-edit-content as-record-body">
+          <div class="groupe-edit-content as-record-body" (input)="formError = ''" (change)="formError = ''">
+            <div class="as-form-feedback" role="alert" *ngIf="formError">{{ formError }}</div>
             <section class="as-record-section">
               <h2 class="as-record-section-title" i18n>Informations générales</h2>
             <div class="columns is-multiline is-variable is-2 mb-0">
@@ -211,7 +212,7 @@
               <button
                 class="button as-action-edit"
                 type="button"
-                (click)="groupeStore.startEdit(groupe)"
+                (click)="formError = ''; groupeStore.startEdit(groupe)"
               >
                 <span class="icon"><i class="fas fa-pen"></i></span>
                 <span i18n>Modifier</span>

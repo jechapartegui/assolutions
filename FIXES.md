@@ -176,3 +176,12 @@ Un formulaire initialise au choix l’identité (couleur et langue), l’adresse
 | 149 | Recherche et rattachement facultatif des équipements sportifs Data ES dans les lieux et l’initialisation d’un projet | GH #149 | Open |
 
 Migration additive obligatoire avant livraison du backend : `database/migrations/20261231_fix149_data_es.sql`. Recette : `docs/data-es-recette.md`. Aucun import massif ni changement des lieux existants.
+
+
+## Fix 150 — en développement
+
+| Fix | Objet fonctionnel | Issue | État |
+|---:|---|---:|---|
+| 150 | Erreurs visibles dans les formulaires : création de projet, authentification, fiches principales et notifications lisibles | GH #150 | Open |
+
+Règles métier conservées ; les erreurs de saisie et de sauvegarde sont affichées localement, sans perdre les données. Les notifications d’erreur ne sont plus tronquées. Chargement différé de l’administration projet pour préserver le budget initial du front. Aucune migration SQL et aucun changement backend.

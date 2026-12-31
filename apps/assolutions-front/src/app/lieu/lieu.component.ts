@@ -16,6 +16,7 @@ import { ExcelColumn, ExcelExportService } from '../../services/excel-export.ser
 export class LieuComponent implements OnInit {
   saving = false;
   dataEsError = '';
+  attempted = false;
   get linkedElsewhere(): string[] { return this.vm.list.filter(lieu => lieu.id !== this.Item?.id && !!lieu.data_es_id).map(lieu => lieu.data_es_id!); }
   constructor(public store: LieuStore,private readonly excel: ExcelExportService, private readonly route: ActivatedRoute) {}
 
@@ -68,36 +69,42 @@ export class LieuComponent implements OnInit {
   }
 
   create(): void {
+    this.attempted = false;
     this.dataEsError = '';
     this.store.createLieu();
   }
 
   editLieu(lieu: Lieu_VM): void {
+    this.attempted = false;
     this.dataEsError = '';
     this.store.editLieu(lieu.id);
   }
 
   retour(): void {
+    this.attempted = false;
     if (this.saving) return;
     this.dataEsError = '';
     this.store.cancelEdit();
   }
 
   cancel(): void {
+    this.attempted = false;
     if (this.saving) return;
     this.dataEsError = '';
     this.store.cancelEdit();
   }
 
   setEditMode(): void {
+    this.attempted = false;
     this.store.setEditMode(true);
   }
 
   async save(): Promise<void> {
+    this.attempted = true;
     if (!this.canSave) return;
     this.saving = true;
     this.dataEsError = '';
-    try { await this.store.saveEditedLieu(); }
+    try { await this.store.saveEditedLieu(); this.attempted = false; }
     catch (error) { this.dataEsError = this.errorMessage(error); }
     finally { this.saving = false; }
   }
@@ -149,6 +156,7 @@ export class LieuComponent implements OnInit {
   }
 
   updateNom(value: string): void {
+    this.dataEsError = '';
     this.store.patchEditedLieu({ nom: value });
   }
 

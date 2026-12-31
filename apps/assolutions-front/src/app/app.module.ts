@@ -32,7 +32,6 @@ import { AddInfoEditorComponent } from './add-info-editor/add-info-editor.compon
 import { AddinfoListAdminComponent } from './addinfo-list-admin/addinfo-list-admin.component';
 import { DashboardComponent } from './tdb/dashboard.component';
 import { MenuAdminComponent } from './menu-admin/menu-admin.component';
-import { AdminProjectComponent } from './admin-project/admin-project.component';
 import { DataEsPickerComponent } from './component/data-es-picker/data-es-picker.component';
 import { LieuComponent } from './lieu/lieu.component';
 import { SaisonComponent } from './saison/saison.component';
@@ -102,7 +101,6 @@ import { CoursStore } from '../store/cours.store';
     DashboardComponent,
     CompteBancaireComponent,
     MenuAdminComponent,
-    AdminProjectComponent,
     NotifJechaComponent,
     DureeHHMMPipe,
     AdherentComponent,

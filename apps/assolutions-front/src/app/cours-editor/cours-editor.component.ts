@@ -18,6 +18,15 @@ export class CoursEditorComponent implements OnInit, OnChanges {
   @Output() back = new EventEmitter<void>();
 
   public saving = false;
+  attempted = false;
+  formError = '';
+  get validationMessages(): string[] {
+    if (!this.attempted || !this.cours) return [];
+    const messages = [this.rNom, this.rProf].filter(item => !item.key).map(item => item.value);
+    if (!this.heureFin) messages.push($localize`:@@feedback150.time:Vérifiez l’heure de début et la durée.`);
+
+    return messages;
+  }
   public currentProfId: number | null = null;
   public profDispo: any[] = [];
   public rNom: ValidationItem = { key: true, value: '' };
@@ -61,8 +70,11 @@ export class CoursEditorComponent implements OnInit, OnChanges {
 
   async save(): Promise<void> {
     const errorService = ErrorService.instance;
+    if (this.saving || !this.cours) return;
+    this.attempted = true;
+    this.formError = '';
     this.checkall();
-    if (!this.vm.isValid || !this.cours || this.saving) return;
+    if (!this.vm.isValid) return;
 
     const wasExisting = (this.cours.id ?? 0) > 0;
     this.saving = true;
@@ -74,13 +86,8 @@ export class CoursEditorComponent implements OnInit, OnChanges {
         ),
       );
       this.back.emit();
-    } catch (err: any) {
-      errorService.emitChange(
-        errorService.CreateError(
-          $localize`Sauvegarder le cours`,
-          err?.message ?? $localize`Erreur inconnue`,
-        ),
-      );
+    } catch (err: unknown) {
+      this.formError = errorService.getMessage(err);
     } finally {
       this.saving = false;
     }

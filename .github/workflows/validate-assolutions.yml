@@ -62,6 +62,9 @@ jobs:
       - name: Test French address, native dates and record UI
         run: node --test scripts/tests/french-address.test.cjs scripts/tests/birth-date.test.cjs scripts/tests/record-ui.test.cjs
 
+      - name: Test local form feedback
+        run: node --test scripts/tests/form-feedback.test.cjs
+
       - name: Build frontend preprod
         run: npm run build:front:preprod
 

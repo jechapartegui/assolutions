@@ -15,7 +15,6 @@ import { ShortLinkRedirectComponent } from './short-link-redirect/short-link-red
 import { GroupeComponent } from './groupe/groupe.component';
 import { DashboardComponent } from './tdb/dashboard.component';
 import { MenuAdminComponent } from './menu-admin/menu-admin.component';
-import { AdminProjectComponent } from './admin-project/admin-project.component';
 import { AddinfoListAdminComponent } from './addinfo-list-admin/addinfo-list-admin.component';
 import { LieuComponent } from './lieu/lieu.component';
 import { SaisonComponent } from './saison/saison.component';
@@ -68,7 +67,7 @@ const routes: Routes = [
   { path: 'cra', component: CraComponent, canActivate: [AuthGuard], data: { auth: { requireProf: true } } },
   { path: 'cra-admin', component: CraAdminComponent, canActivate: [AuthGuard], data: ADMIN_ONLY },
   { path: 'menu-admin', component: MenuAdminComponent, canActivate: [AuthGuard], data: ADMIN_ONLY },
-  { path: 'admin-projet', component: AdminProjectComponent, canActivate: [AuthGuard], data: ADMIN_ONLY },
+  { path: 'admin-projet', loadComponent: () => import('./admin-project/admin-project.component').then(m => m.AdminProjectComponent), canActivate: [AuthGuard], data: ADMIN_ONLY },
   { path: 'addinfo-listes', component: AddinfoListAdminComponent, canActivate: [AuthGuard], data: ADMIN_ONLY },
   { path: 'lieu', component: LieuComponent, canActivate: [AuthGuard], data: ADMIN_ONLY },
   { path: 'saison', component: SaisonComponent, canActivate: [AuthGuard], data: ADMIN_ONLY },

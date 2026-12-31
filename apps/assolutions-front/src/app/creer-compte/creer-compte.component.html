@@ -16,7 +16,8 @@
         </header>
 
         <!-- FORM -->
-        <section class="login-body">
+        <section class="login-body" (input)="clearFeedback()" (change)="clearFeedback()">
+          <div class="as-form-feedback" role="alert" *ngIf="formError">{{ formError }}</div>
           <div *ngIf="projectId" class="notification is-info is-light">
             <span class="icon mr-1"><i class="fas fa-diagram-project"></i></span>
             <strong i18n>Projet associé :</strong>
@@ -41,7 +42,7 @@
             <p class="control has-icons-left has-icons-right">
               <input
                 id="createEmail"
-                [class]="VM.isLoginValid ? 'input' : 'input is-danger'"
+                class="input" [class.is-danger]="emailError" [attr.aria-invalid]="emailError ? 'true' : null" [attr.aria-describedby]="emailError ? 'createEmail-error' : null"
                 type="email"
                 placeholder="vous@exemple.fr"
                 i18n-placeholder
@@ -59,6 +60,7 @@
             </p>
           </div>
 
+          <p id="createEmail-error" class="as-field-error" *ngIf="emailError" i18n="@@feedback150.emailSimple">Saisissez une adresse email valide.</p>
           <!-- Choix mot de passe -->
           <div class="field">
             <label class="checkbox">
@@ -76,7 +78,7 @@
             <label class="label is-small" for="createPassword" i18n>Mot de passe</label>
             <p class="control has-icons-left has-icons-right">
               <input
-                id="createPassword"
+                id="createPassword" [attr.aria-invalid]="!VM.isPasswordValid ? 'true' : null" [attr.aria-describedby]="!VM.isPasswordValid ? 'createPassword-error' : null"
                 [class]="VM.isPasswordValid ? 'input' : 'input is-danger'"
                 type="password"
                 placeholder="••••••••"
@@ -92,7 +94,7 @@
                 <i class="fas fa-check"></i>
               </span>
             </p>
-            <p class="help is-danger" *ngIf="!VM.isPasswordValid" i18n>
+            <p id="createPassword-error" class="as-field-error" *ngIf="!VM.isPasswordValid" i18n>
               Le mot de passe doit contenir au moins 8 caractères et un nombre.
             </p>
           </div>
@@ -104,7 +106,7 @@
             <button
               class="button as-action-add btn-block-mobile"
               [class.is-loading]="loading"
-              [disabled]="!VM.isValid || loading"
+              [disabled]="loading || projectLoading"
               (click)="CreerCompte()"
               i18n
             >

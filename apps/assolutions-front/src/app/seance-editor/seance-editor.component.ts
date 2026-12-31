@@ -27,6 +27,18 @@ export class SeanceEditorComponent implements OnInit, OnChanges {
   @ViewChild('addInfoEditor') addInfoEditor?: AddInfoEditorComponent;
 
   saving = false;
+  attempted = false;
+  formError = '';
+  get validationMessages(): string[] {
+    if (!this.attempted || !this.seance) return [];
+    const messages = [this.rNom, this.rProf].filter(item => !item.key).map(item => item.value);
+    if (!this.heureFin) messages.push($localize`:@@feedback150.time:Vérifiez l’heure de début et la durée.`);
+    const datesOk = !this.vm.editModeSerie ? !!this.dateValue : (!!parseDateInput(this.serieDateDebut) && !!parseDateInput(this.serieDateFin) && this.serieDateDebut <= this.serieDateFin);
+    if (!datesOk) messages.push($localize`:@@feedback150.sessionDates:Vérifiez la date de la séance ou les dates de début et de fin de la série.`);
+    const quota = this.seance.nb_essai_possible;
+    if (this.seance.essai_possible && quota != null && (!Number.isInteger(quota) || quota < 0)) messages.push($localize`:@@feedback150.quota:Le nombre d’essais doit être un nombre entier positif ou nul.`);
+    return messages;
+  }
   calendriers: Calendrier[] = [];
   syncGoogleBusy = false;
   currentProfId: number | null = null;
@@ -135,8 +147,11 @@ export class SeanceEditorComponent implements OnInit, OnChanges {
 
   async save(): Promise<void> {
     const errors = ErrorService.instance;
+    if (this.saving || !this.seance) return;
+    this.attempted = true;
+    this.formError = '';
     this.checkall();
-    if (!this.vm.isValid || !this.seance || this.saving) return;
+    if (!this.vm.isValid) return;
 
     this.saving = true;
     try {
@@ -170,7 +185,7 @@ export class SeanceEditorComponent implements OnInit, OnChanges {
       this.store.closeEditor();
       this.back.emit();
     } catch (error: unknown) {
-      errors.emitChange(errors.CreateError($localize`Sauvegarder la séance`, error));
+      this.formError = errors.getMessage(error);
     } finally {
       this.saving = false;
     }

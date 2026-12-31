@@ -13,6 +13,7 @@ import { Groupe } from '@shared/index';
   styleUrls: ['../../record-form.css', '../../list-ui.css', './groupe.component.css', '../../action-buttons.css'],
 })
 export class GroupeComponent implements OnInit {
+  formError = '';
   constructor(
     public readonly groupeStore: GroupeStore,
     private readonly router: Router,
@@ -141,6 +142,8 @@ export class GroupeComponent implements OnInit {
   }
 
   async saveGroupe(): Promise<void> {
+    if (this.vm.loading) return;
+    this.formError = '';
     const errorService = ErrorService.instance;
     try {
       await this.groupeStore.saveEdit();
@@ -148,9 +151,7 @@ export class GroupeComponent implements OnInit {
         errorService.OKMessage($localize`Sauvegarde du groupe`),
       );
     } catch (e) {
-      errorService.emitChange(
-        errorService.CreateError($localize`Sauvegarde du groupe`, e),
-      );
+      this.formError = errorService.getMessage(e);
     }
   }
 

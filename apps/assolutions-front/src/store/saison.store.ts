@@ -190,9 +190,9 @@ export class SaisonStore {
       });
 
       return saved;
-    } catch {
+    } catch (error) {
       this.patch({ action: '' });
-      throw new Error('Sauvegarde de la saison impossible');
+      throw error;
     }
   }
 
