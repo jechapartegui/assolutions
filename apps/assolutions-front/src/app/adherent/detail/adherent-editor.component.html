@@ -38,7 +38,12 @@
     </div>
   </header>
 
-  <div class="adherent-editor-body">
+  <div class="adherent-editor-body" (input)="formError = ''" (change)="formError = ''">
+    <div class="as-form-feedback" tabindex="-1" role="alert" *ngIf="(validationMessages.length || formError)">
+      <strong i18n="@@feedback150.saveFix">Enregistrement impossible.</strong>
+      <p *ngIf="formError">{{ formError }}</p>
+      <ul *ngIf="validationMessages.length"><li *ngFor="let message of validationMessages">{{ message }}</li></ul>
+    </div>
     <div class="adherent-editor-grid">
       <div class="adherent-editor-col adherent-editor-col--main">
         <section class="box editor-box">

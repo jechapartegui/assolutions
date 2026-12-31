@@ -1,3 +1,5 @@
+import { ElementRef, inject } from '@angular/core';
+import { revealFormFeedback } from '../../../services/form-feedback';
 import {
   Component,
   EventEmitter,
@@ -73,6 +75,13 @@ export class AdherentEditorComponent implements OnInit, OnChanges, OnDestroy {
   selectedGroupeId: number | null = null;
   private groupsChanged = false;
 
+  private readonly feedbackHost = inject<ElementRef<HTMLElement>>(ElementRef);
+  private revealError(): void { revealFormFeedback(this.feedbackHost.nativeElement); }
+  attempted = false;
+  formError = '';
+  get validationMessages(): string[] {
+    return this.attempted ? [this.rNom, this.rPrenom, this.rDateNaissance, this.rCompte, this.rEmail, this.rPhone, this.rAdresse, this.rRepresentant].filter(item => !item.key).map(item => item.value) : [];
+  }
   public rNom: ValidationItem = { key: true, value: '' };
   public rPrenom: ValidationItem = { key: true, value: '' };
   public rDateNaissance: ValidationItem = { key: true, value: '' };
@@ -986,6 +995,9 @@ export class AdherentEditorComponent implements OnInit, OnChanges, OnDestroy {
   // ---------------------------------------------------------------------------
 
   async save(): Promise<void> {
+    if (this.loading) return;
+    this.attempted = true;
+    this.formError = '';
     const errorService = ErrorService.instance;
     const vm = this.currentVm;
     const adherent = this.adherent;
@@ -995,15 +1007,7 @@ export class AdherentEditorComponent implements OnInit, OnChanges, OnDestroy {
 
     if (!adherent) return;
 
-    if (!vm?.isValid) {
-      errorService.emitChange(
-        errorService.CreateError(
-          $localize`Sauvegarder l'adhérent`,
-          $localize`Certains champs obligatoires sont incomplets.`
-        )
-      );
-      return;
-    }
+    if (!vm?.isValid) { this.revealError(); return; }
 
     if (!this.hasCompte()) {
       errorService.emitChange(
@@ -1051,11 +1055,7 @@ export class AdherentEditorComponent implements OnInit, OnChanges, OnDestroy {
 
       this.back.emit();
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : $localize`Erreur inconnue`;
-
-      errorService.emitChange(
-        errorService.CreateError($localize`Sauvegarder l'adhérent`, message)
-      );
+      this.formError = errorService.getMessage(err); this.revealError();
     } finally {
       this.loading = false;
     }

@@ -26,7 +26,7 @@
         class="button as-action-add as-record-save"
         [class.is-loading]="saving"
         type="button"
-        [disabled]="!vm.isValid || saving"
+        [disabled]="saving"
         (click)="save()"
       >
         <span class="icon"><i class="fas fa-floppy-disk"></i></span>
@@ -52,7 +52,12 @@
     <span *ngIf="vm.editModeSerie" i18n> Les séances et leurs encadrants sont en cours de création, merci de patienter.</span>
   </div>
 
-  <div class="seance-editor-body as-record-body">
+  <div class="seance-editor-body as-record-body" (input)="formError = ''" (change)="formError = ''">
+    <div class="as-form-feedback" tabindex="-1" role="alert" *ngIf="(validationMessages.length || formError)">
+      <strong i18n="@@feedback150.saveFix">Enregistrement impossible.</strong>
+      <p *ngIf="formError">{{ formError }}</p>
+      <ul *ngIf="validationMessages.length"><li *ngFor="let message of validationMessages">{{ message }}</li></ul>
+    </div>
     <div class="seance-editor-grid as-record-grid">
       <div class="as-record-col">
       <section class="box editor-box as-record-section">

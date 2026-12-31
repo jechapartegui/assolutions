@@ -6,7 +6,8 @@
           <span>{{msg.object}}</span>&nbsp;: &nbsp;
           <span>{{msg.content}}</span>
         </div>
-        <div *ngIf="msg.color==2" class="notification stickyNotification is-danger" (click)="Close(msg)" [title]="msg.object + ' : ' + msg.content">
+        <div *ngIf="msg.color==2" class="notification stickyNotification is-danger" role="alert">
+          <button class="delete" type="button" aria-label="Fermer" i18n-aria-label="@@feedback150.close" (click)="Close(msg)"></button>
           <span>{{msg.object}}</span>&nbsp;: &nbsp;
           <span>{{msg.content}}</span>
         </div>

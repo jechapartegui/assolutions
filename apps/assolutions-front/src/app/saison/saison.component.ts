@@ -1,3 +1,7 @@
+import { ElementRef, inject } from '@angular/core';
+import { revealFormFeedback } from '../../services/form-feedback';
+import { ErrorService } from '../../services/error.service';
+import { parseDateInput } from '@shared/index';
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { SaisonStore } from '../../store/saison.store';
@@ -11,6 +15,22 @@ import { ExcelColumn, ExcelExportService } from '../../services/excel-export.ser
   styleUrls: ['../../record-form.css', './saison.component.css'],
 })
 export class SaisonComponent implements OnInit {
+  saving = false;
+  private readonly feedbackHost = inject<ElementRef<HTMLElement>>(ElementRef);
+  private revealError(): void { revealFormFeedback(this.feedbackHost.nativeElement); }
+  attempted = false;
+  formError = '';
+  resetFeedback(): void { this.attempted = false; this.formError = ''; }
+  get validationMessages(): string[] {
+    const item = this.Item;
+    if (!this.attempted || !item || !this.edit) return [];
+    const messages: string[] = [];
+    if ((item.nom ?? '').trim().length < 3) messages.push($localize`:@@feedback150.seasonName:Le nom de la saison doit contenir au moins 3 caractères.`);
+    if (!parseDateInput(item.date_debut) || !parseDateInput(item.date_fin)) messages.push($localize`:@@feedback150.seasonDates:Les deux dates de la saison doivent être valides.`);
+    else if (item.date_debut > item.date_fin) messages.push($localize`:@@feedback150.period:La date de fin doit être égale ou postérieure à la date de début.`);
+    if (item.saison_precedente === item.id) messages.push($localize`:@@feedback150.seasonPrevious:Une saison ne peut pas être sa propre saison précédente.`);
+    return messages;
+  }
   constructor(
     public store: SaisonStore,
     private readonly excel: ExcelExportService,
@@ -71,29 +91,45 @@ export class SaisonComponent implements OnInit {
   }
 
   create(): void {
+    if (this.saving) return;
+    this.resetFeedback();
     this.store.createSaison();
     if (this.guided) this.store.patchEditedSaison({ inscriptions_ouvertes: false });
   }
 
   editSaison(saison: Saison_VM): void {
+    if (this.saving) return;
+    this.resetFeedback();
     this.store.editSaison(saison.id);
   }
 
   retour(): void {
+    if (this.saving) return;
+    this.resetFeedback();
     this.store.cancelEdit();
   }
 
   cancel(): void {
+    if (this.saving) return;
+    this.resetFeedback();
     this.store.cancelEdit();
   }
 
   setEditMode(): void {
+    if (this.saving) return;
+    this.resetFeedback();
     this.store.setEditMode(true);
   }
 
-  save(): void {
-    if (!this.canSave) return;
-    this.store.saveEditedSaison();
+  async save(): Promise<void> {
+    if (this.saving || !this.Item) return;
+    this.attempted = true;
+    this.formError = '';
+    if (!this.canSave) { this.revealError(); return; }
+    this.saving = true;
+    try { await this.store.saveEditedSaison(); this.resetFeedback(); }
+    catch (error) { this.formError = ErrorService.instance.getMessage(error); this.revealError(); }
+    finally { this.saving = false; }
   }
 
   delete(saison: Saison_VM): void {

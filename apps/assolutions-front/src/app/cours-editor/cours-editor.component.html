@@ -20,7 +20,7 @@
       <button class="button as-action-neutral" type="button" [disabled]="saving" (click)="back.emit()">
         <span class="icon"><i class="fas fa-arrow-left"></i></span><span i18n>Retour</span>
       </button>
-      <button class="button as-action-add as-record-save" [class.is-loading]="saving" type="button" [disabled]="!vm.isValid || saving" (click)="save()">
+      <button class="button as-action-add as-record-save" [class.is-loading]="saving" type="button" [disabled]="saving" (click)="save()">
         <span class="icon"><i class="fas fa-floppy-disk"></i></span><span i18n>Sauvegarder</span>
       </button>
       <button *ngIf="cours.id > 0" class="button as-record-secondary as-action-edit" type="button" [disabled]="saving" (click)="modifierSerie()" aria-label="Modifier la série" i18n-aria-label title="Modifier la série" i18n-title>
@@ -37,7 +37,12 @@
 
   <div *ngIf="saving" class="notification is-info is-light as-record-notice" i18n>Sauvegarde du cours en cours…</div>
 
-  <div class="cours-editor-body as-record-body">
+  <div class="cours-editor-body as-record-body" (input)="formError = ''" (change)="formError = ''">
+    <div class="as-form-feedback" tabindex="-1" role="alert" *ngIf="(validationMessages.length || formError)">
+      <strong i18n="@@feedback150.saveFix">Enregistrement impossible.</strong>
+      <p *ngIf="formError">{{ formError }}</p>
+      <ul *ngIf="validationMessages.length"><li *ngFor="let message of validationMessages">{{ message }}</li></ul>
+    </div>
     <div class="cours-editor-grid as-record-grid">
       <div class="as-record-col">
       <section class="box editor-box as-record-section">

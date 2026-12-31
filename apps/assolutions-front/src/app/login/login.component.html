@@ -30,15 +30,16 @@
           </div>
 
           <!-- CORPS DU FORMULAIRE -->
-          <section class="login-body">
+          <section class="login-body" (input)="clearFeedback()">
+            <div class="as-form-feedback" role="alert" *ngIf="formError">{{ formError }}</div>
             <!-- Email -->
             <div class="field">
               <label class="label is-small" for="loginEmail" i18n>Email</label>
 
               <p *ngIf="!selectedLogin" class="control has-icons-left has-icons-right">
                 <input
-                  id="loginEmail"
-                  [class]="VM.isLoginValid || !VM.compte.login ? 'input' : 'input is-danger'"
+                  id="loginEmail" [attr.aria-invalid]="emailError ? 'true' : null" [attr.aria-describedby]="emailError ? 'loginEmail-error' : null"
+                  class="input" [class.is-danger]="emailError"
                   type="email" autocomplete="username" inputmode="email" autocapitalize="none"
                   placeholder="vous@exemple.fr"
                   i18n-placeholder
@@ -55,12 +56,13 @@
                 </span>
               </p>
 
+              <p id="loginEmail-error" class="as-field-error" *ngIf="!selectedLogin && emailError" i18n="@@feedback150.emailSimple">Saisissez une adresse email valide.</p>
               <p
                 *ngIf="selectedLogin"
                 class="login-selected-email"
               >
                 <span>{{ VM.compte.login }}</span>
-                <btn [type_button]="'AnnulerSmallLight'" (click)="selectedLogin=false; VM.mdp_requis=false"></btn>
+                <btn [type_button]="'AnnulerSmallLight'" (click)="changeEmail()"></btn>
               </p>
             </div>
 
@@ -145,7 +147,7 @@
                   *ngIf="resetMode"
                   type="button"
                   class="button as-action-add login-action"
-                  (click)="ValiderNouveauMotDePasse()"
+                  [disabled]="loading" (click)="ValiderNouveauMotDePasse()"
                   i18n
                 >
                   Continuer
@@ -156,7 +158,7 @@
                   <p class="control stack-3">
                     <button
                       *ngIf="!resetMode && (!store.isLoggedIn()) && !VM.mdp_requis"
-                      [disabled]="!VM.isValid"
+                      [disabled]="loading"
                       class="button as-action-add login-action"
                       (click)="Login()"
                       i18n
@@ -166,7 +168,7 @@
 
                     <button
                       *ngIf="!resetMode && VM.mdp_requis && !store.isLoggedIn()"
-                      [disabled]="!VM.isValid"
+                      [disabled]="loading"
                       class="button as-action-add login-action"
                       (click)="Login()"
                       i18n

@@ -1,7 +1,1 @@
-:host { display: block; }
-.public-directory { max-width: 1000px; margin: auto; padding: 1.25rem 1rem 2rem; }
-.directory-header { display: flex; justify-content: space-between; align-items: center; gap: .75rem; margin-bottom: 1.5rem; }
-.brand { display: flex; align-items: center; gap: .65rem; color: inherit; }
-.directory-panel { padding: clamp(1rem, 3vw, 2rem); }
-.directory-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: .8rem; }
-.directory-project { margin: 0; display: flex; flex-direction: column; justify-content: space-between; overflow-wrap: anywhere; }
+.directory-search{max-width:560px;margin:0 0 1.25rem}.directory-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:.9rem}.directory-project{display:flex;flex-direction:column;justify-content:space-between;padding:1.05rem;margin:0;min-width:0}.project-identity{display:flex;align-items:flex-start;gap:.75rem;min-width:0}.project-identity>div{min-width:0;overflow-wrap:anywhere}.project-avatar{width:2.5rem;height:2.5rem;border-radius:10px;flex:none;box-shadow:inset 0 0 0 1px #0002}.directory-project p{color:var(--as-ui-muted,#526977)}

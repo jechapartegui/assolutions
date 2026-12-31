@@ -620,3 +620,42 @@ app-login .box .button.btn-block-mobile {
     overscroll-behavior: contain;
   }
 }
+
+
+/* Fix 150 — Shared, local form feedback. Errors remain visible until corrected or retried. */
+.as-form-feedback {
+  box-sizing: border-box;
+  width: 100%;
+  grid-column: 1 / -1;
+  background: #fff3f3;
+  color: #842334;
+  border: 1px solid #e8b6bd;
+  border-left: 3px solid #ab3548;
+  border-radius: 9px;
+  padding: .8rem 1rem;
+  margin-bottom: .75rem;
+  font-size: .88rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.as-form-feedback strong { color: inherit; }
+.as-form-feedback ul { margin: .35rem 0 0 1.15rem; list-style: disc; }
+.as-form-feedback p { margin: .25rem 0 0; }
+.as-feedback-link {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: .15rem 0;
+}
+.as-field-error { color: #9f2940; font-size: .8rem; line-height: 1.4; margin-top: .35rem; overflow-wrap: anywhere; }
+.as-form-feedback:focus-visible, .as-feedback-link:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+[data-theme="dark"] .as-form-feedback, .theme-dark .as-form-feedback { color: #ffccd3; background: #482632; border-color: #9e5162; }
+[data-theme="dark"] .as-field-error, .theme-dark .as-field-error { color: #ffb5c3; }
+@media (prefers-color-scheme: dark) {
+  .as-form-feedback { color: #ffccd3; background: #482632; border-color: #9e5162; }
+  .as-field-error { color: #ffb5c3; }
+}

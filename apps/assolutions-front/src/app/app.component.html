@@ -39,7 +39,7 @@
 
           <div class="app-nav-account">
             <div class="app-project" *ngIf="store.hasProjet()" [title]="store.selectedProject()?.nom || defaultProjectLabel">
-              <i class="fa-solid fa-diagram-project" aria-hidden="true"></i>
+              <span class="project-color-dot" [style.backgroundColor]="selectedProjectAccent" aria-hidden="true"></span>
               <span>{{ store.selectedProject()?.nom || defaultProjectLabel }}</span>
             </div>
             <a *ngIf="!store.isAdmin()" class="app-nav-action app-account-link" [routerLink]="['/mon-compte']"

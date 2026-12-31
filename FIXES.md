@@ -150,6 +150,14 @@ Aucune migration SQL. Les contrôles d’accès, les actions de présence, les i
 
 Charte partagée des actions, formulaires, tableaux et cartes réservée aux routes admin historiques ; écrans déjà harmonisés et Super Admin préservés. Navigation par rôle et paramètres de routes existants conservés. Aucune migration SQL.
 
+## Fix 147 — en développement
+
+| Fix | Objet fonctionnel | Issue | État |
+|---:|---|---:|---|
+| 147 | Vitrine publique, annuaire et création de compte harmonisés ; création de projet enrichie | GH #147 | Open |
+
+Un formulaire initialise au choix l’identité (couleur et langue), l’adresse avec recherche IGN, le compte administrateur et une première saison/groupe/lieu. Transaction unique ; compte à activer, projet privé, inscriptions fermées et paiement manuel. Aucune migration SQL ; livraison front **et** back.
+
 ## Règle de livraison à partir du Fix 77
 
 1. **Fix N = issue GitHub #N** ;
@@ -160,3 +168,20 @@ Charte partagée des actions, formulaires, tableaux et cartes réservée aux rou
 6. les autres Fix ne doivent pas être embarqués discrètement dans le même commit ;
 7. une fois validé/livré, l'issue est fermée `completed` et les SHA sont ajoutés ici ;
 8. le prochain sujet fonctionnel prend le prochain numéro GitHub disponible, qui devient automatiquement son numéro de Fix.
+
+## Fix 149 — en développement
+
+| Fix | Objet fonctionnel | Issue | État |
+|---:|---|---:|---|
+| 149 | Recherche et rattachement facultatif des équipements sportifs Data ES dans les lieux et l’initialisation d’un projet | GH #149 | Open |
+
+Migration additive obligatoire avant livraison du backend : `database/migrations/20261231_fix149_data_es.sql`. Recette : `docs/data-es-recette.md`. Aucun import massif ni changement des lieux existants.
+
+
+## Fix 150 — en développement
+
+| Fix | Objet fonctionnel | Issue | État |
+|---:|---|---:|---|
+| 150 | Erreurs visibles dans les formulaires : création de projet, authentification, fiches principales et notifications lisibles | GH #150 | Open |
+
+Règles métier conservées ; les erreurs de saisie et de sauvegarde sont affichées localement, sans perdre les données. Les notifications d’erreur ne sont plus tronquées. Chargement différé de l’administration projet pour préserver le budget initial du front. Aucune migration SQL et aucun changement backend.

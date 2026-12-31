@@ -227,12 +227,17 @@
           <button type="button" class="button is-light" *ngIf="!edit" (click)="retour()"><span class="icon" aria-hidden="true"><i class="fas fa-arrow-left"></i></span><span i18n>Retour</span></button>
           <button type="button" class="button is-primary is-light " *ngIf="Item.id > 0 && !Item.active" (click)="setActive(Item)"><span class="icon" aria-hidden="true"><i class="fas fa-check"></i></span><span i18n>Définir comme active</span></button>
           <button type="button" class="button is-primary " *ngIf="Item.id > 0 && !edit" (click)="setEditMode()"><span class="icon" aria-hidden="true"><i class="fas fa-pen"></i></span><span i18n>Modifier</span></button>
-          <button type="button" class="button is-primary as-record-save" *ngIf="edit" [disabled]="!canSave" (click)="save()"><span class="icon" aria-hidden="true"><i class="fas fa-check"></i></span><span i18n>Sauvegarder</span></button>
+          <button type="button" class="button is-primary as-record-save" *ngIf="edit" [disabled]="saving" [class.is-loading]="saving" (click)="save()"><span class="icon" aria-hidden="true"><i class="fas fa-check"></i></span><span i18n>Sauvegarder</span></button>
           
         </div>
       </header>
 
-      <div class="detail-content as-record-body as-record-grid as-record-grid--compact" *ngIf="Item">
+      <div class="detail-content as-record-body as-record-grid as-record-grid--compact" *ngIf="Item" (input)="formError = ''" (change)="formError = ''">
+        <div class="as-form-feedback" tabindex="-1" role="alert" *ngIf="edit && (validationMessages.length || formError)">
+          <strong i18n="@@feedback150.saveFix">Enregistrement impossible.</strong>
+          <p *ngIf="formError">{{ formError }}</p>
+          <ul *ngIf="validationMessages.length"><li *ngFor="let message of validationMessages">{{ message }}</li></ul>
+        </div>
         <section class="box detail-box as-record-section">
           <h2 class="subtitle is-6 has-text-primary mb-3" i18n>
             Informations générales

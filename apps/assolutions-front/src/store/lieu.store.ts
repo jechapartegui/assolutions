@@ -200,10 +200,20 @@ private readonly state = signal<LieuPageVm>({
       });
 
       return saved;
-    } catch {
+    } catch (error) {
       this.patch({ action: '' });
-      throw new Error('Sauvegarde du lieu impossible');
+      throw error;
     }
+  }
+
+  async refreshDataEs(id: number): Promise<void> {
+    const updated = await this.lieuDataStore.refreshReference(id);
+    const list = this.upsert(this.state().list, updated);
+    this.patch({
+      list,
+      filteredList: this.mapper.applyFilterAndSort(list, this.state().filterNom, this.state().selectedSort, this.state().selectedSortSens),
+      ...(this.state().editLieu?.id === id && this.state().readonly ? {editLieu: updated} : {}),
+    });
   }
 
   async deleteLieu(id: number): Promise<void> {
@@ -266,6 +276,9 @@ private readonly state = signal<LieuPageVm>({
     for (const item of source) {
       const copy = this.mapper.clone(item);
       copy.id = 0;
+      // A local copy cannot claim the same national equipment a second time.
+      copy.data_es_id = null;
+      copy.data_es = null;
       copy.nom = `${item.nom} (copie)`;
 
       const created = await this.lieuDataStore.create(copy);
@@ -347,7 +360,7 @@ private readonly state = signal<LieuPageVm>({
   }
 
   formatAdresse(adresse: Adresse): string {
-    return `${adresse.Street}, ${adresse.PostCode} ${adresse.City}`;
+    return [adresse?.Street, [adresse?.PostCode, adresse?.City].filter(Boolean).join(' '), adresse?.Country].filter(Boolean).join(', ');
   }
 
   private patch(patch: Partial<LieuPageVm>): void {
