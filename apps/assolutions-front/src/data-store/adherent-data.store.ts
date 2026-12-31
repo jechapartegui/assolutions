@@ -179,10 +179,10 @@ export class AdherentDataStore {
     }
   }
 
-  async create(vm: AdherentDetail_VM, saisonId: number): Promise<AdherentDetail_VM> {
+  async create(vm: AdherentDetail_VM, saisonId: number, syncGroups = true): Promise<AdherentDetail_VM> {
     this.setLoading(true);
     try {
-      const saved = await this.repository.createAdherent(vm, Number(saisonId));
+      const saved = await this.repository.createAdherent(vm, Number(saisonId), syncGroups);
       this.upsertDetail(saved, Number(saisonId));
       this.upsertOne(this.toListItem(saved, Number(saisonId)), 'partial');
       this.invalidateFull();
@@ -195,10 +195,10 @@ export class AdherentDataStore {
     }
   }
 
-  async update(vm: AdherentDetail_VM, saisonId: number): Promise<AdherentDetail_VM> {
+  async update(vm: AdherentDetail_VM, saisonId: number, syncGroups = true): Promise<AdherentDetail_VM> {
     this.setLoading(true);
     try {
-      const saved = await this.repository.updateAdherent(vm, Number(saisonId));
+      const saved = await this.repository.updateAdherent(vm, Number(saisonId), syncGroups);
       this.upsertDetail(saved, Number(saisonId));
       this.upsertOne(this.toListItem(saved, Number(saisonId)), 'partial');
       return saved;
@@ -303,6 +303,16 @@ export class AdherentDataStore {
       error: null,
       lastLoadedAt: Date.now(),
     }));
+  }
+
+  replaceGroupesLocal(personneId: number, saisonId: number, groupes: LienGroupe_VM[]): void {
+    if (this.activeSaisonId() !== saisonId) return;
+    this.entitiesSig.update(items => items[personneId]
+      ? { ...items, [personneId]: Object.assign(new AdherentListItem_VM(), items[personneId], { groupesActifs: groupes.map(g => ({ ...g })) }) }
+      : items);
+    this.detailsSig.update(items => items[personneId]
+      ? { ...items, [personneId]: Object.assign(new AdherentDetail_VM(), items[personneId], { groupesParSaison: groupes.map(g => ({ ...g })) }) }
+      : items);
   }
 
   addGroupeLocal(personneId: number, groupe: { id: number; nom: string }): void {

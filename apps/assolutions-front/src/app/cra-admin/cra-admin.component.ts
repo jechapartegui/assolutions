@@ -1,11 +1,22 @@
 import { Component, OnInit } from '@angular/core';
+import { estJourneeEntiere } from '@shared/lib/seance.interface';
 import { CraAdminRow, CraApiService, CraLine, CraManualLine, CraReturn, CraSession, CraView } from '../../services/cra-api.service';
 
 type DraftLine = Omit<CraLine, 'quantite'|'taux'> & { quantite:number|null; taux:number|null; sessionId?:number };
 
-@Component({selector:'app-cra-admin',templateUrl:'./cra-admin.component.html',styleUrls:['./cra-admin.component.css'],standalone:false})
+@Component({selector:'app-cra-admin',templateUrl:'./cra-admin.component.html',styleUrls: ['../../workspace-ui.css', '../../cra-ui.css', './cra-admin.component.css', '../../action-buttons.css'],standalone:false})
 export class CraAdminComponent implements OnInit {
+  readonly estJourneeEntiere = estJourneeEntiere;
   rows:CraAdminRow[]=[];
+  search='';
+  statusFilter='';
+  get filteredRows():CraAdminRow[]{
+    const normalize=(value:string)=>String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+    const words=normalize(this.search).trim().split(/\s+/).filter(Boolean);
+    return this.rows.filter(row=>(!this.statusFilter||row.statut===this.statusFilter)&&words.every(word=>normalize(row.professeur).includes(word)));
+  }
+  get selectedProfessor(){return this.rows.find(row=>row.id===this.selected?.id)?.professeur??'';}
+  statusClass(s:string){return s==='VALIDE_CLUB'||s==='FACTURE'?'is-success':s==='SOUMIS'?'is-info':s==='BROUILLON'?'is-warning':'is-light';}
   selected:CraView|null=null;
   loading=true;
   opening=false;
@@ -98,7 +109,7 @@ export class CraAdminComponent implements OnInit {
   chooseSession(id:number|null){
     this.selectedSessionId=id;
     const session=this.sessions.find(s=>s.seance_id===id);
-    if(session)this.sessionQty=Number((Number(session.duree_seance)/60).toFixed(2));
+    if(session)this.sessionQty=estJourneeEntiere(session) ? null : Number((Number(session.duree_seance)/60).toFixed(2));
   }
   get canAddManual(){
     return this.validAmount(this.manual.quantite,this.manual.taux)&&!!this.manual.libelle.trim()&&this.manual.date>=this.periodMin&&this.manual.date<=this.periodMax;

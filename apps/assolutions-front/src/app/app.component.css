@@ -1,209 +1,15 @@
 :host {
   --app-topbar-height: 52px;
-  --app-bottombar-height: 60px;
+  --app-bottombar-height: 64px;
   display: block;
   height: 100%;
 }
-
-.app-shell {
-  min-height: 100%;
-}
-
-.app-navbar {
-  position: sticky;
-  top: 0;
-  z-index: 100;
-}
-
-.navbar {
-  min-height: var(--app-topbar-height);
-  height: var(--app-topbar-height);
-  backdrop-filter: blur(10px);
-  background: rgba(255, 255, 255, 0.94) !important;
-  border-bottom: 1px solid rgba(15, 23, 42, 0.06);
-  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
-}
-
-.navbar-brand,
-.navbar-item,
-.navbar-link {
-  min-height: var(--app-topbar-height);
-}
-
-.navbar-item.is-selected {
-  color: var(--bulma-primary, #00d1b2) !important;
-  font-weight: 800;
-}
-
-.navbar-dropdown .navbar-item.is-selected {
-  background: rgba(0, 209, 178, 0.08);
-}
-
-.app-logo {
-  padding-left: 0.85rem;
-  padding-right: 0.85rem;
-}
-
-.logo-mark,
-.mobile-logo {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 900;
-  letter-spacing: -0.06em;
-  color: #00a693;
-}
-
-.logo-mark {
-  width: 38px;
-  height: 32px;
-  border-radius: 10px;
-  background: rgba(0, 209, 178, 0.12);
-  font-size: 1rem;
-}
-
-.mobile-logo {
-  width: 28px;
-  height: 24px;
-  border-radius: 8px;
-  background: rgba(0, 209, 178, 0.12);
-  font-size: 0.78rem;
-}
-
-.account-navbar {
-  gap: 0.75rem;
-}
-
-.account-pill {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  max-width: 240px;
-  padding: 0.45rem 0.75rem;
-  border-radius: 999px;
-  background: rgba(0, 209, 178, 0.08);
-  color: #00796b;
-  font-size: 0.85rem;
-  font-weight: 700;
-}
-
-.account-project-name {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.account-actions {
-  align-items: center;
-  gap: 0.35rem;
-}
-
-.account-actions .button {
-  border: 1px solid rgba(15, 23, 42, 0.08);
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
-}
-
-.tabs a {
-  padding: 0.2rem 0.35rem;
-  min-height: 56px;
-}
-
-.mobile-footer {
-  width: -webkit-fill-available;
-}
-
-.mobile .footer {
-  min-height: var(--app-bottombar-height);
-  height: var(--app-bottombar-height);
-  padding: 0.2rem 0.35rem calc(0.2rem + env(safe-area-inset-bottom));
-  backdrop-filter: blur(12px);
-  background: rgba(255, 255, 255, 0.94) !important;
-  border-top: 1px solid rgba(15, 23, 42, 0.08);
-  box-shadow: 0 -6px 18px rgba(15, 23, 42, 0.06);
-  overflow: visible;
-}
-
-.mobile .footer .tabs,
-.mobile .footer .tabs ul,
-.mobile .footer .tabs li {
-  height: 100%;
-}
-
-.mobile .footer .tabs ul {
-  align-items: stretch;
-}
-
-.mobile .footer .tabs a {
-  height: 100%;
-  min-height: 0;
-  padding: 0.15rem 0.2rem;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 0.1rem;
-}
-
-.mobile .footer .icon.is-large {
-  height: 1.5rem;
-  width: 1.5rem;
-}
-
-.mobile .footer .tablet {
-  font-size: 0.68rem;
-  line-height: 1;
-}
-
-.mobile .footer .tabs li > .dropdown,
-.mobile .footer .tabs li > .dropdown .dropdown-trigger,
-.mobile .footer .tabs li > .dropdown .dropdown-trigger > a {
-  width: 100%;
-  height: 100%;
-}
-
-.mobile .footer .dropdown-menu {
-  right: 0;
-  left: auto;
-  min-width: min(19rem, calc(100vw - 1rem));
-  max-width: calc(100vw - 1rem);
-  z-index: 500;
-}
-
-.mobile .footer .dropdown-content {
-  max-height: min(60vh, 28rem);
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
-}
-
-.mobile .footer .dropdown-item {
-  height: auto !important;
-  min-height: 44px !important;
-  display: flex !important;
-  flex-direction: row !important;
-  justify-content: flex-start !important;
-  white-space: normal;
-  text-align: left;
-  padding: 0.75rem 1rem !important;
-}
-
-@media screen and (max-width: 1023px) {
-  :host {
-    --app-topbar-height: 52px;
-    --app-bottombar-height: 60px;
-  }
-
-  .navbar {
-    height: auto;
-    min-height: var(--app-topbar-height);
-  }
-
-  .navbar-menu.is-active {
-    box-shadow: 0 14px 30px rgba(15, 23, 42, 0.1);
-  }
-
+.app-shell { min-height:100%; }
+@media screen and (max-width:1023px) {
   /* #15 : garder un indice visuel lorsqu'il existe d'autres personnes à droite. */
   :host ::ng-deep .riders-scroll-container {
     scrollbar-width: auto !important;
-    scrollbar-color: rgba(0, 209, 178, 0.75) rgba(255, 255, 255, 0.08);
+    scrollbar-color: var(--as-brand, #087c72) rgba(255, 255, 255, 0.08);
     padding-bottom: 0.45rem !important;
   }
 
@@ -218,7 +24,7 @@
   }
 
   :host ::ng-deep .riders-scroll-container::-webkit-scrollbar-thumb {
-    background: rgba(0, 209, 178, 0.78);
+    background: var(--as-brand, #087c72);
     border-radius: 999px;
   }
 
@@ -234,8 +40,8 @@
     place-items: center;
     border-radius: 999px;
     background: rgba(15, 28, 39, 0.92);
-    border: 1px solid rgba(0, 209, 178, 0.55);
-    color: #55e5cf;
+    border: 1px solid var(--as-brand, #087c72);
+    color: #fff;
     font-size: 1.5rem;
     font-weight: 800;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
@@ -260,110 +66,8 @@
     display: none !important;
   }
 }
-
 @media (prefers-color-scheme: dark) {
-  .app-shell {
-    background: #0b1219;
-    color: #e7edf3;
-  }
-
-  .navbar,
-  .navbar-menu,
-  .navbar-dropdown {
-    background: rgba(15, 24, 33, 0.96) !important;
-    color: #e7edf3 !important;
-    border-color: rgba(255, 255, 255, 0.08) !important;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
-  }
-
-  .navbar-item,
-  .navbar-link {
-    color: #c7d1db;
-  }
-
-  .navbar-item:hover,
-  .navbar-link:hover,
-  .navbar-item.has-dropdown:hover .navbar-link {
-    background: rgba(255, 255, 255, 0.055) !important;
-    color: #f5f8fa !important;
-  }
-
-  .navbar-item.is-selected {
-    color: #35ddc2 !important;
-    background: rgba(0, 209, 178, 0.08) !important;
-  }
-
-  .navbar-burger {
-    color: #d8e1e9;
-  }
-
-  .logo-mark,
-  .mobile-logo {
-    color: #39dcc4;
-    background: rgba(0, 209, 178, 0.14);
-  }
-
-  .account-pill {
-    background: rgba(0, 209, 178, 0.11);
-    color: #75ead9;
-    border: 1px solid rgba(0, 209, 178, 0.14);
-  }
-
-  .account-actions .button.is-light {
-    background: #182531 !important;
-    color: #dbe4ec !important;
-    border-color: rgba(255, 255, 255, 0.09) !important;
-    box-shadow: none;
-  }
-
-  .account-actions .button.is-light:hover {
-    background: #22313e !important;
-  }
-
-  .account-actions .button.is-danger.is-light {
-    background: rgba(241, 70, 104, 0.12) !important;
-    color: #ff8ca3 !important;
-    border-color: rgba(241, 70, 104, 0.2) !important;
-  }
-
-  .mobile .footer {
-    background: rgba(14, 22, 30, 0.97) !important;
-    border-top-color: rgba(255, 255, 255, 0.09);
-    box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.26);
-  }
-
-  .mobile .footer .tabs ul {
-    border-color: rgba(255, 255, 255, 0.1);
-  }
-
-  .mobile .footer .tabs li,
-  .mobile .footer .tabs a {
-    border-color: rgba(255, 255, 255, 0.08) !important;
-    background: transparent !important;
-    color: #93a2b2 !important;
-  }
-
-  .mobile .footer .tabs a:hover {
-    background: rgba(255, 255, 255, 0.04) !important;
-    color: #e7edf3 !important;
-  }
-
-  .mobile .footer .navbar-item.is-selected {
-    background: rgba(0, 209, 178, 0.1) !important;
-    color: #4fe2cc !important;
-  }
-
-  .mobile .footer .dropdown-content,
-  .mobile .footer .dropdown-item {
-    background: #111c26 !important;
-    color: #dce5ed !important;
-  }
-
-  .mobile .footer .dropdown-item:hover {
-    background: #1b2a37 !important;
-    color: #fff !important;
-  }
-
+  .app-shell { background:#0b1219; color:#e7edf3; }
   /* #12 : garde-fou global pour les derniers panneaux encore clairs dans
      les composants enfants (notamment inscription, groupes et listes). */
   :host ::ng-deep .subscription-card,
@@ -474,5 +178,4 @@
     border-color: rgba(188, 211, 229, 0.2) !important;
   }
 }
-
 .onboarding-return{position:fixed;bottom:1rem;right:1rem;z-index:1050;box-shadow:0 3px 12px #0003}@media(max-width:767px){.onboarding-return{bottom:5rem}}

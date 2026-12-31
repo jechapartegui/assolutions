@@ -1,0 +1,18 @@
+<div class="group-tags">
+  <span *ngFor="let group of selectedGroups" class="group-tag">
+    {{ group.nom }}
+    <button class="button as-action-remove group-remove" type="button" [disabled]="disabled" (click)="remove(group.id)" [attr.aria-label]="'Retirer ' + group.nom" title="Retirer ce groupe" i18n-title="@@person.groups.remove">
+      <i class="fas fa-xmark" aria-hidden="true"></i>
+    </button>
+  </span>
+  <span *ngIf="!selectedGroups.length" class="group-empty" i18n="@@person.groups.empty">Aucun groupe à afficher.</span>
+</div>
+<div class="group-add">
+  <div class="select is-fullwidth">
+    <select [(ngModel)]="selectedId" [disabled]="disabled || !availableGroups.length" aria-label="Choisir un groupe" i18n-aria-label="@@person.groups.select">
+      <option [ngValue]="null" i18n="@@person.groups.select">Choisir un groupe</option>
+      <option *ngFor="let group of availableGroups" [ngValue]="group.id">{{ group.nom }}</option>
+    </select>
+  </div>
+  <button class="button as-action-add" type="button" [disabled]="!canAdd" (click)="add()" title="Ajouter un groupe" aria-label="Ajouter un groupe" i18n-title="@@person.groups.add" i18n-aria-label="@@person.groups.add"><i class="fas fa-plus" aria-hidden="true"></i></button>
+</div>

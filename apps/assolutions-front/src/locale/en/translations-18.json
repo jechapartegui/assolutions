@@ -1,0 +1,9 @@
+{
+  "address.searchLabel": "Search for a French address",
+  "address.searchPlaceholder": "House number, street, city or postal code",
+  "address.searchPrivacy": "Optional lookup with IGN (National Address Database). You can also fill in the fields manually.",
+  "address.searchLoading": "Searching…",
+  "address.searchEmpty": "No address found. Refine your search or enter it manually.",
+  "address.searchError": "Address lookup is unavailable. You can enter the address manually.",
+  "address.suggestions": "Suggested addresses"
+}

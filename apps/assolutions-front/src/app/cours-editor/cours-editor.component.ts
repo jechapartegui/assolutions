@@ -1,6 +1,6 @@
 import { Component, EventEmitter, Input, OnChanges, OnInit, Output, SimpleChanges } from '@angular/core';
 import { ValidationItem } from '@shared/lib/autres.interface';
-import { Cours_VM, PersonneLight_VM } from '@shared/index';
+import { calculerHeureFin, Cours_VM, PersonneLight_VM } from '@shared/index';
 import { ContratProfDataStore } from '../../data-store/contrat-prof-data.store';
 import { ErrorService } from '../../services/error.service';
 import { CoursPageVm } from '../../vm/cours-page.vm';
@@ -9,7 +9,7 @@ import { CoursStore } from '../../store/cours.store';
 @Component({
   selector: 'app-cours-editor',
   templateUrl: './cours-editor.component.html',
-  styleUrls: ['./cours-editor.component.css'],
+  styleUrls: ['../../record-form.css', './cours-editor.component.css', '../../planning-form.css', '../../action-buttons.css'],
   standalone: false,
 })
 export class CoursEditorComponent implements OnInit, OnChanges {
@@ -52,7 +52,11 @@ export class CoursEditorComponent implements OnInit, OnChanges {
   }
 
   get lieuxDisponibles() { return this.vm?.refs?.listeLieu ?? []; }
-  get groupesDisponibles() { return this.vm?.refs?.listeGroupe ?? []; }
+  get groupesDisponibles() {
+    const season = this.cours?.saison_id || this.vm?.activeSaison?.id;
+    return (this.vm?.refs?.listeGroupe ?? []).filter(g => g.saison_id === season);
+  }
+  get heureFin(): string { return calculerHeureFin(this.cours.heure, this.cours.duree); }
   get joursDisponibles() { return this.vm?.refs?.liste_jour_filter ?? []; }
 
   async save(): Promise<void> {
@@ -200,7 +204,7 @@ export class CoursEditorComponent implements OnInit, OnChanges {
         value: $localize`Un professeur responsable est nécessaire pour le cours`,
       };
     }
-    this.vm.isValid = this.rNom.key && this.rProf.key;
+    this.vm.isValid = this.rNom.key && this.rProf.key && !!this.heureFin;
   }
 
   onLieuChange(): void {

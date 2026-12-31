@@ -1,0 +1,15 @@
+{
+  "directory.login": "Sign in",
+  "directory.title": "Join an association",
+  "directory.intro": "Choose your association or club to create an account and join its space.",
+  "directory.search": "Find a club",
+  "directory.searchPlaceholder": "Name or activity",
+  "directory.loading": "Loading projects…",
+  "directory.error": "Public projects could not be loaded at the moment.",
+  "directory.retry": "Try again",
+  "directory.empty": "No public project matches your search.",
+  "directory.join": "Join",
+  "directory.existingAccount": "Already have an account? Sign in and join another project from My account.",
+  "directory.myAccount": "Go to my account",
+  "directory.loginJoin": "Join an association"
+}

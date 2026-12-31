@@ -97,6 +97,59 @@ Toutes ces issues sont fermées avec l'état **completed**.
 |---:|---|---:|---|
 | 132 | Référencement naturel de la vitrine publique (pages thématiques, sitemap, indexation PROD/PREPROD) | GH #132 | Open |
 
+## Fix 134 à 138 — en développement
+
+| Fix | Objet fonctionnel | Issue | État |
+|---:|---|---:|---|
+| 134 | Annuaire public des projets et création de compte | GH #134 | Open |
+| 135 | Fiche personne : champ date de naissance unique | GH #135 | Open |
+| 136 | Fiche personne : recherche d’adresse française (BAN / IGN) | GH #136 | Open |
+| 137 | Refonte visuelle de Mon compte et de la fiche personne | GH #137 | Open |
+| 138 | Charte vert profond et harmonisation des fiches cours, saison, séance, groupe, lieu | GH #138 | Open |
+
+## Fix 140 — en développement
+
+| Fix | Objet fonctionnel | Issue | État |
+|---:|---|---:|---|
+| 140 | Fiche personne : actions sémantiques, QS Sport à la demande et révocable, groupes en tags | GH #140 | Open |
+
+## Fix 141 — en développement
+
+| Fix | Objet fonctionnel | Issue | État |
+|---:|---|---:|---|
+| 141 | Liste Adhérents : tableau compact, filtres accessibles, édition des groupes, copie du contact, socle de liste partagé | GH #141 | Open |
+
+## Fix 142 — en développement
+
+| Fix | Objet fonctionnel | Issue | État |
+|---:|---|---:|---|
+| 142 | Cours et séances : listes compactes, fiches harmonisées, groupes en tags et copie des lieux | GH #142 | Open |
+
+## Fix 143 — en développement
+
+| Fix | Objet fonctionnel | Issue | État |
+|---:|---|---:|---|
+| 143 | Horaires calculés, séances journée entière et accès Ma séance, quota d’essais transactionnel, charte Calendriers et Groupes | GH #143 | Open |
+
+**Correctif sans migration SQL** : journée entière = `heure_debut = '00:00'` et `duree_seance = 1440`. Aucun nouveau champ en base. L'ancienne migration du Fix 143 est retirée : ne pas l'exécuter. Les minutes d'encadrement sont indépendantes (0 par défaut pour une journée entière ; saisir les heures réelles lors du CRA). La série d'un cours conserve les exceptions journée entière déjà configurées.
+Le quota d’essais est un nombre maximal d’inscriptions au statut `essai` par séance ; vide = illimité, zéro = aucune nouvelle place. Les essais existants ne sont pas supprimés quand le paramètre est modifié.
+
+## Fix 144 — en développement
+
+| Fix | Objet fonctionnel | Issue | État |
+|---:|---|---:|---|
+| 144 | Menu, Login, Mon compte et CRA : charte partagée, filtres accessibles, actions sémantiques et cartes mobiles | GH #144 | Open |
+
+Aucune migration SQL. Les contrôles d’accès, les actions de présence, les inscriptions, les règles CRA et la facturation ne changent pas.
+
+## Fix 145 — en développement
+
+| Fix | Objet fonctionnel | Issue | État |
+|---:|---|---:|---|
+| 145 | Navigation globale et mode administrateur : menus responsive, centre de pilotage et socle graphique des écrans historiques | GH #145 | Open |
+
+Charte partagée des actions, formulaires, tableaux et cartes réservée aux routes admin historiques ; écrans déjà harmonisés et Super Admin préservés. Navigation par rôle et paramètres de routes existants conservés. Aucune migration SQL.
+
 ## Règle de livraison à partir du Fix 77
 
 1. **Fix N = issue GitHub #N** ;

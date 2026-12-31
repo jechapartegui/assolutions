@@ -315,6 +315,8 @@ export class MenuRepository {
               s.id ?? s.seance_id ?? '',
               s.date ?? s.date_seance ?? '',
               s.heure_debut ?? '',
+              s.duree_seance ?? '',
+              !!ms.essaiDisponible,
               s.cours_id ?? '',
               s.lieu_id ?? '',
               s.professeur_id ?? '',

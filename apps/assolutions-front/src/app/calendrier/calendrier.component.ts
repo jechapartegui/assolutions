@@ -1,3 +1,4 @@
+import { estJourneeEntiere } from '@shared/lib/seance.interface';
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { AppStore } from '../app.store';
@@ -16,10 +17,11 @@ type SessionRow = Seance & { noms_groupes: string; reserve: number | null };
 @Component({
   selector: 'app-calendrier',
   templateUrl: './calendrier.component.html',
-  styleUrls: ['./calendrier.component.css'],
+  styleUrls: ['../../record-form.css', '../../list-ui.css', './calendrier.component.css', '../../action-buttons.css'],
   standalone: false,
 })
 export class CalendrierComponent implements OnInit {
+  readonly estJourneeEntiere = estJourneeEntiere;
   loading = false;
   saving = false;
   syncing = false;
@@ -32,6 +34,16 @@ export class CalendrierComponent implements OnInit {
   isEditing = false;
   selectedId: number | null = null;
   calendars: Calendrier[] = [];
+  calendarSearch = '';
+  get filteredCalendars(): Calendrier[] {
+    const normalize = (s: string) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const query = normalize(this.calendarSearch).trim();
+    return this.calendars.filter(c => normalize(c.nom).includes(query));
+  }
+  setGroups(groups: Groupe[]): void {
+    if (!this.canEdit || this.saving) return;
+    this.form.groupe_ids = [...new Set(groups.map(g => Number(g.id)).filter(id => this.groupes.some(g => Number(g.id) === id)))];
+  }
   groupes: Groupe[] = [];
   sessions: SessionRow[] = [];
   // Filtres independants pour les seances disponibles uniquement.

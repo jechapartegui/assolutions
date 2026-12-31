@@ -1,6 +1,7 @@
 ﻿import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, In, Repository } from 'typeorm';
+import { minutesEncadrementParDefaut } from '@shared/index';
 import { ContratProfEntity } from '../contrat_prof/contrat_prof.entity';
 import { CraEntity, CraLigneEntity } from '../cra/cra.entity';
 
@@ -44,7 +45,7 @@ export class SeanceProfesseurService {
   if (!seance) throw new NotFoundException(`seance ${seanceId} introuvable`);
 
   return {
-    duree_seance: seance.duree_seance,
+    duree_seance: minutesEncadrementParDefaut(seance),
     statut: seance.statut,
   };
 }

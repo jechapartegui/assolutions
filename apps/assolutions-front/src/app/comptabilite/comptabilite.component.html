@@ -124,7 +124,7 @@
                 <input class="input is-small" [(ngModel)]="newScenarioName" placeholder="Nouveau scénario" i18n-placeholder/>
               </div>
               <div class="control">
-                <button class="button is-small is-primary" (click)="createScenario()" [disabled]="saving" i18n>Ajouter</button>
+                <button data-admin-action="add" class="button is-small is-primary" (click)="createScenario()" [disabled]="saving" i18n>Ajouter</button>
               </div>
             </div>
 
@@ -133,7 +133,7 @@
                 <button class="button is-small is-white scenario-name" (click)="selectedScenarioId = scenario.id; onScenarioChange()">
                   {{ scenario.nom }}
                 </button>
-                <button class="button is-small is-white has-text-danger" (click)="deleteScenario(scenario)">
+                <button data-admin-action="remove" class="button is-small is-white has-text-danger" (click)="deleteScenario(scenario)">
                   <i class="fa-solid fa-trash"></i>
                 </button>
               </div>
@@ -160,7 +160,7 @@
               </div>
               <input class="input is-small budget-amount" type="number" [(ngModel)]="newLigneMontant" placeholder="Montant" i18n-placeholder/>
               <input class="input is-small" [(ngModel)]="newLigneInfo" placeholder="Commentaire" i18n-placeholder/>
-              <button class="button is-small is-primary" (click)="addBudgetLigne()" i18n>Ajouter</button>
+              <button data-admin-action="add" class="button is-small is-primary" (click)="addBudgetLigne()" i18n>Ajouter</button>
             </div>
 
             <div class="budget-table-wrapper">
@@ -191,7 +191,7 @@
                       <input class="input is-small" [(ngModel)]="ligne.info" (blur)="updateBudgetLigne(ligne)" />
                     </td>
                     <td class="has-text-right">
-                      <button class="button is-small is-white has-text-danger" (click)="deleteBudgetLigne(ligne)">
+                      <button data-admin-action="remove" class="button is-small is-white has-text-danger" (click)="deleteBudgetLigne(ligne)">
                         <i class="fa-solid fa-trash"></i>
                       </button>
                     </td>
@@ -244,7 +244,7 @@
             <header class="card-header">
               <p class="card-header-title" i18n>Flux financiers</p>
               <div class="is-flex is-align-items-center mr-3">
-                <button class="button is-primary is-light" type="button" (click)="createFlux()">
+                <button data-admin-action="add" class="button is-primary is-light" type="button" (click)="createFlux()">
                   <span class="icon"><i class="fas fa-plus"></i></span>
                   <span i18n>Créer</span>
                 </button>
@@ -281,10 +281,10 @@
                       </span>
                     </td>
                     <td class="has-text-right">
-                      <button class="button is-small is-white" (click)="editFlux(f)">
+                      <button data-admin-action="edit" class="button is-small is-white" (click)="editFlux(f)">
                         <i class="fa-solid fa-pen"></i>
                       </button>
-                      <button class="button is-small is-white has-text-danger" (click)="deleteFlux(f)" [disabled]="f.flux_systeme">
+                      <button data-admin-action="remove" class="button is-small is-white has-text-danger" (click)="deleteFlux(f)" [disabled]="f.flux_systeme">
                         <i class="fa-solid fa-trash"></i>
                       </button>
                     </td>
@@ -300,7 +300,7 @@
             <header class="card-header">
               <p class="card-header-title">{{ selectedFlux.id ? 'Modifier le flux' : 'Nouveau flux' }}</p>
               <div class="is-flex is-align-items-center mr-3">
-                <button class="button is-primary mr-3" (click)="saveFlux()" [disabled]="saving" i18n>
+                <button data-admin-action="add" class="button is-primary mr-3" (click)="saveFlux()" [disabled]="saving" i18n>
                   Sauvegarder
                 </button>
                 <button class="delete" (click)="closeFlux()"></button>
@@ -360,7 +360,7 @@
                   <div class="field">
                     <label class="label is-small">&nbsp;</label>
                     <button
-                      class="button is-small is-light is-fullwidth"
+                      data-admin-action="add" class="button is-small is-light is-fullwidth"
                       type="button"
                       (click)="syncFluxMontantFromOperations()"
                       i18n>
@@ -412,7 +412,7 @@
               <section class="flux-block">
                 <div class="is-flex is-justify-content-space-between is-align-items-center mb-2">
                   <h3 class="title is-6 mb-0" i18n>3. Paiements</h3>
-                  <button class="button is-small" (click)="addOperation()" i18n>Ajouter</button>
+                  <button data-admin-action="add" class="button is-small" (click)="addOperation()" i18n>Ajouter</button>
                 </div>
 
                 <div class="operations-mini-table">
@@ -441,7 +441,7 @@
                         <td><input class="input is-small has-text-right" type="number" [(ngModel)]="op.solde" /></td>
                         <td class="has-text-centered"><input type="checkbox" [(ngModel)]="op.paiement_execute" /></td>
                         <td>
-                          <button class="button is-small is-white has-text-danger" (click)="deleteOperation(op)">
+                          <button data-admin-action="remove" class="button is-small is-white has-text-danger" (click)="deleteOperation(op)">
                             <i class="fa-solid fa-trash"></i>
                           </button>
                         </td>
@@ -476,7 +476,7 @@
                   <input class="input is-small" [(ngModel)]="newDocumentTitle" placeholder="Titre" i18n-placeholder/>
                   <input class="input is-small" [(ngModel)]="newDocumentComment" placeholder="Commentaire" i18n-placeholder/>
 
-                  <button class="button is-small is-primary" (click)="addDocumentToFlux()" i18n>
+                  <button data-admin-action="add" class="button is-small is-primary" (click)="addDocumentToFlux()" i18n>
                     Ajouter
                   </button>
                 </div>
@@ -489,11 +489,11 @@
                       <p class="is-size-7 has-text-grey" *ngIf="doc.file_path">{{ doc.file_path }}</p>
                     </div>
                     <div class="linked-actions">
-                      <button class="button is-small is-white" (click)="downloadDocument(doc)">
+                      <button data-admin-action="neutral" class="button is-small is-white" (click)="downloadDocument(doc)">
                         <i class="fa-solid fa-download"></i>
                       </button>
 
-                      <button class="button is-small is-white has-text-danger" (click)="removeDocumentFromFlux(doc)">
+                      <button data-admin-action="remove" class="button is-small is-white has-text-danger" (click)="removeDocumentFromFlux(doc)">
                         <i class="fa-solid fa-trash"></i>
                       </button>
                     </div>
@@ -548,7 +548,7 @@
                   <input class="input is-small stock-valeur" type="number" [(ngModel)]="newStock.valeur_achat" placeholder="Valeur" i18n-placeholder/>
                   <input class="input is-small stock-date" type="date" [(ngModel)]="newStock.date_achat" />
 
-                  <button class="button is-small is-primary stock-add-button" (click)="addStockToFlux()" i18n>
+                  <button data-admin-action="add" class="button is-small is-primary stock-add-button" (click)="addStockToFlux()" i18n>
                     Ajouter
                   </button>
                 </div>
@@ -562,7 +562,7 @@
                         {{ stock.lieu_stockage }} — {{ formatMontant(stock.valeur_achat) }}
                       </p>
                     </div>
-                    <button class="button is-small is-white has-text-danger" (click)="deleteStock(stock)">
+                    <button data-admin-action="remove" class="button is-small is-white has-text-danger" (click)="deleteStock(stock)">
                       <i class="fa-solid fa-trash"></i>
                     </button>
                   </div>

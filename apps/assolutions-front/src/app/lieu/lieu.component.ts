@@ -9,7 +9,7 @@ import { ExcelColumn, ExcelExportService } from '../../services/excel-export.ser
   standalone: false,
   selector: 'app-lieu',
   templateUrl: './lieu.component.html',
-  styleUrls: ['./lieu.component.css'],
+  styleUrls: ['../../record-form.css', './lieu.component.css'],
 })
 export class LieuComponent implements OnInit {
   constructor(public store: LieuStore,private readonly excel: ExcelExportService, private readonly route: ActivatedRoute) {}

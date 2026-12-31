@@ -1,3 +1,4 @@
+import { Groupe } from '@shared/index';
 import { SeanceApiService } from '../services/seance-api.service';
 import { dateInputValue } from '@shared/index';
 import { Injectable, computed, signal } from '@angular/core';
@@ -360,6 +361,23 @@ export class SeanceStore extends CachedScreenStore<SeancePageVm> {
     }
   }
 
+  applyGroupUpdate(id: number, saisonId: number, groupes: Groupe[]): void {
+    if (this.state().activeSaison?.id !== saisonId) return;
+    this.seanceDataStore.replaceGroupesLocal(id, saisonId, groupes);
+    const replace = (list: Seance_VM[]) => list.map(item => item.id === id
+      ? Object.assign(new Seance_VM(), item, { groupes: groupes.map(g => ({ ...g })) }) : item);
+    const pending = this.pendingData?.activeSaison?.id === saisonId
+      ? { ...this.pendingData, list: replace(this.pendingData.list) } : null;
+    const updated = { ...this.state(), list: replace(this.state().list) };
+    const saved = updated.list.find(item => item.id === id);
+    if (saved) this.menuStore.patchLocalSeance(saved);
+    const refreshAvailable = !!pending && this.hasVmChanged(updated, pending);
+    const snapshot = { ...updated, refreshAvailable, pendingCount: refreshAvailable && pending ? this.computePendingCount(updated, pending) : 0 };
+    this.setCurrentData(snapshot);
+    if (refreshAvailable) this.setPendingData(pending);
+    this.state.set(snapshot);
+  }
+
   async saveInlineSeance(id: number, changes: Pick<Seance_VM, 'nom' | 'date_seance' | 'heure_debut' | 'duree_seance' | 'lieu_id' | 'type_seance'>): Promise<Seance_VM> {
     const saisonId = this.state().activeSaison?.id ?? 0;
     if (!saisonId) throw new Error('Saison active introuvable');
@@ -615,6 +633,7 @@ export class SeanceStore extends CachedScreenStore<SeancePageVm> {
         s.cours ?? '',
         s.lieu_id ?? '',
         s.statut ?? '',
+        (s.groupes ?? []).map((g: Groupe) => g.id).sort().join(','),
       ].join(':'))
       .sort()
       .join('|');

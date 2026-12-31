@@ -8,7 +8,7 @@ import { ExcelColumn, ExcelExportService } from '../../services/excel-export.ser
   standalone: false,
   selector: 'app-saison',
   templateUrl: './saison.component.html',
-  styleUrls: ['./saison.component.css'],
+  styleUrls: ['../../record-form.css', './saison.component.css'],
 })
 export class SaisonComponent implements OnInit {
   constructor(

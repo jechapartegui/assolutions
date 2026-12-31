@@ -1,6 +1,8 @@
 import { Directive, ElementRef, HostListener, Input, Renderer2 } from '@angular/core';
 import { AppStore } from '../app.store';
 import { RefDataStore } from '../../store/ref-data.store';
+import { LieuApiService } from '../../services/lieu-api.service';
+import { parseAdresse } from '@shared/lib/lieu.interface';
 import { ErrorService } from '../../services/error.service';
 
 @Directive({
@@ -9,6 +11,7 @@ import { ErrorService } from '../../services/error.service';
 })
 export class CopyTextDirective {
   @Input() appCopyText: string | null | undefined = null;
+  @Input() appCopyKind: 'address' | 'contact' = 'address';
   @Input() appCopyLieuAddress: number | null | undefined = null;
 
   constructor(
@@ -16,19 +19,32 @@ export class CopyTextDirective {
     private readonly refDataStore: RefDataStore,
     private readonly elementRef: ElementRef<HTMLElement>,
     private readonly renderer: Renderer2,
+    private readonly lieuApi: LieuApiService,
   ) {}
 
   @HostListener('mouseenter')
   updateTitle(): void {
     const text = this.resolveText();
-    if (text) {
+    if (text && this.appCopyKind !== 'contact') {
       this.renderer.setAttribute(this.elementRef.nativeElement, 'title', `${text} — cliquer pour copier`);
     }
   }
 
   @HostListener('click', ['$event'])
   async copy(event: Event): Promise<void> {
-    const text = this.resolveText();
+    event.stopPropagation();
+    event.preventDefault();
+    let text = this.resolveText();
+    // Les listes Cours/Séances utilisent LieuDataStore, pas toujours le cache de
+    // références historique. Rechercher au besoin l'adresse dans le projet courant.
+    const projectId = Number(this.appStore.selectedProject()?.id ?? 0);
+    if (!text && projectId && this.appCopyLieuAddress) {
+      try {
+        const lieu = await this.lieuApi.get(Number(this.appCopyLieuAddress));
+        if (Number(this.appStore.selectedProject()?.id ?? 0) !== projectId) return;
+        if (Number(lieu.project_id) === projectId) text = this.formatAddress(parseAdresse(lieu.adresse));
+      } catch { /* The same missing-address feedback is used below. */ }
+    }
     if (!text) {
       ErrorService.instance.emitChange(
         ErrorService.instance.CreateError($localize`Copier l'adresse`, $localize`Adresse du lieu introuvable`),
@@ -36,18 +52,15 @@ export class CopyTextDirective {
       return;
     }
 
-    event.preventDefault();
-    event.stopPropagation();
-
     const copied = await this.copyToClipboard(text);
     if (copied) {
       ErrorService.instance.emitChange(
-        ErrorService.instance.OKMessage($localize`Adresse copiée dans le presse-papiers`),
+        ErrorService.instance.OKMessage(this.appCopyKind === 'contact' ? $localize`:@@member.contactCopied:Contact copié dans le presse-papiers` : $localize`Adresse copiée dans le presse-papiers`),
       );
     } else {
       // Dernier filet de sécurité, notamment pour certains Safari iOS :
       // le texte reste immédiatement sélectionnable/copier dans la boîte native.
-      window.prompt($localize`Copiez l'adresse du lieu`, text);
+      window.prompt(this.appCopyKind === 'contact' ? $localize`:@@member.copyContactPrompt:Copiez le contact` : $localize`Copiez l'adresse du lieu`, text);
     }
   }
 
@@ -65,7 +78,7 @@ export class CopyTextDirective {
         .getLieuxState(projectId)
         .Liste.find((item) => Number(item.id) === lieuId);
       const address = this.formatAddress(lieu?.adresse);
-      if (address) return address;
+      return address;
     }
 
     // Sur le menu/profil mobile le projet courant peut ne pas encore être

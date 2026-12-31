@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -43,14 +44,15 @@ export class PreuveMedicaleService {
     });
 
     // Compatibilité avec les données créées avant l'unicité logique :
-    // dans l'affichage, un seul certificat et un seul QS Sport sont actifs.
+    // dans l'affichage, un certificat actif et un seul QS actif par saison.
     const activeTypes = new Set<string>();
     return proofs.map((proof) => {
       if (!proof.valide) return proof;
-      if (activeTypes.has(proof.type_preuve)) {
+      const key = proof.type_preuve === 'QS_SPORT' ? `QS_SPORT:${proof.saison_id}` : proof.type_preuve;
+      if (activeTypes.has(key)) {
         return { ...proof, valide: false };
       }
-      activeTypes.add(proof.type_preuve);
+      activeTypes.add(key);
       return proof;
     });
   }
@@ -65,7 +67,26 @@ export class PreuveMedicaleService {
     this.validate(dto);
 
     return this.dataSource.transaction(async (manager) => {
+      // Serialize all medical writes for the person, even when there is no
+      // previous proof row to lock (two tabs may both try to create the first QS).
+      const person = await manager.findOne(PersonneEntity, {
+        where: { id: dto.personne_id }, lock: { mode: 'pessimistic_write' },
+      });
+      if (!person) throw new NotFoundException('Personne introuvable');
       const proofRepo = manager.getRepository(PreuveMedicaleEntity);
+      if (dto.type_preuve === 'QS_SPORT') {
+        const current = await proofRepo.findOne({
+          where: {
+            project_id: projectId, personne_id: dto.personne_id,
+            saison_id: dto.saison_id, type_preuve: 'QS_SPORT', valide: true,
+          },
+        });
+        if (current) {
+          throw new ConflictException(
+            'Un QS Sport est déjà actif pour cette saison. Annulez-le avant d’en ajouter un autre.',
+          );
+        }
+      }
       const now = new Date();
 
       // Une personne ne doit avoir qu'un justificatif actif de chaque type.
@@ -113,6 +134,40 @@ export class PreuveMedicaleService {
     });
   }
 
+  async cancelQs(
+    personneId: number,
+    saisonId: number,
+    proofId: number,
+    projectId: number,
+    compteId: number,
+  ) {
+    await this.assertSeason(saisonId, projectId);
+    await this.getAuthorizedPerson(personneId, compteId, projectId);
+    return this.dataSource.transaction(async (manager) => {
+      const person = await manager.findOne(PersonneEntity, {
+        where: { id: personneId }, lock: { mode: 'pessimistic_write' },
+      });
+      if (!person) throw new NotFoundException('Personne introuvable');
+      const proofRepo = manager.getRepository(PreuveMedicaleEntity);
+      const criteria = {
+        project_id: projectId, personne_id: personneId, saison_id: saisonId,
+        type_preuve: 'QS_SPORT' as const, valide: true,
+      };
+      // Verify the exact currently active proof. An outdated tab cannot
+      // accidentally cancel a newly created replacement questionnaire.
+      const current = await proofRepo.findOne({
+        where: criteria, order: { date_document: 'DESC', id: 'DESC' },
+      });
+      if (!current || current.id !== proofId) {
+        throw new ConflictException('Le QS Sport actif a changé. Actualisez la fiche.');
+      }
+      // Archive legacy duplicates for this season too, so no old attestation
+      // reappears as active after cancellation. Do not touch certificates.
+      await proofRepo.update(criteria, { valide: false, updated_at: new Date() });
+      return { ok: true };
+    });
+  }
+
   async evaluate(
     dto: EvaluerPreuveMedicaleDto,
     projectId: number,
@@ -134,8 +189,8 @@ export class PreuveMedicaleService {
     });
 
     // Même si d'anciens tests ont laissé plusieurs lignes valide=true,
-    // seule la plus récente de chaque type est considérée active.
-    const activeQs = proofs.find((item) => item.type_preuve === 'QS_SPORT');
+    // seul le QS de la saison demandée compte, même avec des données anciennes.
+    const currentSeasonQs = proofs.find((item) => item.type_preuve === 'QS_SPORT' && item.saison_id === saison.id);
     const activeCertificate = proofs.find(
       (item) => item.type_preuve === 'CERTIFICAT',
     );
@@ -145,8 +200,6 @@ export class PreuveMedicaleService {
 
     // La validité s'apprécie au jour de l'évaluation du dossier.
     const today = new Date().toISOString().slice(0, 10);
-    const currentSeasonQs =
-      activeQs && activeQs.saison_id === saison.id ? activeQs : undefined;
     const negativeCurrentSeasonQs =
       currentSeasonQs?.qs_reponses_negatives === true
         ? currentSeasonQs

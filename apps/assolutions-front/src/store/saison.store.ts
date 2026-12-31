@@ -1,4 +1,5 @@
 import { Injectable, computed, signal } from '@angular/core';
+import { parseDateInput } from '@shared/index';
 
 import { SaisonMapper } from '../mapper/saison.mapper';
 import { SaisonPageVm, SaisonSortField, Saison_VM, SortDirection } from '../vm/saison-page.vm';
@@ -390,8 +391,8 @@ export class SaisonStore {
   private isSaisonValid(saison: Saison_VM): boolean {
     return (
       this.isNomValid(saison.nom) &&
-      !!saison.date_debut &&
-      !!saison.date_fin &&
+      !!parseDateInput(saison.date_debut) &&
+      !!parseDateInput(saison.date_fin) &&
       saison.date_debut <= saison.date_fin &&
       saison.saison_precedente !== saison.id
     );

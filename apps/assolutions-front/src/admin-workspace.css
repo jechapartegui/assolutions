@@ -1,0 +1,154 @@
+/*
+ * Admin-only adapter for historical layouts. Reuse the record/workspace
+ * palette and keep component-specific layouts, filters, charts and workflows.
+ * The route allowlist in app-navigation.ts prevents spillover into Super Admin
+ * or records which already use the modern templates.
+ */
+.app-shell.is-admin-workspace.is-legacy-admin-route {
+  height: 100dvh;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--as-ui-bg);
+  color: var(--as-ui-text);
+}
+.app-shell.is-admin-workspace.is-legacy-admin-route > router-outlet + * {
+  flex: 1 1 0 !important;
+  display: block;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow: auto !important;
+  padding-bottom: 0 !important;
+  box-sizing: border-box;
+  background: var(--as-ui-bg) !important;
+  color: var(--as-ui-text);
+  font-family: var(--as-ui-font);
+  font-size: .85rem;
+  font-weight: 400;
+  accent-color: var(--as-brand);
+}
+.is-admin-workspace.is-legacy-admin-route > router-outlet + * :is(
+  .admin-project-page, .inscription-page, .subscription-monitor-page, .promo-page,
+  .requirements-page, .admin-crud-page, .stock-page, .finance-page, .operations-page,
+  .mail-page, .template-workshop, .mail-monitor-page, .cb-page, .addinfo-admin-page
+) {
+  background: var(--as-ui-bg) !important;
+  color: var(--as-ui-text);
+  font-family: inherit;
+  font-size: .85rem;
+}
+@media (min-width:768px) {
+  .is-admin-workspace.is-legacy-admin-route > router-outlet + * :is(
+    .inscription-page, .promo-page, .requirements-page, .admin-crud-page,
+    .finance-page, .operations-page, .mail-page, .template-workshop, .cb-page
+  ) { height: 100% !important; min-height: 0 !important; }
+}
+.is-admin-workspace.is-legacy-admin-route > router-outlet + * :is(
+  .box, .card, .panel, .page-card, .panel-card, .stat-card, .content-card,
+  .project-hero, .elevation-panel, .project-tabs, .account-card,
+  .inscription-main-card, .inscription-detail-card, .inscription-edit-card,
+  .records-card, .detail-card, .finance-card, .promo-card, .promo-item,
+  .requirements-card, .requirement-item, .scope-editor, .stock-hero, .stock-panel,
+  .finance-header, .finance-header-controls, .operations-import, .operations-card,
+  .mail-card, .workshop-card, .monitor-hero, .filter-panel, .records-panel,
+  .summary-card, .page-hero, .field-card, .field-form-card, .list-card, .record-card
+) {
+  background: var(--as-ui-surface) !important;
+  color: var(--as-ui-text);
+  border: 1px solid var(--as-ui-border) !important;
+  border-radius: 12px;
+  box-shadow: none !important;
+  min-width: 0;
+}
+.is-admin-workspace.is-legacy-admin-route > router-outlet + * :is(
+  .card-header, .card-footer, .page-card-header, .inscription-card-header,
+  .inscription-section-header, .promo-header, .requirements-header,
+  .operations-header, .mail-header, .workshop-hero, .workshop-card-header,
+  .monitor-toolbar, .detail-header, .content-header, .list-card-header
+) {
+  color: var(--as-ui-text) !important;
+  background: var(--as-ui-surface) !important;
+  border-color: var(--as-ui-border) !important;
+  box-shadow: none !important;
+}
+.is-admin-workspace.is-legacy-admin-route > router-outlet + * :is(h1,h2,h3,.title,.card-header-title,.modal-card-title) {
+  color: var(--as-ui-text) !important;
+  font-family: inherit;
+  font-weight: 600 !important;
+  text-transform: none !important;
+  letter-spacing: -.02em !important;
+  line-height: 1.3;
+}
+.is-admin-workspace.is-legacy-admin-route > router-outlet + * :is(h1,.title.is-3,.title.is-4) { font-size: 1.4rem !important; }
+.is-admin-workspace.is-legacy-admin-route > router-outlet + * :is(h2,.title.is-5,.card-header-title,.modal-card-title) { font-size: 1.05rem !important; }
+.is-admin-workspace.is-legacy-admin-route > router-outlet + * :is(h3,.title.is-6) { font-size: .94rem !important; }
+.is-admin-workspace.is-legacy-admin-route > router-outlet + * :is(.subtitle,.help:not(.is-danger),.has-text-grey,.has-text-grey-light) {
+  color: var(--as-ui-muted) !important;
+  font-weight: 400; font-size: .77rem;
+}
+.is-admin-workspace.is-legacy-admin-route > router-outlet + * .label {
+  color: var(--as-ui-text) !important;
+  font-size: .77rem !important; font-weight: 500 !important;
+  letter-spacing: 0 !important; text-transform: none !important;
+}
+.is-admin-workspace.is-legacy-admin-route > router-outlet + * :is(.input,.textarea,.select select) {
+  background: var(--as-ui-input) !important;
+  color: var(--as-ui-text) !important;
+  border: 1px solid var(--as-ui-border) !important;
+  border-radius: 8px; box-shadow: none !important;
+  font: 400 .84rem/1.35 var(--as-ui-font);
+}
+.is-admin-workspace.is-legacy-admin-route > router-outlet + * :is(.input.is-danger,.textarea.is-danger,.select.is-danger select) {
+  border-color: #b94a57 !important;
+}
+.is-admin-workspace.is-legacy-admin-route > router-outlet + * .select:not(.is-multiple):not(.is-loading)::after { border-color: var(--as-ui-muted); }
+.is-admin-workspace.is-legacy-admin-route > router-outlet + * input:is([type=date],[type=time]) { appearance: auto; color-scheme: light; }
+.is-admin-workspace.is-legacy-admin-route > router-outlet + * :is(input,textarea,select,button,a):focus-visible {
+  outline: 2px solid var(--as-ui-focus); outline-offset: 2px;
+}
+.is-admin-workspace.is-legacy-admin-route > router-outlet + * .button {
+  font-family: inherit; font-size: .8rem; font-weight: 500 !important;
+  border-radius: 8px; box-shadow: none !important;
+}
+.is-admin-workspace.is-legacy-admin-route > router-outlet + * .button.is-small { font-size: .73rem; }
+.is-admin-workspace.is-legacy-admin-route > router-outlet + * .table {
+  background: var(--as-ui-surface) !important; color: var(--as-ui-text) !important;
+  font-size: .81rem; font-weight: 400;
+}
+.is-admin-workspace.is-legacy-admin-route > router-outlet + * .table th {
+  color: var(--as-ui-muted) !important; background: var(--as-ui-soft) !important;
+  font-size: .73rem; font-weight: 600 !important;
+  text-transform: none; letter-spacing: 0;
+  padding: .5rem .65rem; border-color: var(--as-ui-border) !important;
+}
+.is-admin-workspace.is-legacy-admin-route > router-outlet + * .table td {
+  border-color: var(--as-ui-border) !important;
+  padding: .38rem .65rem; vertical-align: middle;
+}
+.is-admin-workspace.is-legacy-admin-route > router-outlet + * .table tbody tr:not(.is-selected):nth-child(even) { background: var(--as-ui-bg); }
+.is-admin-workspace.is-legacy-admin-route > router-outlet + * .table tbody tr:not(.is-selected):hover { background: var(--as-ui-soft); }
+.is-admin-workspace.is-legacy-admin-route > router-outlet + * :is(.tabs li.is-active>a,.project-tabs button.active) {
+  color: var(--as-brand-text) !important; border-color: var(--as-brand) !important;
+  background: var(--as-ui-soft) !important;
+}
+.is-admin-workspace.is-legacy-admin-route > router-outlet + * .tag.is-success:not(.is-light) { color: white !important; background: var(--as-brand) !important; }
+.is-admin-workspace.is-legacy-admin-route > router-outlet + * :is(.modal-card-head,.modal-card-body,.modal-card-foot) {
+  background: var(--as-ui-surface) !important;
+  color: var(--as-ui-text) !important;
+  border-color: var(--as-ui-border) !important;
+}
+@media (max-width:767px) {
+  .app-shell.is-admin-workspace.is-legacy-admin-route {
+    padding-bottom: calc(var(--mobile-footer-h,64px) + var(--safe-bottom,0px));
+    box-sizing: border-box;
+  }
+  .is-admin-workspace.is-legacy-admin-route > router-outlet + * :is(.promo-page,.requirements-page) { padding-bottom: .75rem; }
+  .is-admin-workspace.is-legacy-admin-route > router-outlet + * :is(.input,.textarea,.select select) { font-size: 16px; }
+  .is-admin-workspace.is-legacy-admin-route > router-outlet + * :is(.input,.select select) { min-height: 44px; }
+  .is-admin-workspace.is-legacy-admin-route > router-outlet + * :is(h1,.title.is-3,.title.is-4) { font-size: 1.2rem !important; }
+}
+@media (prefers-color-scheme:dark) {
+  .is-admin-workspace.is-legacy-admin-route > router-outlet + * input:is([type=date],[type=time]) { color-scheme: dark; }
+}

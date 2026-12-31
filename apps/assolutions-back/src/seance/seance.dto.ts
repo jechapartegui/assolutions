@@ -1,4 +1,4 @@
-import { IsBoolean, IsDateString, IsInt, IsOptional, IsString, MaxLength, ValidateNested } from 'class-validator';
+import { IsBoolean, IsDateString, IsInt, Min, IsOptional, IsString, MaxLength, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class CreateSeanceDto {
@@ -16,7 +16,7 @@ export class CreateSeanceDto {
   @IsOptional() @IsInt() age_maximum?: number | null;
   @IsOptional() @IsInt() place_maximum?: number | null;
   @IsOptional() @IsBoolean() essai_possible?: boolean;
-  @IsOptional() @IsInt() nb_essai_possible?: number | null;
+  @IsOptional() @IsInt() @Min(0) nb_essai_possible?: number | null;
   @IsOptional() @IsString() info_seance?: string | null;
   @IsOptional() @IsBoolean() convocation_nominative?: boolean;
   @IsOptional() @IsBoolean() afficher_present?: boolean;
@@ -56,7 +56,7 @@ export class UpdateSeanceDto {
   @IsOptional() @IsInt() age_maximum?: number | null;
   @IsOptional() @IsInt() place_maximum?: number | null;
   @IsOptional() @IsBoolean() essai_possible?: boolean;
-  @IsOptional() @IsInt() nb_essai_possible?: number | null;
+  @IsOptional() @IsInt() @Min(0) nb_essai_possible?: number | null;
   @IsOptional() @IsString() info_seance?: string | null;
   @IsOptional() @IsBoolean() convocation_nominative?: boolean;
   @IsOptional() @IsBoolean() afficher_present?: boolean;

@@ -1,0 +1,24 @@
+/* CRA line tables remain a single set of inputs. At phone widths the same
+ * rows become labelled cards rather than requiring horizontal scrolling. */
+.as-space .cra-line-table .cra-number { width:5.2rem; min-width:0; text-align:right; }
+.as-space .cra-line-table .cra-date { min-width:8rem; }
+.as-space .cra-line-table .cra-label { min-width:9rem; }
+.as-space .cra-line-table .cra-line-actions { white-space:nowrap; }
+.as-space .cra-line-table .cra-line-actions .button { min-width:2rem; padding:.35rem; }
+.as-space .cra-line-table strong { font-weight:600; }
+@media(max-width:767px) {
+  .as-space .cra-line-table,.as-space .cra-line-table tbody { display:block; min-width:0!important; width:100%; }
+  .as-space .cra-line-table thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  .as-space .cra-line-table tbody tr:not(.cra-line-empty) {
+    display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.45rem; padding:.65rem;
+    border:1px solid var(--as-ui-border); border-radius:9px; margin-bottom:.45rem; background:var(--as-ui-surface);
+  }
+  .as-space .cra-line-table tbody td { display:flex; flex-direction:column; align-items:flex-start; min-width:0; gap:.2rem; padding:0!important; border:0!important; text-align:left!important; white-space:normal; overflow-wrap:anywhere; background:transparent!important; }
+  .as-space .cra-line-table tbody td[data-label]::before { content:attr(data-label); font-size:.69rem; color:var(--as-ui-muted); font-weight:500; }
+  .as-space .cra-line-table .cra-line-label { grid-column:1/-1; }
+  .as-space .cra-line-table .cra-line-actions { align-items:flex-end; justify-content:flex-end; }
+  .as-space .cra-line-table .cra-number,.as-space .cra-line-table .cra-date,.as-space .cra-line-table .cra-label { min-width:0;width:100%;text-align:left; }
+  .as-space .cra-line-table .cra-line-actions .button { min-height:44px; min-width:44px; }
+  .as-space .cra-line-empty { display:block; }
+  .as-space .cra-line-empty td { display:block; text-align:center!important; }
+}

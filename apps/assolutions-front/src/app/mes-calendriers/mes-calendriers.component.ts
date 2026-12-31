@@ -1,3 +1,4 @@
+import { estJourneeEntiere } from '@shared/lib/seance.interface';
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import {
@@ -12,6 +13,7 @@ import {
   standalone: false,
 })
 export class MesCalendriersComponent implements OnInit {
+  readonly estJourneeEntiere = estJourneeEntiere;
   loading = false;
   error = '';
   info = '';

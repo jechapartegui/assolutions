@@ -1,0 +1,7 @@
+:host { display: block; }
+.public-directory { max-width: 1000px; margin: auto; padding: 1.25rem 1rem 2rem; }
+.directory-header { display: flex; justify-content: space-between; align-items: center; gap: .75rem; margin-bottom: 1.5rem; }
+.brand { display: flex; align-items: center; gap: .65rem; color: inherit; }
+.directory-panel { padding: clamp(1rem, 3vw, 2rem); }
+.directory-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: .8rem; }
+.directory-project { margin: 0; display: flex; flex-direction: column; justify-content: space-between; overflow-wrap: anywhere; }

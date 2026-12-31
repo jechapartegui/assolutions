@@ -17,6 +17,7 @@
 
               <p class="subtitle is-6 mb-0">
                 {{ seanceText }}
+                <ng-container *ngIf="estJourneeEntiere(thisSeance)" i18n> · Journée entière</ng-container><ng-container *ngIf="!estJourneeEntiere(thisSeance)"> · {{ thisSeance.heure_debut?.slice(0,5) }} – {{ thisSeance.heure_fin }}</ng-container>
                 <ng-container *ngIf="thisSeance.lieu_nom">
                   · {{ thisSeance.lieu_nom }}
                 </ng-container>

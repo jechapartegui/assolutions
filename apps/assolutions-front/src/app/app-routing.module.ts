@@ -49,6 +49,7 @@ const routes: Routes = [
   { path: '', redirectTo: 'menu', pathMatch: 'full' },
   { path: 'public', component: PublicLandingComponent },
   { path: 'demarrer', component: PublicLandingComponent },
+  { path: 'projets-publics', loadComponent: () => import('./projets-publics/projets-publics.component').then(m => m.ProjetsPublicsComponent) },
   { path: 'login', component: LoginComponent },
   { path: 'creer-compte', component: CreerCompteComponent },
   { path: 'onboarding', redirectTo: 'menu-admin', pathMatch: 'full' },

@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 import { InscriptionSaisonProjetVm } from '@shared/lib/inscription-saison.interface';
 import { Project } from '@shared/lib/project.interface';
+import { birthDateInputValue } from '@shared/lib/date-input';
 
 import { AuthApiService } from '../../services/auth-api.service';
 import { ErrorService } from '../../services/error.service';
@@ -18,7 +19,7 @@ import { AppStore } from '../app.store';
   imports: [CommonModule, FormsModule, RouterModule],
   selector: 'app-mon-compte',
   templateUrl: './mon-compte.component.html',
-  styleUrls: ['./mon-compte.component.css'],
+  styleUrls: ['../../workspace-ui.css', './mon-compte.component.css', '../../action-buttons.css'],
 })
 export class MonCompteComponent {
   readonly store = inject(AppStore);
@@ -72,6 +73,20 @@ export class MonCompteComponent {
 
   async ngOnInit(): Promise<void> {
     await this.loadPage();
+  }
+
+  personName(personne: any): string {
+    return [personne.first_name ?? personne.prenom, personne.last_name ?? personne.nom]
+      .filter(Boolean).join(' ').trim() || '—';
+  }
+
+  personInitials(personne: any): string {
+    return [personne.first_name ?? personne.prenom, personne.last_name ?? personne.nom]
+      .map(value => String(value ?? '').trim().charAt(0)).join('').toUpperCase() || '–';
+  }
+
+  personBirthDate(personne: any): string {
+    return birthDateInputValue(personne.date_naissance).split('-').reverse().join('/');
   }
 
   getInscriptionsForPersonne(personneId: number): InscriptionSaisonProjetVm[] {

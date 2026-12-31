@@ -1,54 +1,39 @@
 <div class="adherent-editor-card" *ngIf="currentVm?.editAdherent as adherent">
   <header class="adherent-editor-header">
-    <div class="adherent-editor-title">
-      <p class="title is-5 mb-1">
-        {{ adherent.id === 0 ? 'Créer une personne' : 'Éditer une personne' }}
-      </p>
-
-      <p class="subtitle is-6 mb-0">
-        {{ adherent.libelle || 'Nouvelle personne' }}
-      </p>
-
-      <div class="adherent-editor-summary">
-        <span i18n>Date de naissance : {{ dateNaissanceLabel }}</span>
-        <span> · {{ statutInscriptionLabel }}</span>
-        <span *ngIf="adherent.archive" i18n> · Archivé</span>
+    <div class="profile-heading">
+      <div class="profile-avatar" aria-hidden="true">
+        <img *ngIf="photoPreview" [src]="photoPreview" alt="" />
+        <span *ngIf="!photoPreview">{{ profileInitials }}</span>
+      </div>
+      <div class="adherent-editor-title">
+        <p class="profile-kind" i18n="@@profile.personRecord">Fiche personne</p>
+        <h1 class="profile-name" *ngIf="adherent.id > 0; else newPerson">{{ profileName }}</h1>
+        <ng-template #newPerson><h1 class="profile-name" i18n="@@profile.newPerson">Nouvelle personne</h1></ng-template>
+        <div class="status-stack profile-status">
+          <span class="status-pill" [class.status-pill--success]="hasSaisonActive">{{ statutInscriptionLabel }}</span>
+          <span class="status-pill status-pill--muted" *ngIf="adherent.archive" i18n="@@profile.archived">Archivé</span>
+        </div>
       </div>
     </div>
 
-    <div class="buttons is-flex-wrap-wrap adherent-editor-actions">
-      <button class="button is-light" type="button" (click)="back.emit()" i18n>
-        Retour
+    <div class="adherent-editor-actions">
+      <button class="button as-action-neutral editor-action-back" type="button" (click)="back.emit()">
+        <span class="icon" aria-hidden="true"><i class="fas fa-arrow-left"></i></span>
+        <span i18n>Retour</span>
       </button>
-
-      <button
-        *ngIf="adherent.id > 0"
-        class="button"
-        [class.is-warning]="!adherent.archive"
-        [class.is-light]="adherent.archive"
-        type="button"
-        (click)="toggleArchive()"
-      >
-        {{ archiveActionLabel }}
+      <button class="button is-success editor-save" type="button" [class.is-loading]="loading" [disabled]="loading" (click)="save()">
+        <span class="icon" aria-hidden="true"><i class="fas fa-check"></i></span>
+        <span i18n>Sauvegarder</span>
       </button>
-
-      <button
-        class="button is-success"
-        type="button"
-        [class.is-loading]="loading"
-        [disabled]="loading"
-        (click)="save()"
-       i18n>
-        Sauvegarder
+      <button *ngIf="adherent.id > 0" class="button editor-action-secondary" [class.as-action-remove]="!adherent.archive" [class.as-action-edit]="adherent.archive"
+        type="button" (click)="toggleArchive()" [attr.aria-label]="archiveActionLabel" [title]="archiveActionLabel">
+        <span class="icon" aria-hidden="true"><i class="fas" [class.fa-box-archive]="!adherent.archive" [class.fa-box-open]="adherent.archive"></i></span>
+        <span class="action-text">{{ archiveActionLabel }}</span>
       </button>
-
-      <button
-        *ngIf="isAdmin && adherent.id > 0"
-        class="button is-danger is-light"
-        type="button"
-        (click)="deleteAdherent()"
-       i18n>
-        Supprimer
+      <button *ngIf="isAdmin && adherent.id > 0" class="button as-action-remove editor-action-secondary"
+        type="button" (click)="deleteAdherent()" aria-label="Supprimer" i18n-aria-label title="Supprimer" i18n-title>
+        <span class="icon" aria-hidden="true"><i class="fas fa-trash"></i></span>
+        <span class="action-text" i18n>Supprimer</span>
       </button>
     </div>
   </header>
@@ -105,20 +90,21 @@
             </div>
 
             <div class="field">
-              <label class="label" i18n>Date de naissance *</label>
+              <label class="label" for="personBirthDate" i18n>Date de naissance *</label>
               <input
-                class="input"
+                id="personBirthDate"
+                autocomplete="bday"
+                class="input birth-date-input"
                 [class.is-danger]="!rDateNaissance.key"
-                type="text"
-                inputmode="numeric"
-                placeholder="JJ/MM/AAAA"
-                [ngModel]="dateNaissanceValue"
-                (ngModelChange)="setDateNaissanceValue($event)"
-               i18n-placeholder/>
-              <input class="input mt-1" type="date" min="1900-01-01" [max]="todayDateInput"
-                aria-label="Choisir la date de naissance" i18n-aria-label
-                [ngModel]="birthDateInput" (ngModelChange)="setBirthDateInput($event)" />
-              <p *ngIf="!rDateNaissance.key" class="help is-danger">
+                [attr.aria-invalid]="!rDateNaissance.key"
+                [attr.aria-describedby]="!rDateNaissance.key ? 'personBirthDateError' : null"
+                type="date"
+                min="1900-01-01"
+                [max]="todayDateInput"
+                [ngModel]="birthDateInput"
+                (ngModelChange)="setBirthDateInput($event)"
+                required />
+              <p id="personBirthDateError" *ngIf="!rDateNaissance.key" class="help is-danger">
                 {{ rDateNaissance.value }}
               </p>
             </div>
@@ -134,18 +120,7 @@
               </div>
             </div>
 
-            <div class="field">
-              <label class="label" i18n>Statut</label>
-              <div class="status-stack">
-                <span class="status-pill" [class.status-pill--success]="hasSaisonActive">
-                  {{ statutInscriptionLabel }}
-                </span>
 
-                <span class="status-pill" [class.status-pill--muted]="!adherent.archive">
-                  {{ adherent.archive ? 'Archivé' : 'Actif' }}
-                </span>
-              </div>
-            </div>
           </div>
         </section>
 
@@ -218,8 +193,7 @@
             </div>
 
             <div class="field" *ngIf="usesConnectedCompteAutomatically()">
-              <label class="label" i18n>Compte associé</label>
-              <p class="notification is-info is-light mb-0" i18n>
+              <p class="associated-account-note" i18n>
                 Cette personne sera automatiquement rattachée à votre compte connecté.
               </p>
             </div>
@@ -236,7 +210,7 @@
                 Récupérez l’adresse ou les contacts d’une autre personne rattachée au même compte.
               </p>
             </div>
-            <span class="editor-box-badge" i18n>Même compte</span>
+            
           </div>
 
           <p class="notification is-light mb-0" *ngIf="loadingPersonnesCompte" i18n>
@@ -306,7 +280,7 @@
                 </div>
 
                 <button
-                  class="button is-primary coordinate-copy-action"
+                  class="button as-action-edit coordinate-copy-action"
                   type="button"
                   [disabled]="!canCopySelectedInformations()"
                   (click)="copySelectedInformations()"
@@ -381,7 +355,7 @@
               </label>
 
               <button
-                class="button is-light contact-delete-button"
+                class="button as-action-remove contact-delete-button"
                 type="button"
                 title="Supprimer"
                 aria-label="Supprimer ce contact"
@@ -397,60 +371,13 @@
           <p *ngIf="!rPhone.key" class="help is-danger mt-1">{{ rPhone.value }}</p>
 
           <div class="buttons mt-3 mb-0">
-            <button class="button is-primary is-light" type="button" (click)="addContact('EMAIL')" i18n>
+            <button class="button as-action-add" type="button" (click)="addContact('EMAIL')" i18n>
               Ajouter un email
             </button>
-            <button class="button is-primary is-light" type="button" (click)="addContact('PHONE')" i18n>
+            <button class="button as-action-add" type="button" (click)="addContact('PHONE')" i18n>
               Ajouter un téléphone
             </button>
           </div>
-        </section>
-
-        <section class="box editor-box" *ngIf="isMineur">
-          <div class="editor-box-title-row">
-            <div>
-              <h3 class="subtitle is-6 has-text-primary mb-0" i18n>Représentant légal *</h3>
-              <p class="help mb-0" i18n>Au moins un représentant est obligatoire pour un mineur. Deux maximum.</p>
-            </div>
-          </div>
-
-          <div class="editor-stack">
-            <div class="box mb-3" *ngFor="let r of representantsLegaux; let i = index">
-              <div class="is-flex is-justify-content-space-between is-align-items-center mb-3">
-                <strong i18n>Représentant {{ i + 1 }}</strong>
-                <button class="button is-small is-light" type="button" (click)="removeRepresentantLegal(i)" i18n>Retirer</button>
-              </div>
-              <div class="editor-fields editor-fields--two">
-                <div class="field">
-                  <label class="label" i18n>Nom *</label>
-                  <input class="input" [(ngModel)]="r.nom" (ngModelChange)="checkall()" />
-                </div>
-                <div class="field">
-                  <label class="label" i18n>Prénom *</label>
-                  <input class="input" [(ngModel)]="r.prenom" (ngModelChange)="checkall()" />
-                </div>
-                <div class="field">
-                  <label class="label" i18n>Email *</label>
-                  <input class="input" type="email" [(ngModel)]="r.email" (ngModelChange)="checkall()" />
-                </div>
-                <div class="field">
-                  <label class="label" i18n>Téléphone *</label>
-                  <input class="input" type="tel" [(ngModel)]="r.telephone" (ngModelChange)="checkall()" />
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <button
-            *ngIf="representantsLegaux.length < 2"
-            class="button is-primary is-light"
-            type="button"
-            (click)="addRepresentantLegal()"
-            i18n
-          >
-            Ajouter un représentant légal
-          </button>
-          <p *ngIf="!rRepresentant.key" class="help is-danger mt-2">{{ rRepresentant.value }}</p>
         </section>
 
         <section class="box editor-box">
@@ -462,6 +389,23 @@
           </div>
 
           <div class="editor-fields">
+            <div class="field" *ngIf="canSearchFrenchAddresses">
+              <label class="label" for="frenchAddressSearch" i18n="@@address.searchLabel">Rechercher une adresse en France</label>
+              <input id="frenchAddressSearch" class="input" type="search" autocomplete="off" maxlength="160"
+                placeholder="Numéro, rue, ville ou code postal" i18n-placeholder="@@address.searchPlaceholder"
+                [ngModel]="addressQuery" (ngModelChange)="onAddressQueryChange($event)" />
+              <p class="help" i18n="@@address.searchPrivacy">Recherche facultative auprès de l’IGN (Base Adresse Nationale). Vous pouvez aussi remplir les champs manuellement.</p>
+              <p class="help" role="status" *ngIf="addressSearchStatus === 'loading'" i18n="@@address.searchLoading">Recherche en cours…</p>
+              <p class="help" role="status" *ngIf="addressSearchStatus === 'empty'" i18n="@@address.searchEmpty">Aucune adresse trouvée. Précisez la recherche ou saisissez-la manuellement.</p>
+              <p class="help is-warning" role="status" *ngIf="addressSearchStatus === 'error'" i18n="@@address.searchError">Recherche indisponible. Vous pouvez saisir l’adresse manuellement.</p>
+              <ul *ngIf="addressSuggestions.length" class="address-suggestions" aria-label="Adresses proposées" i18n-aria-label="@@address.suggestions">
+                <li *ngFor="let suggestion of addressSuggestions">
+                  <button type="button" class="button is-light address-suggestion"
+                    (click)="chooseFrenchAddress(suggestion)">{{ suggestion.label }}</button>
+                </li>
+              </ul>
+            </div>
+
             <div class="field">
               <label class="label" i18n>Adresse *</label>
               <input
@@ -512,6 +456,53 @@
           <p *ngIf="!rAdresse.key" class="help is-danger mt-2">{{ rAdresse.value }}</p>
         </section>
 
+        <section class="box editor-box" *ngIf="isMineur">
+          <div class="editor-box-title-row">
+            <div>
+              <h3 class="subtitle is-6 has-text-primary mb-0" i18n>Représentant légal *</h3>
+              <p class="help mb-0" i18n>Au moins un représentant est obligatoire pour un mineur. Deux maximum.</p>
+            </div>
+          </div>
+
+          <div class="editor-stack">
+            <div class="box mb-3" *ngFor="let r of representantsLegaux; let i = index">
+              <div class="is-flex is-justify-content-space-between is-align-items-center mb-3">
+                <strong i18n>Représentant {{ i + 1 }}</strong>
+                <button class="button is-small as-action-remove" type="button" (click)="removeRepresentantLegal(i)" i18n>Retirer</button>
+              </div>
+              <div class="editor-fields editor-fields--two">
+                <div class="field">
+                  <label class="label" i18n>Nom *</label>
+                  <input class="input" [(ngModel)]="r.nom" (ngModelChange)="checkall()" />
+                </div>
+                <div class="field">
+                  <label class="label" i18n>Prénom *</label>
+                  <input class="input" [(ngModel)]="r.prenom" (ngModelChange)="checkall()" />
+                </div>
+                <div class="field">
+                  <label class="label" i18n>Email *</label>
+                  <input class="input" type="email" [(ngModel)]="r.email" (ngModelChange)="checkall()" />
+                </div>
+                <div class="field">
+                  <label class="label" i18n>Téléphone *</label>
+                  <input class="input" type="tel" [(ngModel)]="r.telephone" (ngModelChange)="checkall()" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <button
+            *ngIf="representantsLegaux.length < 2"
+            class="button as-action-add"
+            type="button"
+            (click)="addRepresentantLegal()"
+            i18n
+          >
+            Ajouter un représentant légal
+          </button>
+          <p *ngIf="!rRepresentant.key" class="help is-danger mt-2">{{ rRepresentant.value }}</p>
+        </section>
+
         <section class="box editor-box">
           <h3 class="subtitle is-6 has-text-primary mb-4" i18n>Contact à prévenir</h3>
 
@@ -539,7 +530,7 @@
                i18n-placeholder/>
 
               <button
-                class="button is-light contact-delete-button"
+                class="button as-action-remove contact-delete-button"
                 type="button"
                 title="Supprimer"
                 aria-label="Supprimer ce contact à prévenir"
@@ -551,7 +542,7 @@
           </div>
 
           <div class="buttons mt-3 mb-0">
-            <button class="button is-primary is-light" type="button" (click)="addContactPrevenir('PHONE')" i18n>
+            <button class="button as-action-add" type="button" (click)="addContactPrevenir('PHONE')" i18n>
               Ajouter un contact à prévenir
             </button>
           </div>
@@ -574,7 +565,7 @@
                   </span>
 
                   <span class="status-pill status-pill--light" *ngIf="inscription.active">
-                    {{ inscription.active }}
+                    <span i18n="@@profile.activeRegistration">Inscription active</span>
                   </span>
                 </div>
               </div>
@@ -592,21 +583,14 @@
           <h3 class="subtitle is-6 has-text-primary mb-4" i18n>Photo</h3>
 
           <div class="photo-editor">
-            <div class="photo-preview" *ngIf="photoPreview; else noPhoto">
-              <img [src]="photoPreview" alt="Photo de la personne"  i18n-alt/>
-            </div>
-
-            <ng-template #noPhoto>
-              <div class="photo-empty"><span i18n>Aucune photo</span></div>
-            </ng-template>
-
-            <div class="buttons mt-3 mb-0">
-              <label class="button is-primary is-light">
+            <p class="help mb-0" *ngIf="!photoPreview" i18n>Aucune photo</p>
+            <div class="buttons mb-0">
+              <label class="button" [class.as-action-add]="!photoPreview" [class.as-action-edit]="!!photoPreview">
                 <span i18n>Choisir une photo</span>
                 <input type="file" accept="image/*" hidden (change)="onPhotoSelected($event)" />
               </label>
 
-              <button *ngIf="photoPreview" class="button is-light" type="button" (click)="removePhoto()" i18n>
+              <button *ngIf="photoPreview" class="button as-action-remove" type="button" (click)="removePhoto()" i18n>
                 Retirer
               </button>
             </div>
@@ -615,24 +599,50 @@
 
         <section class="box editor-box">
           <h3 class="subtitle is-6 has-text-primary mb-4" i18n>
-            Groupes – saison {{ currentVm?.activeSaison?.nom || 'active' }}
+            Groupes – saison {{ currentVm?.activeSaison?.nom || '—' }}
           </h3>
 
-          <p class="help mb-3" *ngIf="!activeSaisonId" i18n>Aucune saison active définie.</p>
-
-          <p class="help mb-3" *ngIf="activeSaisonId && !hasInscriptionSaison(activeSaisonId)" i18n>
-            La personne n’est pas inscrite sur la saison active.
+          <p class="help" *ngIf="!groupSeasonId" i18n="@@person.groups.noSeason">Aucune saison définie.</p>
+          <p class="help" *ngIf="groupSeasonId && !hasInscriptionSaison(groupSeasonId)" i18n="@@person.groups.notRegistered">
+            La personne n’est pas inscrite sur cette saison.
           </p>
+          <p class="help" *ngIf="groupSeasonId && groupSeasonId !== activeSaisonId" i18n="@@person.groups.readOnly">Groupes de la saison consultée (lecture seule).</p>
 
-          <div class="editor-check-grid" *ngIf="activeSaisonId && hasInscriptionSaison(activeSaisonId)">
-            <label class="checkbox editor-check-item" *ngFor="let groupe of groupesDisponibles">
-              <input
-                type="checkbox"
-                [checked]="hasGroupeActiveSaison(groupe.id)"
-                (change)="toggleGroupeForActiveSaison(groupe.id)"
-              />
-              <span>{{ groupe.nom }}</span>
-            </label>
+          <div class="person-group-tags" *ngIf="selectedGroups.length; else noGroups">
+            <div class="person-group-tag" *ngFor="let groupe of selectedGroups">
+              <button *ngIf="context === 'MON_COMPTE' && groupWhatsapp(groupe.id); else groupName"
+                class="group-link" type="button" (click)="copyGroupWhatsapp(groupe.id)"
+                title="Copier le lien WhatsApp" i18n-title="@@person.groups.copyWhatsapp">
+                <i class="fab fa-whatsapp" aria-hidden="true"></i> {{ groupe.nom }}
+              </button>
+              <ng-template #groupName><span>{{ groupe.nom }}</span></ng-template>
+              <button *ngIf="canEditGroups" class="button as-action-remove group-remove" type="button"
+                [disabled]="loading" (click)="removeSelectedGroup(groupe.id)"
+                [attr.aria-label]="removeGroupLabel(groupe.nom)" i18n-title="@@person.groups.remove" title="Retirer ce groupe">
+                <i class="fas fa-xmark" aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
+          <ng-template #noGroups>
+            <p class="help" *ngIf="groupSeasonId && hasInscriptionSaison(groupSeasonId)" i18n="@@person.groups.empty">Aucun groupe à afficher.</p>
+          </ng-template>
+
+          <div class="person-group-editor" *ngIf="canEditGroups">
+            <label class="label" for="personGroup" i18n="@@person.groups.add">Ajouter un groupe</label>
+            <div class="person-group-picker">
+              <div class="select is-fullwidth">
+                <select id="personGroup" [(ngModel)]="selectedGroupeId" [disabled]="loading || !availableGroups.length">
+                  <option [ngValue]="null" i18n="@@person.groups.select">Choisir un groupe</option>
+                  <option *ngFor="let groupe of availableGroups" [ngValue]="groupe.id">{{ groupe.nom }}</option>
+                </select>
+              </div>
+              <button class="button as-action-add" type="button" (click)="addSelectedGroup()"
+                [disabled]="loading || selectedGroupeId === null || !availableGroups.length"
+                title="Ajouter le groupe sélectionné" i18n-title="@@person.groups.addSelected" aria-label="Ajouter le groupe sélectionné" i18n-aria-label="@@person.groups.addSelected">
+                <i class="fas fa-plus" aria-hidden="true"></i>
+              </button>
+            </div>
+            <p class="help" i18n="@@person.groups.saveHint">Les modifications sont enregistrées avec la fiche.</p>
           </div>
         </section>
 
@@ -642,27 +652,7 @@
           [objectId]="adherent.id"
         ></app-add-info-editor>
 
-        <section class="box editor-box">
-          <h3 class="subtitle is-6 has-text-primary mb-4" i18n>Résumé</h3>
 
-          <div class="content is-small">
-            <p><strong i18n>Libellé :</strong> {{ adherent.libelle || '-' }}</p>
-            <p><strong i18n>Date de naissance :</strong> {{ dateNaissanceLabel }}</p>
-            <p><strong i18n>Sexe :</strong> {{ getSexeLabel(adherent.sexe) || '-' }}</p>
-            <p><strong i18n>Statut :</strong> {{ statutInscriptionLabel }}</p>
-            <p><strong i18n>État :</strong> {{ adherent.archive ? 'Archivé' : 'Actif' }}</p>
-            <p><strong i18n>Email :</strong> {{ getEmailPrincipal || '-' }}</p>
-            <p><strong i18n>Téléphone :</strong> {{ getPhonePrincipal || '-' }}</p>
-            <p><strong i18n>Contacts principaux :</strong> {{ adherent.contact.length }}</p>
-            <p><strong i18n>Contacts à prévenir :</strong> {{ adherent.contact_prevenir.length }}</p>
-            <p><strong i18n>Inscriptions saison :</strong> {{ adherent.inscriptionsSaison.length }}</p>
-
-            <div *ngIf="activeSaisonId">
-              <p class="mb-1"><strong i18n>Groupes saison active :</strong></p>
-              <p>{{ getGroupesLabelForSaison() || 'Aucun groupe' }}</p>
-            </div>
-          </div>
-        </section>
       </div>
     </div>
   </div>

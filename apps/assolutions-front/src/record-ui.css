@@ -1,0 +1,135 @@
+/*
+ * Assolutions — palette and record primitives.
+ * Keep one brand colour, independent of the legacy Bulma turquoise.
+ * The semantic warning/danger/info colours are deliberately left distinct.
+ */
+:root {
+  --as-brand: #087c72;
+  --as-brand-hover: #06665e;
+  --as-brand-text: #08685f;
+  --as-ui-bg: #f5f7f9;
+  --as-ui-surface: #fff;
+  --as-ui-soft: #edf2f4;
+  --as-ui-input: #fff;
+  --as-ui-text: #132d36;
+  --as-ui-muted: #526977;
+  --as-ui-border: #dce5e9;
+  --as-ui-focus: #087c72;
+  --as-ui-font: var(--font-text, system-ui, sans-serif);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --as-brand-text: #e8eef5;
+    --as-ui-bg: #09131c;
+    --as-ui-surface: #101e29;
+    --as-ui-soft: #182b36;
+    --as-ui-input: #0c1822;
+    --as-ui-text: #edf3f7;
+    --as-ui-muted: #bac9d6;
+    --as-ui-border: #2a3c4b;
+    --as-ui-focus: #91a9b5;
+  }
+}
+
+/* Shared controls/navigation across the logged-in app. This does not reskin the static public site. */
+.app-shell {
+  --bulma-primary-h: 175deg;
+  --bulma-primary-s: 88%;
+  --bulma-primary-l: 26%;
+  --bulma-primary: var(--as-brand);
+  --bulma-success-h: 175deg;
+  --bulma-success-s: 88%;
+  --bulma-success-l: 26%;
+  --bulma-success: var(--as-brand);
+  accent-color: var(--as-brand);
+}
+
+.app-shell .button:is(.is-primary, .is-success):not(.is-light):not(.is-outlined) {
+  background: var(--as-brand) !important;
+  border-color: var(--as-brand) !important;
+  color: #fff !important;
+}
+.app-shell .button:is(.is-primary, .is-success):not(.is-light):not(.is-outlined):hover:not(:disabled) {
+  background: var(--as-brand-hover) !important;
+  border-color: var(--as-brand-hover) !important;
+}
+.app-shell .button:is(.is-primary, .is-success):is(.is-light, .is-outlined) {
+  background: var(--as-ui-soft) !important;
+  border-color: var(--as-ui-border) !important;
+  color: var(--as-brand-text) !important;
+}
+.app-shell .button:is(.is-primary, .is-success):is(.is-light, .is-outlined):hover:not(:disabled) {
+  border-color: var(--as-brand) !important;
+}
+.app-shell .tag:is(.is-primary, .is-success),
+.app-shell .has-background-primary,
+.app-shell .has-background-success {
+  background-color: var(--as-brand) !important;
+  color: #fff !important;
+}
+.app-shell :is(.has-background-primary-light, .has-background-success-light) {
+  background-color: var(--as-ui-soft) !important;
+  color: var(--as-brand-text) !important;
+}
+.app-shell .notification.is-success.is-light,
+.app-shell .medical-status.is-ok {
+  background: var(--as-ui-soft) !important;
+  color: var(--as-brand-text) !important;
+  border-color: var(--as-ui-border) !important;
+  border-left: 3px solid var(--as-brand) !important;
+}
+.app-shell .has-text-primary,
+.app-shell .has-text-success { color: var(--as-brand-text) !important; }
+.app-shell .navbar-item.is-selected { color: #fff !important; background: var(--as-brand, #087c72) !important; font-weight: 600 !important; }
+.app-shell .navbar-dropdown .navbar-item.is-selected { background: var(--as-brand, #087c72) !important; color: #fff !important; }
+.app-shell :is(.logo-mark, .mobile-logo, .account-pill) {
+  background: var(--as-ui-soft) !important;
+  color: var(--as-brand-text) !important;
+}
+.app-shell input:is([type="checkbox"], [type="radio"]) { accent-color: var(--as-brand); }
+.app-shell input:is([type="date"], [type="time"]) { appearance: auto; color-scheme: light; }
+@media (prefers-color-scheme: dark) {
+  .app-shell input:is([type="date"], [type="time"]) { color-scheme: dark; }
+}
+
+/* The admin header can include a second contextual row. Let the routed record
+   occupy the exact remaining height on desktop and mobile, not an estimated vh. */
+.app-shell.is-admin-mode:has(> :is(app-cours, app-seance, app-saison, app-lieu, app-groupe) .as-record) {
+  height: 100dvh; min-height: 0; display: flex; flex-direction: column; overflow: hidden;
+}
+.app-shell.is-admin-mode:has(> :is(app-cours, app-seance, app-saison, app-lieu, app-groupe) .as-record) > section {
+  flex: 0 0 auto;
+}
+.app-shell.is-admin-mode > router-outlet + :is(app-cours, app-seance, app-saison, app-lieu, app-groupe):has(.as-record) {
+  flex: 1 1 0 !important; height: auto !important; min-height: 0 !important; overflow: hidden !important;
+}
+
+/* Child editors live outside the parent component style scope. */
+.as-record app-add-info-editor .editor-box { border: 1px solid var(--as-ui-border, #dce5e9) !important; border-radius: 13px; background: var(--as-ui-surface, #fff) !important; box-shadow: none !important; margin: 0 0 .85rem !important; }
+.as-record app-add-info-editor .editor-box > .subtitle { color: var(--as-ui-text, #132d36) !important; font-size: 1.03rem !important; font-weight: 600; }
+
+.app-shell.is-admin-mode:has(> :is(app-adherent, app-cours, app-seance) app-list-panel) {
+  height: 100dvh; min-height: 0; display: flex; flex-direction: column; overflow: hidden;
+}
+.app-shell.is-admin-mode:has(> :is(app-adherent, app-cours, app-seance) app-list-panel) > section { flex: 0 0 auto; }
+.app-shell.is-admin-mode > router-outlet + :is(app-adherent, app-cours, app-seance):has(app-list-panel) {
+  flex: 1 1 0 !important; height: auto !important; min-height: 0 !important; overflow: hidden !important;
+}
+
+/* CRA admin has the contextual admin header as well as the global navigation.
+   The route must take the remaining height, with one internal vertical scroll. */
+.app-shell.is-admin-mode:has(> app-cra-admin) {
+  height:100dvh; min-height:0; display:flex; flex-direction:column; overflow:hidden;
+}
+.app-shell.is-admin-mode:has(> app-cra-admin)>section { flex:0 0 auto; }
+.app-shell.is-admin-mode>router-outlet+app-cra-admin {
+  flex:1 1 0!important; min-height:0!important; height:auto!important; overflow:hidden!important;
+}
+.app-shell.is-admin-mode>router-outlet+app-cra-admin .cra-admin-shell { height:100%!important; }
+@media(max-width:767px) {
+  /* Project selection can retain a mobile tab bar after authentication. */
+  .app-shell:has(> app-login):has(.mobile-footer) app-login .login-wrapper {
+    height:calc(100dvh - var(--mobile-footer-h,64px) - var(--safe-bottom,0px));
+  }
+}

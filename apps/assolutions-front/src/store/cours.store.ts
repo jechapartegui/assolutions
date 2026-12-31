@@ -1,6 +1,6 @@
 import { CoursApiService } from '../services/cours-api.service';
 import { Injectable, computed, signal } from '@angular/core';
-import { Cours_VM, KeyValuePair, ProfLight_VM } from '@shared/index';
+import { Cours_VM, Groupe, KeyValuePair, ProfLight_VM } from '@shared/index';
 
 import { CachedScreenStore } from './cached-screen.store';
 import { CoursFilterVm } from '../vm/cours-filter.vm';
@@ -220,6 +220,21 @@ export class CoursStore extends CachedScreenStore<CoursPageVm> {
     });
 
     this.syncCurrentSnapshot();
+  }
+
+  applyGroupUpdate(id: number, saisonId: number, groupes: Groupe[]): void {
+    if (this.state().activeSaison?.id !== saisonId) return;
+    this.coursDataStore.replaceGroupesLocal(id, saisonId, groupes);
+    const replace = (list: Cours_VM[]) => list.map(item => item.id === id
+      ? Object.assign(new Cours_VM(), item, { groupes: groupes.map(g => ({ ...g })) }) : item);
+    const pending = this.pendingData?.activeSaison?.id === saisonId
+      ? { ...this.pendingData, list: replace(this.pendingData.list) } : null;
+    const updated = { ...this.state(), list: replace(this.state().list) };
+    const refreshAvailable = !!pending && this.hasVmChanged(updated, pending);
+    const snapshot = { ...updated, refreshAvailable, pendingCount: refreshAvailable && pending ? this.computePendingCount(updated, pending) : 0 };
+    this.setCurrentData(snapshot);
+    if (refreshAvailable) this.setPendingData(pending);
+    this.state.set(snapshot);
   }
 
   async saveInlineCours(id: number, changes: Pick<Cours_VM, 'nom' | 'heure' | 'duree' | 'lieu_id'>): Promise<Cours_VM> {

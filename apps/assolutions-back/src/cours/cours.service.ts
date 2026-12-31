@@ -227,8 +227,8 @@ export class CoursService {
         `
           UPDATE seance
           SET label = $1,
-              heure_debut = $2,
-              duree_seance = $3,
+              heure_debut = CASE WHEN (trim(heure_debut) IN ('00:00', '00:00:00', '0:00', '0:00:00') AND duree_seance = 1440) THEN heure_debut ELSE $2 END,
+              duree_seance = CASE WHEN (trim(heure_debut) IN ('00:00', '00:00:00', '0:00', '0:00:00') AND duree_seance = 1440) THEN duree_seance ELSE $3 END,
               lieu_id = $4,
               age_minimum = $5::int,
               age_maximum = $6::int,
@@ -273,7 +273,7 @@ export class CoursService {
               statut
             )
             SELECT s.seance_id,
-                   s.duree_seance,
+                   CASE WHEN (trim(s.heure_debut) IN ('00:00', '00:00:00', '0:00', '0:00:00') AND s.duree_seance = 1440) THEN 0 ELSE s.duree_seance END,
                    p.contrat_id,
                    'prévue'
             FROM seance s

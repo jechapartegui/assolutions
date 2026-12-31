@@ -5,7 +5,7 @@
         <h1 class="title is-4 mb-1" i18n>Codes promotionnels</h1>
         <p class="subtitle is-7 mb-0" i18n>Remises applicables au tunnel de souscription.</p>
       </div>
-      <button class="button is-primary" type="button" (click)="startCreate()">
+      <button data-admin-action="add" class="button is-primary" type="button" (click)="startCreate()">
         <span class="icon"><i class="fas fa-plus"></i></span>
         <span i18n>Créer</span>
       </button>
@@ -28,8 +28,8 @@
             </p>
           </div>
           <div class="buttons mb-0">
-            <button class="button is-light" type="button" (click)="startEdit(promo)" i18n>Modifier</button>
-            <button class="button is-danger is-light" type="button" (click)="remove(promo)" i18n>Supprimer</button>
+            <button data-admin-action="edit" class="button is-light" type="button" (click)="startEdit(promo)" i18n>Modifier</button>
+            <button data-admin-action="remove" class="button is-danger is-light" type="button" (click)="remove(promo)" i18n>Supprimer</button>
           </div>
         </article>
 
@@ -107,14 +107,14 @@
 
         <div class="buttons mt-4">
           <button
-            class="button is-primary"
+            data-admin-action="add" class="button is-primary"
             type="button"
             [disabled]="loading || !item.code.trim() || !item.libelle.trim()"
             (click)="save()"
            i18n>
             Enregistrer
           </button>
-          <button class="button is-light" type="button" (click)="edit = null" i18n>Annuler</button>
+          <button data-admin-action="neutral" class="button is-light" type="button" (click)="edit = null" i18n>Annuler</button>
         </div>
       </aside>
     </div>

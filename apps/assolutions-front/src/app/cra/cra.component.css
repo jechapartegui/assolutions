@@ -1,6 +1,56 @@
-:host{display:block;min-height:0}.cra-shell{height:calc(100vh - var(--app-topbar-height,52px));overflow-y:auto;overflow-x:hidden;padding:1.25rem clamp(.75rem,2vw,1.5rem) 3rem;background:#f7f9fc;scrollbar-gutter:stable}.cra-shell::-webkit-scrollbar{width:10px}.cra-shell::-webkit-scrollbar-thumb{background:rgba(100,116,139,.35);border-radius:10px}.cra-header,.cra-content,.cra-months,.cra-loading,.cra-inline-loading{width:min(1180px,100%);margin-left:auto;margin-right:auto}.cra-header{display:flex;align-items:flex-start;gap:1rem;margin-bottom:1.2rem}.cra-heading{min-width:0}.cra-kicker{text-transform:uppercase;letter-spacing:.08em;font-size:.72rem;font-weight:800;color:#64748b;margin-bottom:.25rem}.cra-loading{min-height:40vh;display:grid;place-content:center;text-align:center;color:#64748b}.cra-months{display:flex;gap:.65rem;overflow-x:auto;padding:.1rem .1rem .8rem;scrollbar-width:thin}.cra-month-card{flex:0 0 165px;border:1px solid #e2e8f0;background:#fff;border-radius:14px;padding:.85rem;text-align:left;display:grid;gap:.5rem;cursor:pointer;box-shadow:0 3px 12px rgba(15,23,42,.04);transition:.15s ease}.cra-month-card:hover{transform:translateY(-1px);border-color:#94a3b8}.cra-month-card.is-selected{border-color:#3273dc;box-shadow:0 0 0 2px rgba(50,115,220,.12)}.cra-month-name{font-weight:800;text-transform:capitalize;color:#1e293b}.cra-inline-loading{padding:1rem 0}.cra-content{display:grid;gap:1rem}.cra-content .box{margin:0;border-radius:16px;box-shadow:0 7px 22px rgba(15,23,42,.055)}.cra-summary{display:flex;justify-content:space-between;align-items:center;gap:1rem}.cra-summary-label{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;font-weight:800;color:#64748b}.cra-total-block{text-align:right;display:grid;gap:.15rem;color:#64748b}.cra-total-block strong{font-size:1.8rem;color:#172033}.cra-section-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem}.cra-table-scroll{max-width:100%;overflow-x:auto;scrollbar-width:thin}.cra-table-scroll table{min-width:760px}.cra-table-scroll td,.cra-table-scroll th{vertical-align:middle}.cra-form-grid{display:grid;grid-template-columns:150px 150px minmax(220px,1fr) 120px 120px 130px;gap:.75rem;align-items:end}.cra-form-grid .field{margin:0}.cra-validation{display:flex;align-items:center;justify-content:space-between;gap:1rem;background:#fff;border:1px solid #dbeafe;border-radius:16px;padding:1rem 1.1rem;box-shadow:0 5px 18px rgba(15,23,42,.04)}
-@media(max-width:900px){.cra-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.cra-field-label{grid-column:1/-1}.cra-add-button{align-self:end}}
-@media(max-width:768px){:host{min-height:0}.cra-shell{height:calc(100dvh - var(--mobile-footer-h,56px));padding:.7rem .55rem calc(var(--mobile-footer-h,56px) + 1rem + env(safe-area-inset-bottom));overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-gutter:auto}.cra-header{display:grid;gap:.65rem;margin-bottom:.8rem}.cra-header .title{font-size:1.35rem!important}.cra-header .subtitle{font-size:.82rem!important}.cra-months{margin-left:-.1rem;margin-right:-.1rem}.cra-month-card{flex-basis:145px;padding:.7rem}.cra-content{gap:.65rem}.cra-content .box{padding:.85rem;border-radius:14px}.cra-summary{align-items:flex-end}.cra-summary .title{font-size:1.15rem!important}.cra-total-block strong{font-size:1.35rem}.cra-lines{overflow:hidden}.cra-form-grid{grid-template-columns:1fr 1fr;gap:.6rem}.cra-field-label{grid-column:1/-1}.cra-add-button{grid-column:1/-1}.cra-validation{display:grid;padding:.85rem}.cra-validation .button{width:100%}}
-@media(max-width:420px){.cra-form-grid{grid-template-columns:1fr}.cra-field-label,.cra-add-button{grid-column:auto}.cra-summary{display:grid}.cra-total-block{text-align:left}}
-
-.cra-number{width:88px;margin-left:auto;text-align:right}.cra-session-grid{display:grid;grid-template-columns:minmax(280px,1fr) 120px 120px 130px;gap:.75rem;align-items:end}.cra-session-grid .field{margin:0}@media(max-width:768px){.cra-session-grid{grid-template-columns:1fr 1fr}.cra-session-grid .field:first-child,.cra-session-grid .cra-add-button{grid-column:1/-1}}
+:host { display:block; min-height:0; }
+.cra-shell { height:calc(100dvh - var(--app-topbar-height,52px)); overflow:auto; padding:1rem clamp(.8rem,2vw,1.5rem) 1.5rem; scrollbar-gutter:stable; }
+.cra-header,.cra-content,.cra-months,.cra-loading,.cra-inline-loading { width:min(1220px,100%); margin-inline:auto; }
+.cra-header { display:flex; align-items:center; gap:.8rem; margin-bottom:.9rem; }
+.cra-heading { min-width:0; }
+.cra-heading .subtitle { margin:0; }
+.cra-loading { min-height:40vh; display:grid; align-content:center; text-align:center; justify-items:center; color:var(--as-ui-muted); }
+.cra-loading .progress { max-width:240px; }
+.cra-months { display:grid; grid-template-columns:repeat(auto-fit,minmax(132px,1fr)); gap:.38rem; margin-bottom:.75rem; }
+.cra-month-card { min-width:0; border:1px solid var(--as-ui-border); background:var(--as-ui-surface); color:var(--as-ui-text); border-radius:9px; padding:.6rem; text-align:left; display:grid; gap:.35rem; cursor:pointer; font:inherit; }
+.cra-month-card .tag { justify-self:start; }
+.cra-month-card:hover { border-color:var(--as-brand); }
+.cra-month-card.is-selected { border-color:var(--as-brand); box-shadow:inset 0 0 0 1px var(--as-brand); background:var(--as-ui-soft); }
+.cra-month-name { font-weight:500; text-transform:capitalize; color:var(--as-ui-text); font-size:.81rem; }
+.cra-inline-loading { padding:.65rem 0; }
+.cra-content { display:grid; gap:.7rem; }
+.cra-content .box { margin:0; padding:.95rem 1rem; }
+.cra-summary { display:flex; align-items:center; justify-content:space-between; gap:1rem; }
+.cra-summary .title { text-transform:capitalize; font-size:1.12rem!important; }
+.cra-summary-label,.cra-total-block>span { font-size:.73rem; font-weight:500; color:var(--as-ui-muted); }
+.cra-total-block { text-align:right; display:grid; gap:.1rem; }
+.cra-total-block strong { color:var(--as-ui-text); font-size:1.55rem; font-weight:600; line-height:1.2; font-variant-numeric:tabular-nums; }
+.cra-section-title { display:flex; align-items:center; justify-content:space-between; margin-bottom:.7rem; }
+.cra-table-scroll { max-width:100%; overflow:auto; }
+.cra-table-scroll table { min-width:680px; }
+.cra-form-grid,.cra-session-grid { display:grid; align-items:end; gap:.6rem; }
+.cra-form-grid { grid-template-columns:minmax(125px,1fr) minmax(110px,1fr) minmax(170px,2fr) minmax(90px,.7fr) minmax(90px,.7fr) auto; }
+.cra-session-grid { grid-template-columns:minmax(0,1fr) minmax(90px,130px) minmax(90px,130px) minmax(110px,auto); }
+.cra-form-grid .field,.cra-session-grid .field { margin:0; min-width:0; }
+.cra-add-button .button { min-height:2.3rem; }
+.cra-validation { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:.85rem 1rem; }
+.cra-validation strong { font-weight:500; }
+.cra-content .notification { margin:0; font-size:.82rem; }
+@media(max-width:1000px) { .cra-form-grid {grid-template-columns:repeat(3,minmax(0,1fr));} }
+@media(max-width:767px) {
+  .cra-shell { height:calc(100dvh - var(--mobile-footer-h,64px) - var(--safe-bottom,0px)); padding:.65rem .55rem 1rem; scrollbar-gutter:auto; }
+  .cra-header { flex-direction:column; align-items:flex-start; gap:.5rem; margin-bottom:.65rem; }
+  .cra-header .button { min-height:40px; }
+  .cra-months { display:flex; overflow-x:auto; padding:.1rem .1rem .4rem; scrollbar-width:thin; gap:.4rem; }
+  .cra-month-card { flex:0 0 135px; padding:.55rem; }
+  .cra-content { gap:.55rem; }
+  .cra-content .box { padding:.7rem; }
+  .cra-summary { align-items:flex-start; }
+  .cra-total-block strong {font-size:1.3rem;}
+  .cra-form-grid,.cra-session-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.5rem; }
+  .cra-field-label,.cra-add-button,.cra-session-grid .field:first-child {grid-column:1/-1;}
+  .cra-validation {display:grid; padding:.7rem; gap:.55rem;}
+  .cra-validation .button {width:100%;white-space:normal;height:auto;}
+}
+@media(max-width:360px) {
+  .cra-summary {flex-wrap:wrap;}
+  .cra-total-block {text-align:left;}
+}
+.cra-invoice-grid { grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(130px,1fr) auto; }
+.cra-invoice-grid input[type=file] { max-width:100%; overflow:hidden; }
+@media(max-width:767px){.cra-invoice-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
