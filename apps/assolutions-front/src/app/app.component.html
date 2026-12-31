@@ -4,8 +4,8 @@
       <nav class="app-navbar" aria-label="Navigation principale" i18n-aria-label>
         <a class="app-brand" [routerLink]="store.isLoggedIn() ? [homeLink.path] : null"
           (click)="store.isLoggedIn() && navigateFromLink(homeLink)" aria-label="Accueil Assolutions" i18n-aria-label>
-          <span class="app-brand-mark" aria-hidden="true">AS</span>
-          <span class="app-brand-name">Assolutions</span>
+          <span class="app-brand-mark" aria-hidden="true" i18n="@@release2027.brandShort">AS</span>
+          <span class="app-brand-name" i18n="@@release2027.brand">Assolutions</span>
         </a>
 
         <ng-container *ngIf="store.isLoggedIn()">

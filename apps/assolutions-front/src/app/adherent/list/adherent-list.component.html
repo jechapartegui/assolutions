@@ -47,7 +47,7 @@
         <button class="button as-action-neutral" type="button" (click)="store.clearSelection()"><i class="fas fa-xmark"></i><span i18n>Annuler</span></button>
       </div>
     </div>
-    <p class="group-notice" *ngIf="groupNotice" role="status">{{ groupNotice }} <button type="button" class="notice-dismiss" (click)="groupNotice = ''" title="Fermer" aria-label="Fermer"><i class="fas fa-xmark"></i></button></p>
+    <p class="group-notice" *ngIf="groupNotice" role="status">{{ groupNotice }} <button type="button" class="notice-dismiss" (click)="groupNotice = ''" title="Fermer" aria-label="Fermer" i18n-title="@@release2027.closeNotice" i18n-aria-label="@@release2027.closeNotice"><i class="fas fa-xmark"></i></button></p>
   </ng-container>
   <div list-content>
     <div class="as-list-mobile mobile-draft" *ngIf="editing">
@@ -58,7 +58,7 @@
       <table class="as-list-table member-table">
         <colgroup><col *ngIf="isAdmin && vm.multiSelectMode" class="col-select"><col class="col-member"><col class="col-birth"><col class="col-sex"><col class="col-groups"><col class="col-contact"><col class="col-registered"><col class="col-action"></colgroup>
         <thead><tr>
-          <th *ngIf="isAdmin && vm.multiSelectMode" scope="col" aria-label="Sélection"></th>
+          <th *ngIf="isAdmin && vm.multiSelectMode" scope="col" aria-label="Sélection" i18n-aria-label="@@release2027.selectionColumn"></th>
           <th scope="col" [attr.aria-sort]="vm.selectedSort === 'nom' ? (vm.selectedSortSens === 'ASC' ? 'ascending' : 'descending') : 'none'"><button class="as-list-sort" type="button" (click)="sort('nom')"><span i18n>Nom</span><i class="fas" [ngClass]="vm.selectedSort === 'nom' ? (vm.selectedSortSens === 'ASC' ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'"></i></button></th>
           <th scope="col" [attr.aria-sort]="vm.selectedSort === 'date_naissance' ? (vm.selectedSortSens === 'ASC' ? 'ascending' : 'descending') : 'none'"><button class="as-list-sort" type="button" (click)="sort('date_naissance')"><span i18n>Naissance</span><i class="fas" [ngClass]="vm.selectedSort === 'date_naissance' ? (vm.selectedSortSens === 'ASC' ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'"></i></button></th>
           <th scope="col" class="as-list-center" [attr.aria-sort]="vm.selectedSort === 'sexe' ? (vm.selectedSortSens === 'ASC' ? 'ascending' : 'descending') : 'none'"><button class="as-list-sort" type="button" (click)="sort('sexe')"><span i18n>Sexe</span><i class="fas" [ngClass]="vm.selectedSort === 'sexe' ? (vm.selectedSortSens === 'ASC' ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'"></i></button></th>
