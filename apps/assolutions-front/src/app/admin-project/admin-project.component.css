@@ -200,3 +200,16 @@
   .locked-hint { background: #312711; color: #f1cf87; }
   .never-registered { background: #172b40; color: #b9d7f2; }
 }
+
+/* Lookup results occupy normal form rows, with keyboard/touch access. */
+.project-address-results { display:grid; gap:.3rem; margin-top:.4rem; }
+.project-address-results button {
+  text-align:left; width:100%; min-height:40px; padding:.55rem .7rem;
+  background:var(--as-ui-surface,#fff); color:var(--as-ui-text,#132d36);
+  border:1px solid var(--as-ui-border,#dce5e9); border-radius:8px;
+  font:inherit; font-size:.83rem; cursor:pointer; overflow-wrap:anywhere;
+}
+.project-address-results button:hover, .project-address-results button:focus-visible {
+  border-color:var(--as-ui-focus,#087c72); outline:1px solid var(--as-ui-focus,#087c72);
+}
+@media (max-width:767px) { .project-address-results button { min-height:44px; } }

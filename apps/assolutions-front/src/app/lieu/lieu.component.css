@@ -217,3 +217,18 @@
 }
 
 .data-es-full{grid-column:1/-1;min-width:0}.data-es-list-tag{display:inline-flex;margin-left:.45rem;padding:.1rem .35rem;border:1px solid var(--as-ui-border,#dce5e9);border-radius:5px;font-size:.66rem;font-weight:500;color:var(--as-ui-muted,#526977);background:var(--as-ui-soft,#edf2f4);white-space:nowrap}
+
+/* A scrollable, height-constrained grid must not shrink its implicit rows
+   when a lookup expands. Keep the form and results in normal document flow. */
+.as-record .detail-content.as-record-grid--compact {
+  grid-auto-rows: max-content;
+  align-content: start;
+  align-items: start;
+}
+.as-record .detail-content > .detail-box.as-record-section {
+  height: auto;
+  min-height: max-content;
+}
+.as-record .detail-content > .detail-box.as-record-section:not(.data-es-full) {
+  grid-column: auto;
+}

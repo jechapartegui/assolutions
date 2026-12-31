@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output, SimpleChanges } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { DATA_ES_PAGE_SIZE, DATA_ES_SOURCE, DataEsEquipment, DataEsPage, searchDataEs } from '@shared/lib/data-es';
+import { DATA_ES_PAGE_SIZE, DATA_ES_SOURCE, DataEsEquipment, DataEsPage, groupDataEsResults, searchDataEs } from '@shared/lib/data-es';
 
 @Component({
   selector: 'app-data-es-picker',
@@ -14,6 +14,7 @@ export class DataEsPickerComponent implements OnChanges, OnDestroy {
   @Input() selected: DataEsEquipment | null = null;
   @Input() selectedId: string | null = null;
   @Input() initialCommune = '';
+  @Input() preferredName = '';
   @Input() readOnly = false;
   @Input() refreshable = false;
   @Input() busy = false;
@@ -33,6 +34,9 @@ export class DataEsPickerComponent implements OnChanges, OnDestroy {
   private controller?: AbortController;
   private readonly cache = new Map<string, { expires: number; page: DataEsPage }>();
 
+  get groups() { return groupDataEsResults(this.page?.items ?? [], this.query, this.preferredName); }
+  trackGroup = (_: number, group: {id: string}) => group.id;
+  trackEquipment = (_: number, item: DataEsEquipment) => item.equipment_id;
   get canSearch(): boolean { return this.query.trim().length >= 3 || this.commune.trim().length >= 3; }
   get sourceLink(): string {
     return this.selectedId ? this.source + 'view/?refine=' + encodeURIComponent('equip_numero:' + this.selectedId) : this.source;

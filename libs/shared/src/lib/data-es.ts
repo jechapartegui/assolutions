@@ -33,6 +33,7 @@ export interface DataEsEquipment {
   retrieved_at: string;
 }
 export interface DataEsPage { total: number; items: DataEsEquipment[]; offset: number }
+export interface DataEsInstallationGroup { id: string; name: string; address: DataEsEquipment['address']; items: DataEsEquipment[] }
 
 const FIELDS = [
   'equip_numero','inst_numero','equip_nom','inst_nom','equip_type_name','inst_adresse','inst_cp','new_name','new_code',
@@ -107,18 +108,59 @@ export function dataEsAddress(item: DataEsEquipment): string {
 function cleanSearch(value: string): string {
   return value.normalize('NFKC').replace(/[^\p{L}\p{N}\s'-]/gu, ' ').replace(/\s+/g,' ').trim().slice(0,80);
 }
+// A user's local venue label need not match the national installation label.
+// In particular, a "halle" can be listed simply as a gymnase.
+function searchTerms(value: string): string[] {
+  return [...new Set(cleanSearch(value).split(/[\s-]+/).filter(word => word.length >= 3 && !/^(les|des|aux|une|pour)$/i.test(word)))].slice(0, 8);
+}
+function aliases(word: string): string[] {
+  return /^halle$/i.test(word) ? [word, 'gymnase', 'salle multisports'] : [word];
+}
+function searchable(value: string): string {
+  return value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+}
+
+/** Group the displayed page by installation and prioritize matches to the local venue label.
+ * No global result is discarded, and the API's pagination/order remains deterministic. */
+export function groupDataEsResults(items: DataEsEquipment[], query: string, preferredName = ''): DataEsInstallationGroup[] {
+  const terms = searchTerms(query + ' ' + preferredName).map(word => aliases(word).map(searchable));
+  const score = (item: DataEsEquipment): number => {
+    const equip = searchable(item.equipment_name + ' ' + item.equipment_type);
+    const inst = searchable(item.installation_name);
+    return terms.reduce((sum, variants) => sum + (variants.some(v => equip.includes(v)) ? 5 : variants.some(v => inst.includes(v)) ? 1 : 0), 0);
+  };
+  const groups = new Map<string, DataEsInstallationGroup>();
+  for (const item of [...items].sort((a,b) => score(b) - score(a))) {
+    const id = item.installation_id;
+    const group = groups.get(id);
+    if (group) group.items.push(item);
+    else groups.set(id, {id, name:item.installation_name || item.equipment_name, address:item.address, items:[item]});
+  }
+  return [...groups.values()];
+}
+
 export function dataEsSearchUrl(query: string, commune: string, offset = 0): URL | null {
   const q = cleanSearch(query), city = cleanSearch(commune);
   if (q.length < 3 && city.length < 3) return null;
   const clauses: string[] = [];
-  if (q.length >= 3) {
-    const term = JSON.stringify(q);
-    clauses.push('(search(inst_nom,' + term + ') OR search(equip_nom,' + term + ') OR search(equip_type_name,' + term + '))');
+  if (isDataEsId(q.toUpperCase())) {
+    clauses.push('equip_numero=' + JSON.stringify(q.toUpperCase()));
+  } else {
+    // Match each significant word across equipment AND installation fields.
+    // "Gosnat gymnase" must work even when Gosnat is only in inst_nom.
+    for (const word of searchTerms(q)) {
+      const predicates = aliases(word).flatMap(term => {
+        const quoted = JSON.stringify(term);
+        return ['inst_nom','equip_nom','equip_type_name'].map(field => 'search(' + field + ',' + quoted + ')');
+      });
+      clauses.push('(' + predicates.join(' OR ') + ')');
+    }
   }
   if (city.length >= 3) {
     const term = JSON.stringify(city);
     clauses.push(/^\d{5}$/.test(city) ? '(inst_cp=' + term + ' OR new_code=' + term + ')' : 'search(new_name,' + term + ')');
   }
+  if (!clauses.length) return null;
   const url = new URL(DATA_ES_API);
   url.search = new URLSearchParams({select:FIELDS, where:clauses.join(' AND '),
     order_by:'inst_nom ASC,equip_nom ASC,equip_numero ASC', limit:String(DATA_ES_PAGE_SIZE),

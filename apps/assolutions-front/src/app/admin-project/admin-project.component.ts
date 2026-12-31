@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 
 import { SaisonApiService } from '../../services/saison-api.service';
@@ -12,6 +12,8 @@ import {
   ProjectPaymentUpdate,
 } from '../../services/admin-project-api.service';
 import { AppStore } from '../app.store';
+import { FrenchAddressSuggestion, isFrenchProjectLanguage, searchFrenchAddresses } from '../../services/french-address.service';
+import { isFrenchCountry } from '@shared/lib/onboarding-plan';
 
 type AdminProjectTab = 'PROJECT' | 'ACCOUNTS' | 'PEOPLE' | 'PAYMENT';
 type ProjectContactType = 'EMAIL' | 'PHONE';
@@ -55,7 +57,7 @@ type AccountDraft = {
   templateUrl: './admin-project.component.html',
   styleUrls: ['./admin-project.component.css'],
 })
-export class AdminProjectComponent implements OnInit {
+export class AdminProjectComponent implements OnInit, OnDestroy {
   tab: AdminProjectTab = 'PROJECT';
   loading = false;
   saving = false;
@@ -74,6 +76,10 @@ export class AdminProjectComponent implements OnInit {
   paymentError='';
   paymentMessage='';
   projectDraft: ProjectDraft = this.emptyProjectDraft();
+  addressSuggestions: FrenchAddressSuggestion[] = [];
+  addressState: 'idle' | 'loading' | 'empty' | 'failed' = 'idle';
+  private addressTimer?: ReturnType<typeof setTimeout>;
+  private addressLookup?: AbortController;
   accountSearch = '';
   personSearch = '';
   editingAccountId: number | null = null;
@@ -143,6 +149,7 @@ export class AdminProjectComponent implements OnInit {
   }
 
   async reload(): Promise<void> {
+    this.clearProjectAddressLookup();
     this.loading = true;
     this.clearFeedback();
     try {
@@ -169,6 +176,7 @@ export class AdminProjectComponent implements OnInit {
 
   setTab(tab: AdminProjectTab): void {
     if(this.paymentSaving)return;
+    this.clearProjectAddressLookup();
     this.paymentDraft.clientSecret='';
     this.tab = tab;
     this.clearFeedback();
@@ -209,6 +217,54 @@ export class AdminProjectComponent implements OnInit {
     }finally{this.paymentDraft.clientSecret='';this.paymentSaving=false;}
   }
 
+  get canLookupProjectAddress(): boolean {
+    const country = this.projectDraft.adresse.Country.trim();
+    return isFrenchProjectLanguage(this.projectDraft.lang) && (!country || isFrenchCountry(country));
+  }
+
+  clearProjectAddressLookup(): void {
+    clearTimeout(this.addressTimer);
+    const lookup = this.addressLookup;
+    this.addressLookup = undefined;
+    lookup?.abort();
+    this.addressSuggestions = [];
+    this.addressState = 'idle';
+  }
+
+  searchProjectAddress(value: string): void {
+    this.projectDraft.adresse.Street = value;
+    this.clearProjectAddressLookup();
+    if (!this.canLookupProjectAddress || this.loading || this.saving || value.trim().length < 4) return;
+    this.addressState = 'loading';
+    this.addressTimer = setTimeout(async () => {
+      const controller = new AbortController();
+      this.addressLookup = controller;
+      const timeout = setTimeout(() => controller.abort(), 8000);
+      try {
+        const results = await searchFrenchAddresses(value, controller.signal);
+        if (this.addressLookup !== controller || controller.signal.aborted) return;
+        this.addressSuggestions = results;
+        this.addressState = results.length ? 'idle' : 'empty';
+      } catch {
+        if (this.addressLookup === controller) this.addressState = 'failed';
+      } finally {
+        clearTimeout(timeout);
+        if (this.addressLookup === controller) {
+          this.addressLookup = undefined;
+          if (this.addressState === 'loading') this.addressState = 'failed';
+        }
+      }
+    }, 350);
+  }
+
+  chooseProjectAddress(item: FrenchAddressSuggestion): void {
+    if (!this.canLookupProjectAddress || this.saving) return;
+    this.projectDraft.adresse = { Street: item.street, PostCode: item.postCode, City: item.city, Country: 'France' };
+    this.clearProjectAddressLookup();
+  }
+
+  ngOnDestroy(): void { this.clearProjectAddressLookup(); }
+
   addProjectContact(type: ProjectContactType): void {
     this.projectDraft.contacts.push({
       Type: type,
@@ -242,6 +298,7 @@ export class AdminProjectComponent implements OnInit {
   }
 
   async saveProject(): Promise<void> {
+    this.clearProjectAddressLookup();
     this.saving = true;
     this.clearFeedback();
     try {

@@ -10,19 +10,34 @@
   <div *ngIf="!selectedId && !searchOpen && !readOnly" class="data-es-muted" i18n="@@dataes149.manualHint">Recherchez un gymnase, un terrain, une piscine… ou complétez le lieu manuellement.</div>
   <section class="data-es-search" *ngIf="searchOpen && !readOnly">
     <div class="data-es-fields">
-      <label><span i18n="@@dataes149.query">Nom ou type d’équipement</span><input class="input" type="search" [(ngModel)]="query" [ngModelOptions]="{standalone: true}" (ngModelChange)="resetResults()" (keydown.enter)="$event.preventDefault(); search()" maxlength="80" placeholder="Gosnat, gymnase…" i18n-placeholder="@@dataes149.queryExample"></label>
+      <label><span i18n="@@dataes149.query">Nom ou type d’équipement</span><input class="input" type="search" [(ngModel)]="query" [ngModelOptions]="{standalone: true}" (ngModelChange)="resetResults()" (keydown.enter)="$event.preventDefault(); search()" maxlength="80" placeholder="Gosnat gymnase…" i18n-placeholder="@@dataes149.queryExample"></label>
       <label><span i18n="@@dataes149.commune">Commune ou code postal</span><input class="input" type="search" [(ngModel)]="commune" [ngModelOptions]="{standalone:true}" (ngModelChange)="resetResults()" (keydown.enter)="$event.preventDefault(); search()" maxlength="80" placeholder="Ivry-sur-Seine, 94200" i18n-placeholder="@@dataes149.cityExample"></label>
       <button type="button" class="button as-action-add" [disabled]="!canSearch || loading || busy" (click)="search()"><i class="fa-solid fa-search" aria-hidden="true"></i> <span i18n="@@dataes149.search">Rechercher</span></button>
     </div>
+    <p class="data-es-muted" i18n="@@dataes149.combine">Astuce : combinez le nom de l’installation et le type d’équipement, par exemple « Gosnat gymnase ».</p>
     <p class="data-es-muted" role="status" *ngIf="loading" i18n="@@dataes149.loading">Recherche dans Data ES…</p>
     <p class="data-es-error" role="alert" *ngIf="error">{{error}}</p>
     <ng-container *ngIf="page as results">
       <p *ngIf="!results.items.length" class="data-es-muted" role="status" i18n="@@dataes149.empty">Aucun équipement trouvé. Essayez un autre nom ou une autre commune.</p>
+      <p *ngIf="results.items.length" class="data-es-count" role="status"><span i18n="@@dataes149.results">Équipements trouvés :</span> <strong>{{results.offset + 1}}–{{results.offset + results.items.length}} / {{results.total}}</strong></p>
       <div *ngIf="results.items.length" class="data-es-results">
-        <article class="data-es-result" *ngFor="let item of results.items">
-          <div class="data-es-result-text"><strong>{{item.equipment_name || item.installation_name}}</strong><span>{{item.installation_name}}</span><span class="data-es-muted">{{item.address.Street}} · {{item.address.PostCode}} {{item.address.City}}</span><span class="data-es-muted">{{item.equipment_type}}<ng-container *ngIf="item.length_m !== null && item.width_m !== null"> · {{item.length_m}} × {{item.width_m}} <span i18n="@@dataes149.metre">m</span></ng-container></span><span class="data-es-warning" *ngIf="item.out_of_service" i18n="@@dataes149.outOfService">Signalé hors service</span></div>
-          <button type="button" class="button as-action-add" [disabled]="busy || alreadyAdded(item)" (click)="choose(item)"><ng-container *ngIf="alreadyAdded(item); else selectLabel"><span i18n="@@dataes149.alreadyAdded">Déjà ajouté</span></ng-container><ng-template #selectLabel><i class="fa-solid fa-plus" aria-hidden="true"></i> <span i18n="@@dataes149.choose">Sélectionner</span></ng-template></button>
-        </article>
+        <section class="data-es-group" *ngFor="let group of groups; trackBy: trackGroup">
+          <header class="data-es-group-head">
+            <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
+            <div><h4>{{group.name}}</h4><p class="data-es-muted">{{group.address.Street}} · {{group.address.PostCode}} {{group.address.City}}</p></div>
+          </header>
+          <div class="data-es-group-items">
+            <article class="data-es-result" *ngFor="let item of group.items; trackBy: trackEquipment">
+              <div class="data-es-result-text">
+                <strong>{{item.equipment_name || item.installation_name}}</strong>
+                <span class="data-es-muted">{{item.equipment_type}}<ng-container *ngIf="item.length_m !== null && item.width_m !== null"> · {{item.length_m}} × {{item.width_m}} <span i18n="@@dataes149.metre">m</span></ng-container></span>
+                <span class="data-es-muted data-es-id">{{item.equipment_id}}</span>
+                <span class="data-es-warning" *ngIf="item.out_of_service" i18n="@@dataes149.outOfService">Signalé hors service</span>
+              </div>
+              <button type="button" class="button as-action-add" [disabled]="busy || alreadyAdded(item)" (click)="choose(item)"><ng-container *ngIf="alreadyAdded(item); else selectLabel"><span i18n="@@dataes149.alreadyAdded">Déjà ajouté</span></ng-container><ng-template #selectLabel><i class="fa-solid fa-plus" aria-hidden="true"></i> <span i18n="@@dataes149.choose">Sélectionner</span></ng-template></button>
+            </article>
+          </div>
+        </section>
       </div>
       <div class="data-es-pagination" *ngIf="results.total > pageSize">
         <button type="button" class="button as-action-neutral" [disabled]="loading || results.offset === 0" (click)="search(results.offset-pageSize)"><span i18n="@@dataes149.prev">Précédent</span></button>

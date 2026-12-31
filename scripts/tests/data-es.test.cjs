@@ -7,7 +7,7 @@ const root = path.resolve(__dirname, '../..');
 const read = file => fs.readFileSync(path.join(root,file),'utf8');
 const mod = {exports:{}};
 new Function('module','exports',ts.transpileModule(read('libs/shared/src/lib/data-es.ts'), {compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(mod,mod.exports);
-const {normalizeDataEsRecord,isDataEsId,dataEsName,dataEsAddress,dataEsSearchUrl,dataEsRecordUrl,searchDataEs,getDataEsEquipment} = mod.exports;
+const {normalizeDataEsRecord,isDataEsId,dataEsName,dataEsAddress,dataEsSearchUrl,dataEsRecordUrl,searchDataEs,getDataEsEquipment,groupDataEsResults} = mod.exports;
 const id = 'E002I940410031';
 const source = {equip_numero:id,inst_numero:'I940410031',equip_nom:'Gymnase',inst_nom:'Halle Venise Gosnat',new_name:'Ivry-sur-Seine',inst_cp:'94200',inst_adresse:'Rue Exemple',equip_coordonnees:{lat:48.8,lon:2.4},equip_surf:'800',equip_haut:7,equip_vest_sport:7,equip_douche:'Non',equip_sanit:'Oui',equip_trib_nb:0,equip_long:'',equip_maj_date:'2025-03-31',aps_name:['Roller','Roller'],declarant_email:'no@example.com'};
 const signal = new AbortController().signal;
@@ -63,4 +63,46 @@ test('All Data ES UI messages have English translations',()=>{
  for(const name of ['app/component/data-es-picker/data-es-picker.component.ts','app/component/data-es-picker/data-es-picker.component.html','app/lieu/lieu.component.ts','app/lieu/lieu.component.html','app/public-landing/public-landing.component.ts','app/public-landing/public-landing.component.html']){
   for(const [,key] of read(front+name).matchAll(/@@(dataes149\.[A-Za-z0-9]+)/g)) assert.ok(translations[key],'Missing '+key);
  }
+});
+
+test('Search multiple words across the installation and equipment and recognize local hall terminology',()=>{
+ const combined=dataEsSearchUrl('Gosnat gymnase','Ivry-sur-Seine').searchParams.get('where');
+ assert.match(combined,/search\(inst_nom,"Gosnat"\)/);
+ assert.match(combined,/ AND \(search\(inst_nom,"gymnase"\)/);
+ assert.match(combined,/search\(equip_type_name,"gymnase"\)/);
+ assert.match(dataEsSearchUrl('Halle Venise Gosnat','94200').searchParams.get('where'),/search\(equip_type_name,"gymnase"\)/);
+ assert.match(dataEsSearchUrl(id.toLowerCase(),'').searchParams.get('where'),/equip_numero="E002I940410031"/);
+ assert.equal(dataEsSearchUrl('les',''),null);
+});
+test('Group official Gosnat equipment without losing results; local hall name ranks the gym first',()=>{
+ const facility={...source,inst_nom:'COMPLEXE SPORTIF VENISE GOSNAT'};
+ const tennis=Array.from({length:9},(_,i)=>normalizeDataEsRecord({...facility,equip_numero:'E'+String(10+i).padStart(3,'0')+'I940410031',equip_nom:'COURTS DE TENNIS '+i,equip_type_name:'Court de tennis'}));
+ const gym=normalizeDataEsRecord({...facility,equip_nom:'GYMNASE',equip_type_name:'Salle multisports (gymnase)'});
+ const groups=groupDataEsResults([...tennis,gym],'Gosnat','Halle Venise Gosnat');
+ assert.equal(groups.length,1); assert.equal(groups[0].name,facility.inst_nom);
+ assert.equal(groups[0].items.length,10); assert.equal(groups[0].items[0].equipment_id,id);
+ assert.equal(groupDataEsResults([...tennis,gym],'Gosnat gymnase')[0].items[0].equipment_id,id);
+ assert.equal(new Set(groups[0].items.map(x=>x.equipment_id)).size,10);
+});
+test('Venue results remain in normal flow; both venue editors receive their local name',()=>{
+ const front='apps/assolutions-front/src/app/';
+ const picker=read(front+'component/data-es-picker/data-es-picker.component.html');
+ const pickerCss=read(front+'component/data-es-picker/data-es-picker.component.css');
+ const lieuCss=read(front+'lieu/lieu.component.css');
+ assert.match(picker,/let group of groups/); assert.match(picker,/group.name/); assert.match(picker,/item.equipment_id/);
+ assert.doesNotMatch(pickerCss,/\.data-es-results\{[^}]*max-height/);
+ assert.match(lieuCss,/grid-auto-rows:\s*max-content/);
+ assert.match(read(front+'lieu/lieu.component.html'),/\[preferredName\]="Item.nom"/);
+ assert.match(read(front+'public-landing/public-landing.component.html'),/\[preferredName\]="venue.name"/);
+});
+test('Existing project address lookup is enabled by French project language and optional French country; manual fields remain',()=>{
+ const front='apps/assolutions-front/src/app/admin-project/admin-project.component.';
+ const component=read(front+'ts'), html=read(front+'html');
+ assert.match(component,/isFrenchProjectLanguage\(this.projectDraft.lang\)/);
+ assert.match(component,/isFrenchCountry\(country\)/);
+ assert.match(component,/searchFrenchAddresses\(value, controller.signal\)/);
+ assert.match(component,/Street: item.street, PostCode: item.postCode, City: item.city, Country: 'France'/);
+ assert.match(component,/ngOnDestroy\(\): void \{ this.clearProjectAddressLookup\(\); \}/);
+ assert.match(html,/searchProjectAddress\(\$event\)/); assert.match(html,/chooseProjectAddress\(item\)/);
+ for(const field of ['PostCode','City','Country']) assert.ok(html.includes('[(ngModel)]="projectDraft.adresse.'+field+'"'));
 });

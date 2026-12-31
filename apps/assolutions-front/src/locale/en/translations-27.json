@@ -40,7 +40,7 @@
   "dataes149.updated": "Record dated",
   "dataes149.retrieved": "Retrieved on",
   "dataes149.metadataMissing": "Information needs refreshing.",
-  "dataes149.queryExample": "Gosnat, gym…",
+  "dataes149.queryExample": "Gosnat gymnase…",
   "dataes149.cityExample": "Ivry-sur-Seine, 94200",
   "dataes149.duplicate": "This facility is already linked to another venue in this project.",
   "dataes149.notFound": "Facility not found in the directory. The local venue can be kept.",
@@ -49,5 +49,7 @@
   "dataes149.listTag": "Data ES",
   "dataes149.preserveLocal": "The club's venue name and address remain editable independently of the directory. Courses and sessions are preserved.",
   "dataes149.metre": "m",
-  "dataes149.squareMetre": "m²"
+  "dataes149.squareMetre": "m²",
+  "dataes149.combine": "Tip: combine the installation name and facility type, e.g. “Gosnat gymnase”.",
+  "dataes149.results": "Facilities found:"
 }
