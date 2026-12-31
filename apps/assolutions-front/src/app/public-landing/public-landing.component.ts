@@ -82,7 +82,7 @@ export class PublicLandingComponent implements OnDestroy {
   focusField(field?: string): void {
     // Defer until Angular has rendered the feedback and re-enabled the form.
     setTimeout(() => {
-      const target = field ? this.host.nativeElement.querySelector('#' + field) : this.host.nativeElement.querySelector('.as-form-feedback');
+      const target = field ? this.host.nativeElement.querySelector<HTMLElement>('#' + field) : this.host.nativeElement.querySelector<HTMLElement>('.as-form-feedback');
       if (!target) return;
       target.focus({ preventScroll: true });
       target.scrollIntoView({ block: 'center' });
