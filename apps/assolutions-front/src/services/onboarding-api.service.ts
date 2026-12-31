@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import type { BootstrapClubOptions } from '@shared/lib/onboarding-plan';
 import { ApiClientService } from './api-client.service';
 
 export type OnboardingStatus = {
@@ -32,7 +33,7 @@ export type OnboardingStatus = {
   complete: boolean;
 };
 
-export type BootstrapClubRequest = {
+export type BootstrapClubRequest = BootstrapClubOptions & {
   club_name: string;
   activity: string;
   email: string;

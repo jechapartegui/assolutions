@@ -13,7 +13,7 @@ import { Login_VM } from '../../vm/login.vm';
   standalone: false,
   selector: 'app-creer-compte',
   templateUrl: './creer-compte.component.html',
-  styleUrls: ['./creer-compte.component.css'],
+  styleUrls: ['../../workspace-ui.css', '../../action-buttons.css', '../../public-workspace.css', './creer-compte.component.css'],
 })
 export class CreerCompteComponent implements OnInit {
   VM: Login_VM = new Login_VM();
@@ -78,6 +78,8 @@ export class CreerCompteComponent implements OnInit {
       this.projectLoading = false;
     }
   }
+
+  get publicPage(): boolean { return /^\/creer-compte(?:[/?#]|$)/.test(this.router.url); }
 
   get hasProject(): boolean {
     return !this.requireProject || Number(this.projectId) > 0;

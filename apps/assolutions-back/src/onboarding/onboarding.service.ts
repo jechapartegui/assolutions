@@ -17,6 +17,10 @@ import { LoginProjectEntity } from '../login_project/login_project.entity';
 import { MailProjectEntity } from '../mail_project/mail_project.entity';
 import { MessageService } from '../message/message.service';
 import { ProjectEntity } from '../project/project.entity';
+import { SaisonEntity } from '../saison/saison.entity';
+import { GroupesEntity } from '../groupes/groupes.entity';
+import { LieuEntity } from '../lieu/lieu.entity';
+import { normalizeBootstrapOptions, NormalizedBootstrapOptions } from '@shared/lib/onboarding-plan';
 import { BootstrapClubDto } from './onboarding.dto';
 import { defaultMailProject } from '../mail_project/default-mail-project';
 import { ProjectPaymentService } from '../helloasso/project-payment-mode';
@@ -39,6 +43,12 @@ export class OnboardingService {
   async bootstrap(dto: BootstrapClubDto) {
     if (this.config.get<string>('ONBOARDING_PUBLIC_ENABLED')?.trim().toLowerCase() !== 'true') {
       throw new ForbiddenException('L’ouverture autonome des espaces est temporairement fermée. Contactez assolutions.club@gmail.com.');
+    }
+    let options: NormalizedBootstrapOptions;
+    try {
+      options = normalizeBootstrapOptions(dto);
+    } catch (error) {
+      throw new BadRequestException(error instanceof Error ? error.message : 'ONBOARDING_INVALID');
     }
     const email = this.normalizeEmail(dto.email);
     const clubEmail = this.normalizeEmail(dto.club_email);
@@ -109,11 +119,11 @@ export class OnboardingService {
             { Type: 'EMAIL', Value: clubEmail, Pref: true, Diffusion: true },
             ...(phone ? [{ Type: 'PHONE', Value: phone, Pref: false, Diffusion: false }] : []),
           ] },
-          adresse: null,
+          adresse: options.adresse,
           activite: activity,
-          lang: 'fr',
+          lang: options.lang,
           logo: null,
-          couleur: '#00d1b2',
+          couleur: options.couleur,
           login: clubEmail,
           password: '',
           activation_token: null,
@@ -134,9 +144,40 @@ export class OnboardingService {
         MailProjectEntity,
         manager.create(MailProjectEntity, {
           id: project.id,
-          ...defaultMailProject(),
+          ...defaultMailProject(options.lang),
         }),
       );
+
+      // Only optional objects explicitly requested by the user are created.
+      // Keep the new project private and its first season closed to registrations.
+      if (options.season) {
+        const season = await manager.save(SaisonEntity, manager.create(SaisonEntity, {
+          project_id: project.id,
+          nom: options.season.name,
+          date_debut: options.season.start,
+          date_fin: options.season.end,
+          active: true,
+          inscriptions_ouvertes: false,
+          tarif_avant_groupes: false,
+        }));
+        if (options.season.group_name) {
+          await manager.save(GroupesEntity, manager.create(GroupesEntity, {
+            saison_id: season.id,
+            nom: options.season.group_name,
+            visible: true,
+            whatsapp: null,
+            age_min: null, age_max: null, naissance_avant: null, naissance_apres: null, limit_nb: null,
+          }));
+        }
+      }
+      if (options.venue) {
+        await manager.save(LieuEntity, manager.create(LieuEntity, {
+          project_id: project.id,
+          nom: options.venue.name,
+          adresse: options.venue.address,
+          public: false,
+        }));
+      }
 
       return { compte, project };
     });
@@ -274,7 +315,7 @@ export class OnboardingService {
       if (!project) throw new BadRequestException('PROJECT_NOT_FOUND');
       const repo = manager.getRepository(MailProjectEntity);
       const current = await repo.findOne({ where: { id: projectId }, lock: { mode: 'pessimistic_write' } });
-      const defaults = defaultMailProject();
+      const defaults = defaultMailProject(project.lang);
       if (!current) {
         await repo.save(repo.create({ id: projectId, ...defaults }));
       } else {

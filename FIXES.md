@@ -150,6 +150,14 @@ Aucune migration SQL. Les contrôles d’accès, les actions de présence, les i
 
 Charte partagée des actions, formulaires, tableaux et cartes réservée aux routes admin historiques ; écrans déjà harmonisés et Super Admin préservés. Navigation par rôle et paramètres de routes existants conservés. Aucune migration SQL.
 
+## Fix 147 — en développement
+
+| Fix | Objet fonctionnel | Issue | État |
+|---:|---|---:|---|
+| 147 | Vitrine publique, annuaire et création de compte harmonisés ; création de projet enrichie | GH #147 | Open |
+
+Un formulaire initialise au choix l’identité (couleur et langue), l’adresse avec recherche IGN, le compte administrateur et une première saison/groupe/lieu. Transaction unique ; compte à activer, projet privé, inscriptions fermées et paiement manuel. Aucune migration SQL ; livraison front **et** back.
+
 ## Règle de livraison à partir du Fix 77
 
 1. **Fix N = issue GitHub #N** ;

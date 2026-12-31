@@ -35,6 +35,7 @@ export type ProjetView = {
   id: number;
   nom: string;
   lang?: string | null;
+  couleur?: string | null;
   rights: ProjectRights;
   saison_active: Saison | null;
 };

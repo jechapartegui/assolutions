@@ -1,4 +1,5 @@
 import { Component, HostListener, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { projectAccent } from '@shared/lib/onboarding-plan';
 import { StaticClass } from './global';
 import { NotifJechaComponent } from './custom-notification/custom-notification.component';
 import { environment } from '../environments/environment.prod';
@@ -41,6 +42,8 @@ export class AppComponent implements OnInit, OnDestroy {
   envt = environment;
   isPublic = false;
   defaultProjectLabel = $localize`Projet`;
+
+  get selectedProjectAccent(): string { return projectAccent(this.store.selectedProject()?.couleur); }
 
   get isLegacyAdminRoute(): boolean {
     return LEGACY_ADMIN_ROUTES.has(this.router.url.split(/[?#]/)[0]);
@@ -169,7 +172,7 @@ export class AppComponent implements OnInit, OnDestroy {
     const inPublicSegment = /(^|\/)public(\/|$|\?)/.test(url);
     const embedParam = url.includes('embed=1');
     const onboardingPage = /(^|\/)demarrer(\/|$|\?)/.test(url);
-    return /^\/super-admin(?:[/?#]|$)/.test(url) || hasPublicSuffix || inPublicSegment || onboardingPage || /(^|\/)projets-publics(?:[/?#]|$)/.test(url) || embedParam;
+    return /^\/super-admin(?:[/?#]|$)/.test(url) || hasPublicSuffix || inPublicSegment || onboardingPage || /(^|\/)(?:projets-publics|creer-compte)(?:[/?#]|$)/.test(url) || embedParam;
   }
 
   isact(event?: Event): void {
