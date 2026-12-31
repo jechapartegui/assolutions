@@ -122,6 +122,12 @@ export class LieuDataStore {
     }
   }
 
+  async refreshReference(id: number): Promise<Lieu_VM> {
+    const updated = await this.repository.refreshReference(id);
+    this.upsertOne(updated);
+    return updated;
+  }
+
   async delete(id: number): Promise<void> {
     this.setLoading(true);
     try {

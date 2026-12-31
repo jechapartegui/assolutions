@@ -56,6 +56,9 @@ jobs:
       - name: Test public SEO publishing
         run: node --test scripts/tests/public-seo.test.cjs scripts/tests/public-onboarding.test.cjs
 
+      - name: Test Data ES directory integration
+        run: node --test scripts/tests/data-es.test.cjs
+
       - name: Test French address, native dates and record UI
         run: node --test scripts/tests/french-address.test.cjs scripts/tests/birth-date.test.cjs scripts/tests/record-ui.test.cjs
 

@@ -34,6 +34,12 @@ export class LieuController {
     return this.service.update(id, dto, projectId);
   }
 
+  @UseGuards(JwtAuthGuard, ProjectAdminGuard)
+  @Post(':id/data-es/refresh')
+  refreshReference(@Param('id', ParseIntPipe) id: number, @ProjectId() projectId: number) {
+    return this.service.refreshReference(id, projectId);
+  }
+
   // ✅ DELETE via POST
   @UseGuards(JwtAuthGuard, ProjectAdminGuard)
   @Post(':id/delete')

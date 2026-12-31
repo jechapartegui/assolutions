@@ -9,7 +9,7 @@ function loadTs(file) {
     const ts = require('typescript');
     const mod = { exports: {} };
     const compiled = ts.transpileModule(read(file), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } });
-    new Function('module', 'exports', compiled.outputText)(mod, mod.exports);
+    new Function('module', 'exports', 'require', compiled.outputText)(mod, mod.exports, spec => spec.startsWith('.') ? loadTs(path.join(path.dirname(file), spec + '.ts')) : require(spec));
     return mod.exports;
   } catch (error) {
     if (error.code !== 'MODULE_NOT_FOUND') throw error;

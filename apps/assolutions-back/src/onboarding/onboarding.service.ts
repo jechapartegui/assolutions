@@ -20,6 +20,8 @@ import { ProjectEntity } from '../project/project.entity';
 import { SaisonEntity } from '../saison/saison.entity';
 import { GroupesEntity } from '../groupes/groupes.entity';
 import { LieuEntity } from '../lieu/lieu.entity';
+import { resolveDataEsReference } from '../lieu/data-es.service';
+import { dataEsAddress } from '@shared/lib/data-es';
 import { normalizeBootstrapOptions, NormalizedBootstrapOptions } from '@shared/lib/onboarding-plan';
 import { BootstrapClubDto } from './onboarding.dto';
 import { defaultMailProject } from '../mail_project/default-mail-project';
@@ -94,6 +96,8 @@ export class OnboardingService {
     end.setFullYear(end.getFullYear() + 10);
     const endDate = end.toISOString().slice(0, 10);
 
+    // Resolve the public equipment BEFORE opening the database transaction.
+    const venueDataEs = options.venue?.data_es_id ? await resolveDataEsReference(options.venue.data_es_id) : null;
     const result = await this.dataSource.transaction(async (manager) => {
       const compte = await manager.save(
         CompteEntity,
@@ -174,8 +178,10 @@ export class OnboardingService {
         await manager.save(LieuEntity, manager.create(LieuEntity, {
           project_id: project.id,
           nom: options.venue.name,
-          adresse: options.venue.address,
+          adresse: venueDataEs && options.venue.address === dataEsAddress(venueDataEs) ? JSON.stringify(venueDataEs.address) : options.venue.address,
           public: false,
+          data_es_id: venueDataEs?.equipment_id ?? null,
+          data_es: venueDataEs,
         }));
       }
 

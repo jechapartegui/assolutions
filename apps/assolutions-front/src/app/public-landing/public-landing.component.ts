@@ -1,3 +1,5 @@
+import { DataEsEquipment, dataEsName, dataEsAddress } from '@shared/lib/data-es';
+import { DataEsPickerComponent } from '../component/data-es-picker/data-es-picker.component';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
@@ -13,7 +15,7 @@ import { FrenchAddressSuggestion, searchFrenchAddresses } from '../../services/f
   templateUrl: './public-landing.component.html',
   styleUrls: ['../../workspace-ui.css', '../../action-buttons.css', '../../public-workspace.css', './public-landing.component.css'],
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule],
+  imports: [CommonModule, FormsModule, RouterModule, DataEsPickerComponent],
 })
 export class PublicLandingComponent implements OnDestroy {
   clubName = '';
@@ -33,6 +35,7 @@ export class PublicLandingComponent implements OnDestroy {
   season = suggestedSeason();
   venueEnabled = false;
   venue: BootstrapVenue = { name: '', address: '' };
+  venueDataEs: DataEsEquipment | null = null;
   suggestions: FrenchAddressSuggestion[] = [];
   addressState: 'idle' | 'loading' | 'empty' | 'failed' = 'idle';
   private timer?: ReturnType<typeof setTimeout>;
@@ -51,6 +54,14 @@ export class PublicLandingComponent implements OnDestroy {
   get addressLabel(): string { return [this.address.Street, [this.address.PostCode, this.address.City].filter(Boolean).join(' '), this.address.Country].filter(Boolean).join(', '); }
   setColor(color: string): void { this.couleur = color; }
   copyAddress(): void { if (this.hasAddress) this.venue.address = this.addressLabel; }
+  chooseVenueDataEs(item: DataEsEquipment): void {
+    this.venueDataEs = item;
+    this.venue = { name: dataEsName(item), address: dataEsAddress(item), data_es_id: item.equipment_id };
+  }
+  unlinkVenueDataEs(): void {
+    this.venueDataEs = null;
+    this.venue = { name: this.venue.name, address: this.venue.address };
+  }
 
   clearLookup(): void {
     clearTimeout(this.timer);
@@ -137,7 +148,9 @@ export class PublicLandingComponent implements OnDestroy {
       this.success = true;
       this.password = this.passwordConfirm = '';
     } catch (error: unknown) {
-      if (error instanceof ApiError && error.status === 409) this.error = $localize`:@@public147.conflict:Une adresse email est déjà utilisée par un compte ou un projet. Connectez-vous ou utilisez une autre adresse.`;
+      if (error instanceof ApiError && error.code === 'DATA_ES_UNAVAILABLE') this.error = $localize`:@@dataes149.saveUnavailable:Data ES est indisponible. Réessayez ou dissociez la référence pour enregistrer manuellement.`;
+      else if (error instanceof ApiError && error.code === 'DATA_ES_NOT_FOUND') this.error = $localize`:@@dataes149.notFound:Équipement absent du référentiel. Le lieu local peut être conservé.`;
+      else if (error instanceof ApiError && error.status === 409) this.error = $localize`:@@public147.conflict:Une adresse email est déjà utilisée par un compte ou un projet. Connectez-vous ou utilisez une autre adresse.`;
       else if (error instanceof ApiError && error.status === 403) this.error = $localize`:@@public147.disabled:La création publique de projet est momentanément indisponible.`;
       else if (error instanceof ApiError && error.status === 429) this.error = $localize`:@@public147.rate:Trop de tentatives. Réessayez plus tard.`;
       else this.error = $localize`:@@public147.serverError:Impossible de créer le club pour le moment. Réessayez ou contactez-nous.`;

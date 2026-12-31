@@ -1,0 +1,59 @@
+<div class="data-es">
+  <div class="data-es-head">
+    <div><h3 i18n="@@dataes149.heading">Référentiel des équipements sportifs</h3><p class="data-es-muted" i18n="@@dataes149.source">Data ES · Ministère des Sports · France</p></div>
+    <div class="data-es-actions">
+      <button *ngIf="!readOnly" type="button" class="button as-action-neutral" [disabled]="busy" (click)="toggle()" [attr.aria-expanded]="searchOpen"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> <span i18n="@@dataes149.searchButton">Rechercher un équipement</span></button>
+      <button *ngIf="refreshable && selectedId && readOnly" type="button" class="button as-action-neutral" [disabled]="busy" (click)="refreshRequested.emit()"><i class="fa-solid fa-rotate" aria-hidden="true"></i> <span i18n="@@dataes149.refresh">Actualiser les données</span></button>
+      <button *ngIf="selectedId && !readOnly" type="button" class="button as-action-remove" [disabled]="busy" (click)="unlink.emit()"><i class="fa-solid fa-link-slash" aria-hidden="true"></i> <span i18n="@@dataes149.unlink">Dissocier</span></button>
+    </div>
+  </div>
+  <div *ngIf="!selectedId && !searchOpen && !readOnly" class="data-es-muted" i18n="@@dataes149.manualHint">Recherchez un gymnase, un terrain, une piscine… ou complétez le lieu manuellement.</div>
+  <section class="data-es-search" *ngIf="searchOpen && !readOnly">
+    <div class="data-es-fields">
+      <label><span i18n="@@dataes149.query">Nom ou type d’équipement</span><input class="input" type="search" [(ngModel)]="query" [ngModelOptions]="{standalone: true}" (ngModelChange)="resetResults()" (keydown.enter)="$event.preventDefault(); search()" maxlength="80" placeholder="Gosnat, gymnase…" i18n-placeholder="@@dataes149.queryExample"></label>
+      <label><span i18n="@@dataes149.commune">Commune ou code postal</span><input class="input" type="search" [(ngModel)]="commune" [ngModelOptions]="{standalone:true}" (ngModelChange)="resetResults()" (keydown.enter)="$event.preventDefault(); search()" maxlength="80" placeholder="Ivry-sur-Seine, 94200" i18n-placeholder="@@dataes149.cityExample"></label>
+      <button type="button" class="button as-action-add" [disabled]="!canSearch || loading || busy" (click)="search()"><i class="fa-solid fa-search" aria-hidden="true"></i> <span i18n="@@dataes149.search">Rechercher</span></button>
+    </div>
+    <p class="data-es-muted" role="status" *ngIf="loading" i18n="@@dataes149.loading">Recherche dans Data ES…</p>
+    <p class="data-es-error" role="alert" *ngIf="error">{{error}}</p>
+    <ng-container *ngIf="page as results">
+      <p *ngIf="!results.items.length" class="data-es-muted" role="status" i18n="@@dataes149.empty">Aucun équipement trouvé. Essayez un autre nom ou une autre commune.</p>
+      <div *ngIf="results.items.length" class="data-es-results">
+        <article class="data-es-result" *ngFor="let item of results.items">
+          <div class="data-es-result-text"><strong>{{item.equipment_name || item.installation_name}}</strong><span>{{item.installation_name}}</span><span class="data-es-muted">{{item.address.Street}} · {{item.address.PostCode}} {{item.address.City}}</span><span class="data-es-muted">{{item.equipment_type}}<ng-container *ngIf="item.length_m !== null && item.width_m !== null"> · {{item.length_m}} × {{item.width_m}} <span i18n="@@dataes149.metre">m</span></ng-container></span><span class="data-es-warning" *ngIf="item.out_of_service" i18n="@@dataes149.outOfService">Signalé hors service</span></div>
+          <button type="button" class="button as-action-add" [disabled]="busy || alreadyAdded(item)" (click)="choose(item)"><ng-container *ngIf="alreadyAdded(item); else selectLabel"><span i18n="@@dataes149.alreadyAdded">Déjà ajouté</span></ng-container><ng-template #selectLabel><i class="fa-solid fa-plus" aria-hidden="true"></i> <span i18n="@@dataes149.choose">Sélectionner</span></ng-template></button>
+        </article>
+      </div>
+      <div class="data-es-pagination" *ngIf="results.total > pageSize">
+        <button type="button" class="button as-action-neutral" [disabled]="loading || results.offset === 0" (click)="search(results.offset-pageSize)"><span i18n="@@dataes149.prev">Précédent</span></button>
+        <span>{{results.offset + 1}}–{{results.offset + results.items.length}} / {{results.total}}</span>
+        <button type="button" class="button as-action-neutral" [disabled]="loading || results.offset+pageSize >= results.total || results.offset+pageSize > 1000" (click)="search(results.offset+pageSize)"><span i18n="@@dataes149.next">Suivant</span></button>
+      </div>
+    </ng-container>
+  </section>
+  <section *ngIf="selected as item" class="data-es-summary">
+    <div class="data-es-selected"><i class="fa-solid fa-link" aria-hidden="true"></i><div><strong>{{item.equipment_name || item.installation_name}}</strong><span>{{item.installation_name}} · {{item.equipment_type}}</span><span class="data-es-muted">{{item.address.Street}} · {{item.address.PostCode}} {{item.address.City}}</span></div></div>
+    <span class="data-es-warning" *ngIf="item.out_of_service" i18n="@@dataes149.outOfService">Signalé hors service</span>
+    <dl class="data-es-facts">
+      <div><dt i18n="@@dataes149.nationalId">Référence nationale</dt><dd class="data-es-id">{{item.equipment_id}}</dd></div>
+      <div *ngIf="item.indoor_outdoor"><dt i18n="@@dataes149.nature">Nature</dt><dd>{{item.indoor_outdoor}}</dd></div>
+      <div *ngIf="item.length_m !== null && item.width_m !== null"><dt i18n="@@dataes149.dimensions">Dimensions</dt><dd>{{item.length_m}} × {{item.width_m}} <span i18n="@@dataes149.metre">m</span></dd></div>
+      <div *ngIf="item.area_m2 !== null"><dt i18n="@@dataes149.area">Surface</dt><dd>{{item.area_m2}} <span i18n="@@dataes149.squareMetre">m²</span></dd></div>
+      <div *ngIf="item.height_m !== null"><dt i18n="@@dataes149.height">Hauteur</dt><dd>{{item.height_m}} <span i18n="@@dataes149.metre">m</span></dd></div>
+      <div *ngIf="item.surface_type"><dt i18n="@@dataes149.surface">Type de sol</dt><dd>{{item.surface_type}}</dd></div>
+      <div *ngIf="item.changing_rooms !== null"><dt i18n="@@dataes149.changing">Vestiaires sportifs</dt><dd>{{item.changing_rooms}}</dd></div>
+      <div *ngIf="item.seats !== null"><dt i18n="@@dataes149.seats">Places en tribune</dt><dd>{{item.seats}}</dd></div>
+      <div *ngIf="item.showers !== null"><dt i18n="@@dataes149.showers">Douches</dt><dd><span *ngIf="item.showers" i18n="@@dataes149.yes">Oui</span><span *ngIf="!item.showers" i18n="@@dataes149.no">Non</span></dd></div>
+      <div *ngIf="item.toilets !== null"><dt i18n="@@dataes149.toilets">Sanitaires</dt><dd><span *ngIf="item.toilets" i18n="@@dataes149.yes">Oui</span><span *ngIf="!item.toilets" i18n="@@dataes149.no">Non</span></dd></div>
+      <div *ngIf="item.free_access !== null"><dt i18n="@@dataes149.freeAccess">Accès libre déclaré</dt><dd><span *ngIf="item.free_access" i18n="@@dataes149.yes">Oui</span><span *ngIf="!item.free_access" i18n="@@dataes149.no">Non</span></dd></div>
+      <div *ngIf="item.owner_type"><dt i18n="@@dataes149.owner">Type de propriétaire</dt><dd>{{item.owner_type}}</dd></div>
+      <div *ngIf="item.accessibility" class="data-es-wide"><dt i18n="@@dataes149.accessibility">Accessibilité PMR déclarée</dt><dd>{{item.accessibility}}</dd></div>
+      <div *ngIf="item.transport.length" class="data-es-wide"><dt i18n="@@dataes149.transport">Transports</dt><dd>{{item.transport.join(', ')}}</dd></div>
+      <div *ngIf="item.activities.length" class="data-es-wide"><dt i18n="@@dataes149.activities">Activités recensées</dt><dd>{{item.activities.join(', ')}}</dd></div>
+      <div *ngIf="item.coordinates" class="data-es-wide"><dt i18n="@@dataes149.gps">Coordonnées GPS</dt><dd>{{item.coordinates.lat}}, {{item.coordinates.lon}} · <a [href]="mapLink" target="_blank" rel="noopener noreferrer" i18n="@@dataes149.map">Voir sur la carte</a></dd></div>
+    </dl>
+    <p class="data-es-muted" i18n="@@dataes149.availability">Ces caractéristiques ne garantissent pas la disponibilité ni l’autorisation d’utiliser le lieu.</p>
+    <p class="data-es-attribution"><a [href]="sourceLink" target="_blank" rel="noopener noreferrer" i18n="@@dataes149.sourceLink">Source : Data ES, Ministère des Sports (Licence Ouverte 2.0)</a><span *ngIf="item.updated_at"> · <span i18n="@@dataes149.updated">Fiche du</span> {{item.updated_at | date:'mediumDate'}}</span><span> · <span i18n="@@dataes149.retrieved">Récupéré le</span> {{item.retrieved_at | date:'mediumDate'}}</span></p>
+  </section>
+  <p *ngIf="selectedId && !selected" class="data-es-muted">{{selectedId}} · <span i18n="@@dataes149.metadataMissing">Informations à actualiser.</span></p>
+</div>

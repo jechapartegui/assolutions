@@ -1,3 +1,4 @@
+import { isDataEsId } from './data-es';
 /** Public bootstrap options. The same validation is used before sending and on the server. */
 export const DEFAULT_PROJECT_COLOR = '#087c72';
 export type BootstrapLanguage = 'fr' | 'en';
@@ -17,6 +18,7 @@ export interface BootstrapSeason {
 export interface BootstrapVenue {
   name: string;
   address: string;
+  data_es_id?: string;
 }
 export interface BootstrapClubOptions {
   lang?: BootstrapLanguage;
@@ -96,9 +98,11 @@ export function normalizeBootstrapOptions(input: BootstrapClubOptions): Normaliz
 
   let venue: NormalizedBootstrapOptions['venue'] = null;
   if (input.venue != null) {
+    if (input.venue.data_es_id != null && !isDataEsId(input.venue.data_es_id)) throw new Error('DATA_ES_ID_INVALID');
     venue = {
       name: clean(input.venue.name, 255, 'ONBOARDING_VENUE_INVALID'),
       address: clean(input.venue.address, 500, 'ONBOARDING_VENUE_INVALID'),
+      ...(input.venue.data_es_id != null ? { data_es_id: input.venue.data_es_id } : {}),
     };
   }
 

@@ -33,6 +33,7 @@ import { AddinfoListAdminComponent } from './addinfo-list-admin/addinfo-list-adm
 import { DashboardComponent } from './tdb/dashboard.component';
 import { MenuAdminComponent } from './menu-admin/menu-admin.component';
 import { AdminProjectComponent } from './admin-project/admin-project.component';
+import { DataEsPickerComponent } from './component/data-es-picker/data-es-picker.component';
 import { LieuComponent } from './lieu/lieu.component';
 import { SaisonComponent } from './saison/saison.component';
 import { CompteBancaireComponent } from './compte-bancaire/compte-bancaire.component';
@@ -126,6 +127,7 @@ import { CoursStore } from '../store/cours.store';
   ],
   imports: [
     BrowserModule,
+    DataEsPickerComponent,
     HttpClientModule,
     FormsModule,
     ReactiveFormsModule,

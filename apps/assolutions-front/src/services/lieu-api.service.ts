@@ -24,6 +24,10 @@ export class LieuApiService {
     return this.api.POST<Lieu>(`${this.base}/${id}/update`, this.toPayload(dto));
   }
 
+  refreshReference(id: number): Promise<Lieu> {
+    return this.api.POST<Lieu>(`${this.base}/${id}/data-es/refresh`, {});
+  }
+
   remove(id: number): Promise<void> {
     return this.api.POST<void>(`${this.base}/${id}/delete`, {});
   }
@@ -43,6 +47,7 @@ export class LieuApiService {
             ? adresse
             : JSON.stringify(adresse),
       public: dto?.public,
+      data_es_id: dto?.data_es_id,
     };
   }
 }

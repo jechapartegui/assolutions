@@ -54,6 +54,7 @@
             </div>
             <label class="public-check option-check"><input type="checkbox" name="venueEnabled" [(ngModel)]="venueEnabled"> <span i18n="@@public147.addVenue">Créer un premier lieu de pratique</span></label>
             <div class="public-fields optional-fields" *ngIf="venueEnabled">
+              <app-data-es-picker class="full-field" [selected]="venueDataEs" [selectedId]="venue.data_es_id ?? null" [initialCommune]="address.City" [busy]="loading" (equipmentSelected)="chooseVenueDataEs($event)" (unlink)="unlinkVenueDataEs()"></app-data-es-picker>
               <div class="field"><label class="label" for="venueName" i18n="@@public147.venueName">Nom du lieu *</label><input class="input" id="venueName" name="venueName" [(ngModel)]="venue.name" maxlength="255" required></div>
               <div class="field"><label class="label" for="venueAddress" i18n="@@public147.venueAddress">Adresse du lieu *</label><input class="input" id="venueAddress" name="venueAddress" [(ngModel)]="venue.address" maxlength="500" required></div>
               <button type="button" *ngIf="hasAddress" class="button as-action-neutral" (click)="copyAddress()"><span i18n="@@public147.reuseAddress">Reprendre l’adresse du club</span></button>

@@ -1,5 +1,6 @@
 import { Type } from 'class-transformer';
 import { IsDateString, IsEmail, IsIn, IsObject, IsOptional, IsString, MaxLength, Matches, MinLength, ValidateNested } from 'class-validator';
+import { DATA_ES_ID_PATTERN } from '@shared/lib/data-es';
 import type { BootstrapClubOptions, BootstrapLanguage } from '@shared/lib/onboarding-plan';
 
 class BootstrapAddressDto {
@@ -19,6 +20,7 @@ class BootstrapSeasonDto {
 class BootstrapVenueDto {
   @IsString() @MaxLength(255) @Matches(/\S/) name: string;
   @IsString() @MaxLength(500) @Matches(/\S/) address: string;
+  @IsOptional() @IsString() @MaxLength(32) @Matches(DATA_ES_ID_PATTERN) data_es_id?: string;
 }
 
 export class BootstrapClubDto implements BootstrapClubOptions {
