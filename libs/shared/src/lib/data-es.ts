@@ -68,29 +68,29 @@ function strings(value: unknown): string[] {
 export function normalizeDataEsRecord(value: unknown, now = new Date()): DataEsEquipment | null {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
   const r = value as Record<string, unknown>;
-  if (!isDataEsId(r.equip_numero)) return null;
-  const installation = text(r.inst_numero, 32);
-  const city = text(r.new_name, 100);
+  if (!isDataEsId(r['equip_numero'])) return null;
+  const installation = text(r['inst_numero'], 32);
+  const city = text(r['new_name'], 100);
   if (!installation || !city) return null;
-  const equipment = text(r.equip_nom, 255);
-  const name = text(r.inst_nom, 255);
+  const equipment = text(r['equip_nom'], 255);
+  const name = text(r['inst_nom'], 255);
   if (!equipment && !name) return null;
-  const coords = r.equip_coordonnees as { lat?: unknown; lon?: unknown } | null;
+  const coords = r['equip_coordonnees'] as { lat?: unknown; lon?: unknown } | null;
   const lat = coords?.lat, lon = coords?.lon;
   const coordinates = typeof lat === 'number' && typeof lon === 'number' && Number.isFinite(lat) &&
     Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? { lat, lon } : null;
-  const updated = text(r.equip_maj_date, 10);
+  const updated = text(r['equip_maj_date'], 10);
   return {
-    equipment_id: r.equip_numero, installation_id: installation, equipment_name: equipment,
-    installation_name: name, equipment_type: text(r.equip_type_name, 200),
-    address: { Street: text(r.inst_adresse, 255), PostCode: text(r.inst_cp, 20), City: city, Country: 'France' },
-    commune_code: text(r.new_code, 10), coordinates,
-    indoor_outdoor: text(r.equip_nature), surface_type: text(r.equip_sol),
-    length_m: number(r.equip_long), width_m: number(r.equip_larg), height_m: number(r.equip_haut), area_m2: number(r.equip_surf),
-    seats: number(r.equip_trib_nb), changing_rooms: number(r.equip_vest_sport),
-    showers: bool(r.equip_douche), toilets: bool(r.equip_sanit), free_access: bool(r.equip_acc_libre),
-    out_of_service: bool(r.inst_hs_bool), accessibility: text(r.equip_acces_handi_mobilite),
-    transport: strings(r.inst_trans_type), activities: strings(r.aps_name), owner_type: text(r.equip_prop_type),
+    equipment_id: r['equip_numero'], installation_id: installation, equipment_name: equipment,
+    installation_name: name, equipment_type: text(r['equip_type_name'], 200),
+    address: { Street: text(r['inst_adresse'], 255), PostCode: text(r['inst_cp'], 20), City: city, Country: 'France' },
+    commune_code: text(r['new_code'], 10), coordinates,
+    indoor_outdoor: text(r['equip_nature']), surface_type: text(r['equip_sol']),
+    length_m: number(r['equip_long']), width_m: number(r['equip_larg']), height_m: number(r['equip_haut']), area_m2: number(r['equip_surf']),
+    seats: number(r['equip_trib_nb']), changing_rooms: number(r['equip_vest_sport']),
+    showers: bool(r['equip_douche']), toilets: bool(r['equip_sanit']), free_access: bool(r['equip_acc_libre']),
+    out_of_service: bool(r['inst_hs_bool']), accessibility: text(r['equip_acces_handi_mobilite']),
+    transport: strings(r['inst_trans_type']), activities: strings(r['aps_name']), owner_type: text(r['equip_prop_type']),
     updated_at: /^\d{4}-\d{2}-\d{2}$/.test(updated) ? updated : null, retrieved_at: now.toISOString(),
   };
 }
