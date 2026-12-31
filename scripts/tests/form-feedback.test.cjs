@@ -9,17 +9,19 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const mod = { exports: {} };
 new Function('module','exports',ts.transpileModule(read(front+'app/public-landing/onboarding-feedback.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(mod,mod.exports);
 const { onboardingIssues, onboardingServerIssues } = mod.exports;
+// Synthetic input only: never store login credentials in a test fixture.
+const fixturePassword = length => 'x'.repeat(length - 1) + String(1);
 function valid() {
   return {clubName:'Club Roller',activity:'Roller',clubEmail:'club@example.fr',adminEmail:'admin@example.fr',sameEmail:true,phone:'',
-    password:'Secret123',passwordConfirm:'Secret123',couleur:'#087c72',hasAddress:false,
+    password:fixturePassword(10),passwordConfirm:fixturePassword(10),couleur:'#087c72',hasAddress:false,
     address:{Street:'',PostCode:'',City:'',Country:'France'},seasonEnabled:false,
     season:{name:'',start:'',end:''},venueEnabled:false,venue:{name:'',address:''}};
 }
 test('Public creation identifies each missing field rather than disabling the submit silently',()=>{
-  assert.deepEqual(onboardingIssues({...valid(), clubName:' ',activity:'',clubEmail:'oops',password:'short',passwordConfirm:''}),
+  assert.deepEqual(onboardingIssues({...valid(), clubName:' ',activity:'',clubEmail:'oops',password:fixturePassword(4),passwordConfirm:''}),
     {name:'required',activity:'required',clubEmail:'email',password:'password',confirm:'required'});
   assert.deepEqual(onboardingIssues(valid()),{});
-  assert.deepEqual(onboardingIssues({...valid(),sameEmail:false,adminEmail:'bad',passwordConfirm:'Mismatch'}),{adminEmail:'email',confirm:'mismatch'});
+  assert.deepEqual(onboardingIssues({...valid(),sameEmail:false,adminEmail:'bad',passwordConfirm:fixturePassword(11)}),{adminEmail:'email',confirm:'mismatch'});
 });
 test('Optional sections are only validated if enabled; dates, address and passwords remain strict',()=>{
   assert.deepEqual(onboardingIssues({...valid(),hasAddress:true,address:{Street:'Rue',PostCode:'123',City:'',Country:'France'},seasonEnabled:true,
@@ -27,7 +29,7 @@ test('Optional sections are only validated if enabled; dates, address and passwo
     {postal:'postal',city:'required',start:'date',venueAddress:'required'});
   assert.deepEqual(onboardingIssues({...valid(),seasonEnabled:true,season:{name:'2028',start:'2028-03-01',end:'2028-02-29'}}),{end:'period'});
   assert.deepEqual(onboardingIssues({...valid(),seasonEnabled:true,season:{name:'2028',start:'2028-02-29',end:'2028-02-29'},hasAddress:true,address:{Street:'Street',City:'London',Country:'GB'}}),{});
-  assert.deepEqual(onboardingIssues({...valid(),password:'a'.repeat(128)+'1',passwordConfirm:'a'.repeat(128)+'1'}),{password:'password'});
+  assert.deepEqual(onboardingIssues({...valid(),password:fixturePassword(129),passwordConfirm:fixturePassword(129)}),{password:'password'});
 });
 test('Known API errors map to the right fields without leaking technical text',()=>{
   assert.deepEqual(onboardingServerIssues('ACCOUNT_ALREADY_EXISTS',null,true),{clubEmail:'duplicate'});
